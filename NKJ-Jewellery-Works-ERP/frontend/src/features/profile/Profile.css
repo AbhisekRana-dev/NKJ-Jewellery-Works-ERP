@@ -536,8 +536,8 @@
   backdrop-filter: blur(4px);
 }
 .nk-session-modal {
-  width: min(900px, 100%);
-  max-height: min(88vh, 900px);
+  width: min(1260px, calc(100vw - 48px));
+  max-height: min(92vh, 1050px);
   overflow: auto;
   padding: 25px;
   border: 1px solid #eee2db;
@@ -802,4 +802,192 @@
   .nk-session-device { min-width: calc(100% - 60px); }
   .nk-session-logout { margin-left: 58px; }
   .nk-session-meta { flex-direction: column; gap: 2px; }
+}
+
+
+/* Login history selection, safe bulk deletion and responsive pagination. */
+.nk-session-selection-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-height: 72px;
+  margin: 12px 0 15px;
+  padding: 12px 18px;
+  border: 1px solid #f0d4dd;
+  border-radius: 13px;
+  background: #fff7fa;
+}
+.nk-session-select-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: #920b2d;
+  font-size: 15px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.nk-session-select-all input,
+.nk-session-row-select input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: #970b30;
+  cursor: pointer;
+}
+.nk-session-select-all input:disabled,
+.nk-session-row-select input:disabled {
+  accent-color: #aab0b9;
+  cursor: not-allowed;
+}
+.nk-session-selected-count {
+  color: #920b2d;
+  font-size: 15px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.nk-session-selection-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+.nk-session-delete-selected,
+.nk-session-cancel-selection {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.nk-session-delete-selected {
+  border: 1px solid #970b30;
+  background: #970b30;
+  color: #fff;
+}
+.nk-session-cancel-selection {
+  border: 1px solid #e7c2cd;
+  background: #fff0f4;
+  color: #970b30;
+}
+.nk-session-delete-selected:disabled,
+.nk-session-cancel-selection:disabled {
+  opacity: .48;
+  cursor: not-allowed;
+}
+.nk-session-row-select {
+  display: flex;
+  flex: 0 0 34px;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+}
+.nk-session-item.is-selectable {
+  border-color: #ecd7de;
+  background: #fff8fa;
+}
+.nk-session-item.is-selected {
+  border-color: #b3294e;
+  background: #fff0f4;
+}
+.nk-session-item.is-active {
+  background: #fff;
+}
+.nk-session-device-icon {
+  width: 58px;
+  height: 58px;
+}
+.nk-session-device-title strong {
+  font-size: 16px;
+}
+.nk-session-meta {
+  gap: 5px 18px;
+  font-size: 13px;
+}
+.nk-session-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 18px;
+  padding-top: 7px;
+  color: #353744;
+  font-size: 14px;
+}
+.nk-session-pagination nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.nk-session-pagination nav button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 42px;
+  height: 42px;
+  padding: 0 10px;
+  border: 1px solid #d9dce2;
+  border-radius: 10px;
+  background: #fff;
+  color: #303442;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.nk-session-pagination nav button.active {
+  border-color: #970b30;
+  background: #970b30;
+  color: #fff;
+}
+.nk-session-pagination nav button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+.nk-session-page-size select {
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid #d9dce2;
+  border-radius: 10px;
+  background: #fff;
+  color: #303442;
+  font-size: 13px;
+}
+@media (max-width: 760px) {
+  .nk-session-modal {
+    width: 100%;
+    max-height: calc(100dvh - 16px);
+  }
+  .nk-session-selection-toolbar {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .nk-session-selection-actions {
+    width: 100%;
+    margin-left: 0;
+  }
+  .nk-session-delete-selected,
+  .nk-session-cancel-selection {
+    flex: 1;
+    min-width: 0;
+    padding-inline: 8px;
+  }
+  .nk-session-row-select {
+    flex: 0 0 28px;
+  }
+  .nk-session-pagination {
+    flex-wrap: wrap;
+  }
+  .nk-session-pagination > span {
+    flex: 1 1 100%;
+  }
+  .nk-session-pagination nav {
+    flex: 1 1 auto;
+  }
 }

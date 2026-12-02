@@ -3746,9 +3746,9 @@ body.nkj-mobile-sidebar-open .nkj-mobile-sidebar-backdrop{opacity:1;visibility:v
   gap: 4px !important;
 }
 .nkj-owner-sidebar.is-collapsed .nkj-owner-nav a svg {
-  width: 24px !important;
-  height: 24px !important;
-  flex: 0 0 24px !important;
+  width: 26px !important;
+  height: 26px !important;
+  flex: 0 0 26px !important;
 }
 .nkj-owner-sidebar.is-collapsed .nkj-owner-nav-short-label {
   font-size: 9px !important;

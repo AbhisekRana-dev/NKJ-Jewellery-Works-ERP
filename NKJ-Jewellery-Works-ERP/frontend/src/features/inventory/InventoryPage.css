@@ -60,3 +60,17 @@
 .nkj-inventory-kpis svg {width:34px;height:34px;padding:7px}
 
 }
+
+
+/* Keep the stock register full-row on desktop and scrollable on small screens. */
+.nkj-inventory-table .table-wrap {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.nkj-inventory-table .table-wrap table {
+  width: 100%;
+  min-width: 900px;
+  table-layout: auto;
+}
