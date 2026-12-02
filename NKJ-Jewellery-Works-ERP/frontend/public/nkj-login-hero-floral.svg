@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 250" fill="none">
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffe8a1"/>
+      <stop offset=".48" stop-color="#d7a94c"/>
+      <stop offset="1" stop-color="#986522"/>
+    </linearGradient>
+  </defs>
+  <g stroke="url(#gold)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity=".94">
+    <path d="M-16 202C24 174 10 134 44 107C76 81 100 95 122 63C138 40 138 16 154 -14"/>
+    <path d="M-10 139C24 121 39 89 43 55C47 26 70 7 94 -12"/>
+    <path d="M18 231C53 200 81 197 98 165C111 141 109 122 137 103C161 87 186 92 203 69C219 48 218 21 238 -4"/>
+    <path d="M46 173C69 150 67 125 82 108C97 91 116 90 127 70"/>
+    <path d="M87 205C113 186 135 183 148 156C160 132 157 119 179 103"/>
+    <path d="M-8 82C18 73 30 55 30 31"/>
+    <path d="M-6 169C-2 143 14 128 34 128"/>
+    <path d="M44 109C20 103 9 84 15 66C34 64 49 78 44 109Z" fill="#a8782d" fill-opacity=".18"/>
+    <path d="M76 83C58 60 65 38 87 31C103 47 100 67 76 83Z" fill="#a8782d" fill-opacity=".18"/>
+    <path d="M112 69C101 44 111 24 134 24C144 44 136 62 112 69Z" fill="#a8782d" fill-opacity=".18"/>
+    <path d="M44 150C21 148 8 130 16 112C37 111 51 126 44 150Z" fill="#a8782d" fill-opacity=".18"/>
+    <path d="M88 139C71 119 77 99 98 91C112 107 109 126 88 139Z" fill="#a8782d" fill-opacity=".18"/>
+    <path d="M142 148C130 125 139 107 161 105C171 124 163 141 142 148Z" fill="#a8782d" fill-opacity=".18"/>
+    <path d="M185 96C167 77 171 57 193 50C208 65 205 84 185 96Z" fill="#a8782d" fill-opacity=".18"/>
+    <path d="M17 205C-3 199 -11 180 0 164C19 167 29 185 17 205Z" fill="#a8782d" fill-opacity=".18"/>
+    <path d="M68 218C54 197 61 179 83 175C96 191 89 209 68 218Z" fill="#a8782d" fill-opacity=".18"/>
+    <path d="M125 192C111 172 119 154 141 151C154 168 146 185 125 192Z" fill="#a8782d" fill-opacity=".18"/>
+    <path d="M213 67C196 49 200 29 222 22C237 37 234 56 213 67Z" fill="#a8782d" fill-opacity=".18"/>
+    <path d="M28 54C12 45 10 28 22 17C38 23 43 39 28 54Z" fill="#a8782d" fill-opacity=".18"/>
+    <path d="M31 91C49 73 66 76 72 94C59 110 42 108 31 91Z" fill="#a8782d" fill-opacity=".18"/>
+    <path d="M96 111C115 95 132 100 136 119C121 134 105 129 96 111Z" fill="#a8782d" fill-opacity=".18"/>
+    <path d="M157 125C177 111 193 118 194 137C177 150 162 142 157 125Z" fill="#a8782d" fill-opacity=".18"/>
+    <path d="M3 153C-15 145 -18 127 -5 116C12 124 16 140 3 153Z" fill="#a8782d" fill-opacity=".18"/>
+    <path d="M70 40C61 24 69 10 86 8C96 21 90 35 70 40Z" fill="#a8782d" fill-opacity=".18"/>
+    <path d="M112 25C102 9 110 -5 127 -7C137 7 131 21 112 25Z" fill="#a8782d" fill-opacity=".18"/>
+    <path d="M24 18C30 8 38 4 48 5M45 55C56 51 64 42 68 30M80 110C89 113 97 110 104 103M144 157C154 161 164 156 169 148"/>
+    <path d="M-2 26C8 14 20 9 32 10M-4 49C9 39 18 35 30 36"/>
+  </g>
+  <g fill="url(#gold)" opacity=".95">
+    <path d="M53 82l5 7-5 7-5-7zM122 59l5 7-5 7-5-7zM180 89l5 7-5 7-5-7zM89 165l5 7-5 7-5-7zM24 131l5 7-5 7-5-7z"/>
+    <circle cx="31" cy="31" r="4"/><circle cx="134" cy="23" r="3.5"/><circle cx="198" cy="52" r="3.5"/>
+  </g>
+</svg>
