@@ -326,6 +326,16 @@ function getInvoiceDraftStorageKey(owner, isEditingSavedInvoice = false, invoice
   return `${INVOICE_DRAFT_STORAGE_KEY}:${account}:${scope}`;
 }
 
+function readInvoiceDraft(storageKey) {
+  if (typeof window === "undefined") return null;
+  try {
+    const draft = JSON.parse(window.localStorage.getItem(storageKey) || "null");
+    return draft && draft.version === 2 ? draft : null;
+  } catch {
+    return null;
+  }
+}
+
 function getTodayIndiaDate() {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Asia/Kolkata",
@@ -385,14 +395,16 @@ export function InvoicePage() {
       location.state?.editInvoice?.id ?? null
     )
   );
-  // Unfinished invoices are never restored after a fresh page load.
-  // The temporary local copy is removed on mount; saved/copy invoice route
-  // state is still honoured for deliberate edit/copy actions.
+  // Keep interrupted new-invoice work recoverable after reload. Deliberate
+  // edit/copy/new-invoice navigation takes precedence over the saved draft.
+  const [initialDraft] = useState(() =>
+    invoiceSeed || startingNewInvoice ? null : readInvoiceDraft(draftStorageKey)
+  );
   const [invoiceDate, setInvoiceDate] = useState(() =>
-    invoiceSeed?.invoiceDate || getTodayIndiaDate()
+    invoiceSeed?.invoiceDate || initialDraft?.invoiceDate || getTodayIndiaDate()
   );
   const [showGstin, setShowGstin] = useState(() =>
-    Boolean(invoiceSeed?.showGstin ?? true)
+    Boolean(invoiceSeed?.showGstin ?? initialDraft?.showGstin ?? true)
   );
   const maxInvoiceDate = getTodayIndiaDate();
 
@@ -408,26 +420,28 @@ export function InvoicePage() {
   };
 
   const [customer, setCustomer] = useState(() => ({
-    name: normalizeCustomerName(invoiceSeed?.customerName || invoiceSeed?.name || ""),
-    mobile: invoiceSeed?.mobile || "",
-    address: normalizeCustomerAddress(invoiceSeed?.address || ""),
+    name: normalizeCustomerName(invoiceSeed?.customerName || invoiceSeed?.name || initialDraft?.customer?.name || ""),
+    mobile: invoiceSeed?.mobile || initialDraft?.customer?.mobile || "",
+    address: normalizeCustomerAddress(invoiceSeed?.address || initialDraft?.customer?.address || ""),
   }));
 
-  const [paymentMode, setPaymentMode] = useState(() => invoiceSeed?.paymentMode || "Cash");
-  const [referenceNo, setReferenceNo] = useState(() => invoiceSeed?.referenceNo || "");
+  const [paymentMode, setPaymentMode] = useState(() => invoiceSeed?.paymentMode || initialDraft?.paymentMode || "Cash");
+  const [referenceNo, setReferenceNo] = useState(() => invoiceSeed?.referenceNo || initialDraft?.referenceNo || "");
   const [totalPaid, setTotalPaid] = useState(() => {
     if (isEditingSavedInvoice) {
       return String(invoiceSeed?.totalPaid ?? invoiceSeed?.paymentAmount ?? 0);
     }
-    return null;
+    return initialDraft?.totalPaid === undefined || initialDraft?.totalPaid === null
+      ? null
+      : String(initialDraft.totalPaid);
   });
   const [newItems, setNewItems] = useState(() =>
-    copiedRows(invoiceSeed?.newItems, [blankNew()]).map(normalizeNewItemRow)
+    copiedRows(invoiceSeed?.newItems, copiedRows(initialDraft?.newItems, [blankNew()])).map(normalizeNewItemRow)
   );
   // Keep all entered/copied old-ornament rows, remove unused blank rows,
   // and always start with exactly one empty row at the end.
   const [oldItems, setOldItems] = useState(() => {
-    const rows = copiedRows(invoiceSeed?.oldItems, [blankOld()]).map((x) => ({ ...blankOld(), ...x }));
+    const rows = copiedRows(invoiceSeed?.oldItems, copiedRows(initialDraft?.oldItems, [blankOld()])).map((x) => ({ ...blankOld(), ...x }));
     const enteredRows = rows.filter((row) =>
       String(row.description ?? "").trim() !== "" ||
       String(row.purity ?? "").trim() !== "" ||
@@ -436,12 +450,15 @@ export function InvoicePage() {
     );
     return [...enteredRows, blankOld()];
   });
-  const [discount, setDiscount] = useState(() => String(invoiceSeed?.discount ?? ""));
-  const [gst, setGst] = useState(() => String(invoiceSeed?.gstPercent ?? 0));
-  const [description, setDescription] = useState(() => invoiceSeed?.description || "");
+  const [discount, setDiscount] = useState(() => String(invoiceSeed?.discount ?? initialDraft?.discount ?? ""));
+  const [gst, setGst] = useState(() => String(invoiceSeed?.gstPercent ?? initialDraft?.gst ?? 0));
+  const [description, setDescription] = useState(() => invoiceSeed?.description || initialDraft?.description || "");
   const [saved, setSaved] = useState(false);
+  const [draftRestored, setDraftRestored] = useState(() => Boolean(initialDraft));
   const [draftStorageError, setDraftStorageError] = useState(false);
-  const [idempotencyKey, setIdempotencyKey] = useState(() => createInvoiceDraftKey());
+  // Reuse the original idempotency key when restoring a draft so retries stay
+  // bound to the same logical invoice and cannot create duplicates.
+  const [idempotencyKey, setIdempotencyKey] = useState(() => initialDraft?.idempotencyKey || createInvoiceDraftKey());
   const [saving, setSaving] = useState(false);
 
   const [error, setError] = useState("");
@@ -459,16 +476,6 @@ export function InvoicePage() {
   const [isPrintPreparing, setIsPrintPreparing] = useState(false);
   const saveInProgressRef = useRef(false);
   const skipNextDraftPersistRef = useRef(false);
-
-  useEffect(() => {
-    // Remove any unfinished invoice from a previous page visit. Drafts are
-    // temporary within the open page only and must not be restored on reload.
-    try {
-      window.localStorage.removeItem(draftStorageKey);
-    } catch {
-      // The form still starts blank when browser storage is unavailable.
-    }
-  }, []);
 
   useEffect(() => {
     if (location.state?.copyInvoice || location.state?.editInvoice || location.state?.startNewInvoice) {
@@ -694,6 +701,7 @@ export function InvoicePage() {
     setGst("0");
     setDescription("");
     setSaved(false);
+    setDraftRestored(false);
     setDraftStorageError(false);
     setIsEditingSavedInvoice(false);
     setDraftStorageKey(getInvoiceDraftStorageKey(invoiceOwnerRef.current, false, null));
@@ -913,6 +921,35 @@ export function InvoicePage() {
     setShowInvoicePin(true);
   }
 
+async function waitForInvoicePrintReady() {
+  const invoice = document.getElementById("invoice-print");
+  if (!invoice) throw new Error("The invoice print sheet is not available.");
+
+  if (document.fonts?.ready) {
+    await Promise.race([
+      document.fonts.ready.catch(() => {}),
+      new Promise((resolve) => window.setTimeout(resolve, 2500)),
+    ]);
+  }
+
+  await Promise.all(Array.from(invoice.querySelectorAll("img")).map((image) => {
+    if (image.complete) return Promise.resolve();
+    return new Promise((resolve) => {
+      const finish = () => {
+        window.clearTimeout(timer);
+        resolve();
+      };
+      const timer = window.setTimeout(finish, 5000);
+      image.addEventListener("load", finish, { once: true });
+      image.addEventListener("error", finish, { once: true });
+    });
+  }));
+
+  await new Promise((resolve) => {
+    window.requestAnimationFrame(() => window.requestAnimationFrame(resolve));
+  });
+}
+
   async function printCurrentInvoice(ticket) {
     setIsPrintPreparing(true);
     setError("");
@@ -951,9 +988,7 @@ export function InvoicePage() {
       // Let React commit removal of the PIN overlay before opening the native
       // print preview. This also prevents the mobile modal from covering the
       // invoice during Chrome's print snapshot.
-      await new Promise((resolve) => {
-        window.requestAnimationFrame(() => window.requestAnimationFrame(resolve));
-      });
+      await waitForInvoicePrintReady();
 
       printDialogStarted = true;
       window.addEventListener("afterprint", finishAfterPrint, { once: true });
@@ -961,6 +996,9 @@ export function InvoicePage() {
       // The existing @media print rules hide the ERP shell and format only
       // #invoice-print as A4 landscape. afterprint resets the form after the
       // browser print dialog closes, whether the user prints or cancels.
+      if (typeof window.print !== "function") {
+        throw new Error("This browser does not support the invoice print dialog.");
+      }
       window.print();
     } catch (error) {
       if (printDialogStarted && !printFinished) {
@@ -1764,7 +1802,7 @@ export function InvoicePage() {
       {saving && <p className="draft-note no-print" role="status">Saving the complete invoice to PostgreSQL. Printing will start only after the server confirms the save.</p>}
       {draftStorageError && (
         <p className="error no-print" role="alert">
-          Temporary invoice backup is unavailable in this browser. Unsaved entries will be cleared when this page is reloaded.
+          Temporary invoice backup is unavailable in this browser. Your unfinished invoice can only be recovered while this page remains open.
         </p>
       )}
 
@@ -1796,7 +1834,9 @@ export function InvoicePage() {
       </div>
       {!saved && (
         <p className="draft-note no-print" role="status">
-          Your unfinished invoice is temporary and will be cleared when you reload this page or press Reset.
+          {draftRestored
+            ? "Your unfinished invoice draft was restored. It is saved on this device and remains available after refresh."
+            : "Your invoice is saved automatically as a draft while you work. It can be restored after a page refresh and is cleared only after a successful save or Reset."}
         </p>
       )}
       {showSavePin && (
