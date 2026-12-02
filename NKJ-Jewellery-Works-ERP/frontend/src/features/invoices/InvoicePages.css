@@ -3047,3 +3047,103 @@ body.nkj-owner-layout .nkj-saved-panel .nkj-saved-table .empty {
     min-width: 0 !important;
   }
 }
+
+
+/* New Invoice native print guard — use the same A4 landscape page for Print and Save as PDF. */
+@page {
+  size: A4 landscape;
+  margin: 3mm;
+}
+
+@media print {
+  html:has(body #invoice-print:not(.nkj-saved-invoice-sheet)),
+  body:has(#invoice-print:not(.nkj-saved-invoice-sheet)),
+  body:has(#invoice-print:not(.nkj-saved-invoice-sheet)) #root,
+  body:has(#invoice-print:not(.nkj-saved-invoice-sheet)) .app-layout,
+  body:has(#invoice-print:not(.nkj-saved-invoice-sheet)) .app-content,
+  body:has(#invoice-print:not(.nkj-saved-invoice-sheet)) main.invoice-container {
+    display: block !important;
+    position: static !important;
+    width: 291mm !important;
+    min-width: 0 !important;
+    max-width: 291mm !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    flex: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    transform: none !important;
+    contain: none !important;
+    background: #fff !important;
+  }
+
+  body:has(#invoice-print:not(.nkj-saved-invoice-sheet)) .nkj-owner-sidebar,
+  body:has(#invoice-print:not(.nkj-saved-invoice-sheet)) .nkj-owner-topbar,
+  body:has(#invoice-print:not(.nkj-saved-invoice-sheet)) .nkj-public-topbar,
+  body:has(#invoice-print:not(.nkj-saved-invoice-sheet)) .nkj-mobile-sidebar-backdrop,
+  body:has(#invoice-print:not(.nkj-saved-invoice-sheet)) .jewellery-footer,
+  body:has(#invoice-print:not(.nkj-saved-invoice-sheet)) .footer {
+    display: none !important;
+  }
+
+  /* Hide the page heading, GST toolbar and action/status siblings so they
+     cannot reserve space before the invoice or push it off the first page. */
+  body:has(#invoice-print:not(.nkj-saved-invoice-sheet)) main.invoice-container > :not(#invoice-print) {
+    display: none !important;
+  }
+
+  body:has(#invoice-print:not(.nkj-saved-invoice-sheet)) #invoice-print {
+    display: block !important;
+    position: relative !important;
+    inset: auto !important;
+    width: 291mm !important;
+    min-width: 0 !important;
+    max-width: 291mm !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 2mm !important;
+    box-sizing: border-box !important;
+    overflow: visible !important;
+    transform: none !important;
+    zoom: 1 !important;
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+
+  body:has(#invoice-print:not(.nkj-saved-invoice-sheet)) #invoice-print .table-wrap {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow: visible !important;
+  }
+
+  body:has(#invoice-print:not(.nkj-saved-invoice-sheet)) #invoice-print .items-table {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    table-layout: fixed !important;
+    border-collapse: collapse !important;
+  }
+
+  body:has(#invoice-print:not(.nkj-saved-invoice-sheet)) #invoice-print .items-table thead {
+    display: table-header-group !important;
+  }
+
+  body:has(#invoice-print:not(.nkj-saved-invoice-sheet)) #invoice-print .items-table tr {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  body:has(#invoice-print:not(.nkj-saved-invoice-sheet)) #invoice-print .inv-head,
+  body:has(#invoice-print:not(.nkj-saved-invoice-sheet)) #invoice-print .inv-two,
+  body:has(#invoice-print:not(.nkj-saved-invoice-sheet)) #invoice-print .inv-bottom,
+  body:has(#invoice-print:not(.nkj-saved-invoice-sheet)) #invoice-print .words-sign,
+  body:has(#invoice-print:not(.nkj-saved-invoice-sheet)) #invoice-print .totals,
+  body:has(#invoice-print:not(.nkj-saved-invoice-sheet)) #invoice-print .thankyou {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+}
