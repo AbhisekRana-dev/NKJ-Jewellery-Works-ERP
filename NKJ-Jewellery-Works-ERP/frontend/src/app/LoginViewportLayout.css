@@ -1623,3 +1623,13 @@
   .app-layout.nkj-login-layout .nkj-login-navbar-copy b {max-width:100%!important;white-space:normal!important}
   .app-layout.nkj-login-layout .nkj-login-navbar-copy small {display:block!important;white-space:normal!important}
 }
+
+
+/* Final footer vertical balance at the reference desktop viewport. */
+@media screen and (min-width:1200px) and (min-height:800px) {
+  .app-layout.nkj-login-layout>.jewellery-footer {padding-bottom:8px!important}
+  .app-layout.nkj-login-layout>.jewellery-footer .footer-main {height:calc(100% - 46px)!important}
+  .app-layout.nkj-login-layout>.jewellery-footer .footer-copyright {
+    height:46px!important;min-height:46px!important;padding:10px 10px!important;
+  }
+}
