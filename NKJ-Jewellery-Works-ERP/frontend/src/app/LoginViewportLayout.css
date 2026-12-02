@@ -1180,3 +1180,101 @@
     padding: 21px 16px 19px !important;
   }
 }
+
+
+/* ============================================================
+   LOGIN NAVBAR — MATCH THE MAIN ERP PAGE NAVBAR
+   The login route uses the same generous desktop navbar sizing
+   as Calculator / Home / Rate Board / Jewellery Designs.
+   Only this route is affected; mobile/tablet rules stay intact.
+============================================================ */
+@media screen and (min-width: 1200px) {
+  .app-layout.nkj-login-layout > .app-content > .nkj-public-topbar {
+    flex: 0 0 96px !important;
+    height: 96px !important;
+    min-height: 96px !important;
+    max-height: 96px !important;
+    padding: 8px 40px !important;
+    gap: 18px !important;
+  }
+
+  .app-layout.nkj-login-layout > .app-content > .nkj-public-topbar > .brand {
+    flex: 0 1 40% !important;
+    max-width: 40% !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-public-topbar .brand b {
+    font-size: 28px !important;
+    line-height: 1.08 !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-public-topbar .brand small {
+    margin-top: 6px !important;
+    font-size: 13px !important;
+    line-height: 1.15 !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-public-topbar > nav {
+    max-width: 65% !important;
+    gap: 10px !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-public-topbar > nav > a,
+  .app-layout.nkj-login-layout .nkj-public-topbar > nav > button {
+    min-height: 60px !important;
+    height: 60px !important;
+    padding: 9px 18px !important;
+    gap: 8px !important;
+    border-radius: 28px !important;
+    border: 1.5px solid #d9ad4b !important;
+    font-size: 15px !important;
+    line-height: 1.05 !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-public-topbar > nav > a svg,
+  .app-layout.nkj-login-layout .nkj-public-topbar > nav > button svg {
+    flex: 0 0 19px !important;
+    width: 19px !important;
+    height: 19px !important;
+  }
+}
+
+/* Keep the same larger visual language while adapting to smaller desktops. */
+@media screen and (min-width: 761px) and (max-width: 1199px) {
+  .app-layout.nkj-login-layout > .app-content > .nkj-public-topbar {
+    flex: 0 0 84px !important;
+    height: 84px !important;
+    min-height: 84px !important;
+    max-height: 84px !important;
+    padding: 7px 22px !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-public-topbar .brand b {
+    font-size: clamp(19px, 2vw, 24px) !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-public-topbar .brand small {
+    font-size: 11px !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-public-topbar > nav {
+    max-width: 68% !important;
+    gap: 6px !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-public-topbar > nav > a,
+  .app-layout.nkj-login-layout .nkj-public-topbar > nav > button {
+    min-height: 48px !important;
+    height: 48px !important;
+    padding: 6px 9px !important;
+    gap: 5px !important;
+    font-size: 11px !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-public-topbar > nav > a svg,
+  .app-layout.nkj-login-layout .nkj-public-topbar > nav > button svg {
+    flex: 0 0 15px !important;
+    width: 15px !important;
+    height: 15px !important;
+  }
+}
