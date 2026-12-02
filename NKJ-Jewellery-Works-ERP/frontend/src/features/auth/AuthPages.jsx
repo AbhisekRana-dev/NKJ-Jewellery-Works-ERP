@@ -2,7 +2,7 @@ import "./AuthPages.css";
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import {
-  CalendarDays, Diamond, ShieldCheck, Users, LockKeyhole, User,
+  MapPin, Diamond, ShieldCheck, Users, LockKeyhole, User,
   EyeOff, Eye,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
@@ -170,7 +170,7 @@ export function Login() {
           <div className="nkj-login-ornament">◆ ━━━━━━━━━ ◆</div>
 
           <p className="nkj-login-location">
-            <CalendarDays /> Sasra, Gopiballavpur, Jhargram
+            <MapPin /> Sasra, Gopiballavpur, Jhargram
           </p>
 
           <ul>
