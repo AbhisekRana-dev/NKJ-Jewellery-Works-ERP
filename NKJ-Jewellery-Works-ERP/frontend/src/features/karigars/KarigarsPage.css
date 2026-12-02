@@ -51,12 +51,14 @@
 /* The Karigar register should occupy the full width of its card. */
 .nkj-karigar-table .table-wrap {
   display: block;
-  width: 100%;
-  max-width: 100%;
+  display: block !important;
+  width: 100% !important;
+  max-width: none !important;
   overflow-x: auto;
 }
 .nkj-karigar-table .table-wrap table {
-  width: 100%;
-  min-width: 900px;
+  display: table !important;
+  width: 100% !important;
+  min-width: 100% !important;
   table-layout: auto;
 }
