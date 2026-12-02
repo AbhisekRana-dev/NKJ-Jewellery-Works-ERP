@@ -5,7 +5,7 @@ import { recordAuthenticatedActivity, request } from "../api/client";
 const AuthContext = createContext(null);
 const DEFAULT_IDLE_TIMEOUT_MS = 15 * 60 * 1000;
 // A development-only override lets the Playwright smoke suite exercise expiry
-// quickly. Production builds always use the required ten-minute timeout.
+// quickly. Production builds use the configured fifteen-minute inactivity timeout.
 const testIdleTimeout = typeof window !== "undefined"
   ? Number(window.__NKJ_TEST_IDLE_TIMEOUT_MS)
   : 0;
@@ -235,7 +235,7 @@ export function AuthProvider({ children }) {
 
     const onUserInput = (event) => {
       const now = Date.now();
-      if ((event.type === "mousemove" || event.type === "scroll" || event.type === "wheel")
+      if ((event.type === "mousemove" || event.type === "pointermove" || event.type === "scroll" || event.type === "wheel")
           && now - lastLocalActivityAtRef.current < LOCAL_ACTIVITY_THROTTLE_MS) return;
       lastLocalActivityAtRef.current = now;
       markActivity(now);
@@ -261,7 +261,11 @@ export function AuthProvider({ children }) {
     lastLocalActivityAtRef.current = now;
     scheduleIdleLogout(now);
 
-    const activityEvents = ["pointerdown", "click", "keydown", "mousemove", "wheel", "scroll", "touchstart"];
+    const activityEvents = [
+      "pointerdown", "pointerup", "pointermove", "click", "keydown",
+      "input", "change", "focusin", "paste", "mousemove", "wheel",
+      "scroll", "touchstart",
+    ];
     for (const eventName of activityEvents) {
       window.addEventListener(eventName, onUserInput, true);
     }
