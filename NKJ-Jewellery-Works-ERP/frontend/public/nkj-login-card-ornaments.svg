@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 660" fill="none">
+  <defs>
+    <linearGradient id="ornamentGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f8e5a2"/>
+      <stop offset=".52" stop-color="#c79a46"/>
+      <stop offset="1" stop-color="#916125"/>
+    </linearGradient>
+    <g id="corner" stroke="url(#ornamentGold)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 145C16 105 36 75 69 58C99 43 121 46 148 20C164 5 178 -4 195 -12"/>
+      <path d="M12 114C38 101 48 81 51 53C55 30 75 13 99 2"/>
+      <path d="M34 138C54 117 76 118 91 96C105 76 101 58 123 38C140 23 158 22 172 8"/>
+      <path d="M68 58C45 55 33 38 42 19C63 15 78 32 68 58Z" fill="#d1aa5b" fill-opacity=".12"/>
+      <path d="M104 39C86 19 93 1 115 -5C130 10 126 29 104 39Z" fill="#d1aa5b" fill-opacity=".12"/>
+      <path d="M55 96C32 88 25 69 39 54C60 59 68 78 55 96Z" fill="#d1aa5b" fill-opacity=".12"/>
+      <path d="M91 83C74 64 82 46 103 42C117 58 111 76 91 83Z" fill="#d1aa5b" fill-opacity=".12"/>
+      <path d="M131 45C113 29 119 10 140 5C155 20 151 38 131 45Z" fill="#d1aa5b" fill-opacity=".12"/>
+      <path d="M23 134C1 123 -3 104 12 91C32 99 37 118 23 134Z" fill="#d1aa5b" fill-opacity=".12"/>
+      <path d="M145 22C159 12 170 1 174 -13"/>
+      <path d="M62 60C71 51 81 42 88 30M96 91C111 87 121 75 126 60"/>
+      <path d="M14 81C-1 74 -8 60 -1 46C15 50 23 66 14 81Z" fill="#d1aa5b" fill-opacity=".12"/>
+      <path d="M178 18C187 10 192 1 196 -10"/>
+      <path d="M154 37C167 33 177 25 184 15"/>
+      <path d="M15 149C37 153 54 147 69 134"/>
+      <path d="M36 164C55 160 68 152 81 140"/>
+    </g>
+  </defs>
+  <g opacity=".72">
+    <use href="#corner"/>
+    <use href="#corner" transform="translate(720 0) scale(-1 1)"/>
+    <use href="#corner" transform="translate(0 660) scale(1 -1)"/>
+    <use href="#corner" transform="translate(720 660) scale(-1 -1)"/>
+  </g>
+  <g fill="url(#ornamentGold)" opacity=".7">
+    <path d="M19 22l5 7-5 7-5-7zM699 22l5 7-5 7-5-7zM19 638l5 7-5 7-5-7zM699 638l5 7-5 7-5-7z"/>
+    <circle cx="34" cy="34" r="3"/><circle cx="686" cy="34" r="3"/>
+    <circle cx="34" cy="626" r="3"/><circle cx="686" cy="626" r="3"/>
+  </g>
+</svg>
