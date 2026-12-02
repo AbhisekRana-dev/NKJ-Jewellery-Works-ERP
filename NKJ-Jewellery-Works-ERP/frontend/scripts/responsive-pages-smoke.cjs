@@ -1050,10 +1050,10 @@ async function testInvoiceDraftResetOnReload(browser) {
       .locator(".form-grid label input");
     const newItemInputs = page.locator("#invoice-print .new-items-table tbody tr:first-child td input");
 
-    await customerInputs.nth(0).fill("Invoice Draft Restore Customer");
+    await customerInputs.nth(0).fill("Reload Reset Customer");
     await customerInputs.nth(1).fill("9876543210");
     await customerInputs.nth(2).fill("Jhargram, West Bengal");
-    await newItemInputs.nth(0).fill("Restored Gold Necklace");
+    await newItemInputs.nth(0).fill("Reload Reset Gold Necklace");
     await newItemInputs.nth(2).fill("4.25");
     await newItemInputs.nth(3).fill("6900");
 
@@ -1067,47 +1067,61 @@ async function testInvoiceDraftResetOnReload(browser) {
 
     await page.waitForFunction((key) => {
       const draft = JSON.parse(localStorage.getItem(key) || "null");
-      return draft?.version === 2 && draft?.customer?.name === "Invoice Draft Restore Customer";
+      return draft?.version === 2 && draft?.customer?.name === "Reload Reset Customer";
     }, draftKey);
     const beforeReload = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), draftKey);
-    assert(beforeReload?.newItems?.[0]?.description === "Restored Gold Necklace",
-      "The temporary invoice backup did not capture ornament details.");
+    assert(beforeReload?.newItems?.[0]?.description === "Reload Reset Gold Necklace",
+      "The open-page draft backup did not capture ornament details.");
     assert(beforeReload?.newItems?.[0]?.netWeight === "4.25",
-      "The temporary invoice backup did not capture ornament weight.");
+      "The open-page draft backup did not capture ornament weight.");
     assert(Boolean(beforeReload?.idempotencyKey),
-      "The saved draft did not include its idempotency key.");
+      "The draft did not include its idempotency key.");
 
-    // A direct reload must restore this account's draft with the same
-    // idempotency key, rather than deleting it or creating a duplicate key.
+    // Reload must start an empty invoice, clear this account's old draft, and
+    // create a fresh idempotency key. Saved invoices/history are not touched.
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.locator("#invoice-print .inv-shop h1").waitFor({ state: "visible", timeout: 10000 });
-    await page.waitForFunction(() =>
-      document.querySelector("#invoice-print .inv-two .inv-panel .form-grid label input")?.value ===
-      "Invoice Draft Restore Customer"
-    );
-    assert((await customerInputs.nth(1).inputValue()) === "9876543210",
-      "Draft restore did not recover the customer mobile number.");
-    assert((await newItemInputs.nth(0).inputValue()) === "Restored Gold Necklace",
-      "Draft restore did not recover ornament details.");
-    assert((await newItemInputs.nth(2).inputValue()) === "4.25",
-      "Draft restore did not recover ornament weight.");
-    assert(await page.locator(".draft-note[role='status']").innerText().then((value) => value.includes("draft was restored")),
-      "The invoice page did not identify that an unfinished draft was restored.");
-    const afterReload = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), draftKey);
-    assert(afterReload?.idempotencyKey === beforeReload.idempotencyKey,
-      "Restoring a draft changed its idempotency key and could permit a duplicate invoice.");
+    await page.waitForFunction((key, oldKey) => {
+      const draft = JSON.parse(localStorage.getItem(key) || "null");
+      return draft?.version === 2
+        && !draft?.customer?.name
+        && !draft?.newItems?.[0]?.description
+        && Boolean(draft?.idempotencyKey)
+        && draft.idempotencyKey !== oldKey;
+    }, draftKey, beforeReload.idempotencyKey);
 
-    // Explicitly selecting New Invoice still clears the previous draft.
+    assert((await customerInputs.nth(0).inputValue()) === "",
+      "Reload did not clear the customer name.");
+    assert((await customerInputs.nth(1).inputValue()) === "",
+      "Reload did not clear the customer mobile number.");
+    assert((await customerInputs.nth(2).inputValue()) === "",
+      "Reload did not clear the customer address.");
+    assert((await newItemInputs.nth(0).inputValue()) === "",
+      "Reload did not clear the new ornament description.");
+    assert((await newItemInputs.nth(2).inputValue()) === "",
+      "Reload did not clear the new ornament weight.");
+    assert((await newItemInputs.nth(3).inputValue()) === "",
+      "Reload did not clear the new ornament rate.");
+    const afterReload = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), draftKey);
+    assert(afterReload?.idempotencyKey !== beforeReload.idempotencyKey,
+      "Reload reused the old unsaved invoice idempotency key.");
+    assert(await page.locator(".draft-note[role='status']").innerText().then((value) => value.includes("Reloading this page or pressing Reset will clear it")),
+      "The invoice page does not explain that a reload clears unsaved work.");
+    assert(Boolean(await page.evaluate((key) => localStorage.getItem(key), otherUserDraftKey)),
+      "Reload removed another user's invoice draft.");
+
+    // Explicitly selecting New Invoice still clears the current page's draft.
+    await customerInputs.nth(0).fill("New Invoice Navigation Customer");
+    await page.waitForFunction((key) => {
+      const draft = JSON.parse(localStorage.getItem(key) || "null");
+      return draft?.customer?.name === "New Invoice Navigation Customer";
+    }, draftKey);
     await page.locator('.nkj-owner-topbar a[href="/invoice"]').click();
     await page.waitForFunction((key) => localStorage.getItem(key) === null, draftKey);
     assert((await customerInputs.nth(0).inputValue()) === "",
       "The New Invoice navigation action did not clear the previous customer.");
-    assert((await newItemInputs.nth(0).inputValue()) === "",
-      "The New Invoice navigation action did not clear the previous ornament.");
-    assert(Boolean(await page.evaluate((key) => localStorage.getItem(key), otherUserDraftKey)),
-      "Starting a new invoice removed another user's draft.");
 
-    // Reset remains a deliberate, confirmed action and keeps data when cancelled.
+    // Reset remains a deliberate, confirmed action and retains data if cancelled.
     await customerInputs.nth(0).fill("Reset Confirmation Customer");
     await newItemInputs.nth(0).fill("Reset Confirmation Ornament");
     await page.waitForFunction((key) => {
@@ -1138,7 +1152,7 @@ async function testInvoiceDraftResetOnReload(browser) {
     assert(Boolean(await page.evaluate((key) => localStorage.getItem(key), otherUserDraftKey)),
       "Reset incorrectly removed another user's data.");
 
-    process.stdout.write("PASS invoice draft auto-save, restore after reload, stable idempotency, New Invoice clear, and Reset cancel/confirm\\n");
+    process.stdout.write("PASS invoice draft auto-save while open, blank reset on reload, fresh idempotency, New Invoice clear, and Reset cancel/confirm\\n");
   } finally {
     await context.close();
   }
