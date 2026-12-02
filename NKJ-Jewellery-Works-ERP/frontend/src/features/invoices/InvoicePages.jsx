@@ -1011,6 +1011,7 @@ async function waitForInvoicePrintReady() {
 
   return (
     <Page active="invoice">
+      <div className="invoice-page-body-scale">
       <div className="page-title no-print">
         <div>
           <span className="eyebrow">BILLING</span>
@@ -1828,6 +1829,7 @@ async function waitForInvoicePrintReady() {
           Your unfinished invoice is saved temporarily while this page is open. Reloading this page or pressing Reset will clear it.
         </p>
       )}
+      </div>
       {showSavePin && (
         <InvoicePinDialog
           invoiceId={isEditingSavedInvoice ? invoiceId : null}
