@@ -67,8 +67,9 @@ export default function Profile() {
   const sessionPageCount = Math.max(1, Math.ceil(loginSessions.length / sessionPageSize));
   const sessionPageStart = (sessionPage - 1) * sessionPageSize;
   const visibleLoginSessions = loginSessions.slice(sessionPageStart, sessionPageStart + sessionPageSize);
-  const allSelectableSessionsChecked = selectableLoginSessions.length > 0
-    && selectableLoginSessions.every((session) => selectedSessionIds.includes(session.sessionId));
+  const visibleSelectableLoginSessions = visibleLoginSessions.filter(isSelectableLoginHistory);
+  const allSelectableSessionsChecked = visibleSelectableLoginSessions.length > 0
+    && visibleSelectableLoginSessions.every((session) => selectedSessionIds.includes(session.sessionId));
 
   const [form, setForm] = useState({
     fullName: "Abhisek Rana",
@@ -211,6 +212,29 @@ export default function Profile() {
     }
   };
 
+  const deleteLoginHistoryEntry = async (session) => {
+    if (!managerToken || !isSelectableLoginHistory(session) || !session?.sessionId) return;
+    if (!window.confirm("Permanently delete this expired/logged-out login record from history?")) return;
+    setSessionBusy(session.sessionId);
+    setSessionMessage("");
+    try {
+      await request("/auth/sessions/" + encodeURIComponent(session.sessionId), {
+        method: "DELETE",
+        headers: { "X-Owner-Session-Manager": managerToken },
+      });
+      setLoginSessions((current) => current.filter((item) => item.sessionId !== session.sessionId));
+      setSelectedSessionIds((current) => current.filter((id) => id !== session.sessionId));
+      const remainingCount = loginSessions.length - 1;
+      setSessionPage((page) => Math.min(page, Math.max(1, Math.ceil(remainingCount / sessionPageSize))));
+      await refreshSessionSummary();
+      setSessionMessage("Login history record deleted.");
+    } catch (error) {
+      setSessionMessage(error.message || "Could not delete this login history record.");
+    } finally {
+      setSessionBusy("");
+    }
+  };
+
   const toggleLoginHistorySelection = (session, checked) => {
     if (!isSelectableLoginHistory(session)) return;
     setSelectedSessionIds((current) => checked
@@ -219,7 +243,10 @@ export default function Profile() {
   };
 
   const toggleAllExpiredLoginHistory = (checked) => {
-    setSelectedSessionIds(checked ? selectableLoginSessions.map((session) => session.sessionId) : []);
+    const visibleIds = visibleSelectableLoginSessions.map((session) => session.sessionId);
+    setSelectedSessionIds((current) => checked
+      ? Array.from(new Set([...current, ...visibleIds]))
+      : current.filter((id) => !visibleIds.includes(id)));
   };
 
   const deleteSelectedLoginHistory = async () => {
@@ -818,7 +845,7 @@ export default function Profile() {
                       disabled={!selectableLoginSessions.length || sessionLoading || Boolean(sessionBusy)}
                       aria-label="Select all expired or logged-out login records"
                     />
-                    <span>Select All ({selectableLoginSessions.length})</span>
+                    <span>Select All ({visibleSelectableLoginSessions.length})</span>
                   </label>
                   <span className="nk-session-selected-count">{selectedSessionIds.length} selected</span>
                   <div className="nk-session-selection-actions">
@@ -875,7 +902,7 @@ export default function Profile() {
                           <span>Last active: {formatSessionDate(session.lastActiveAt)}</span>
                         </div>
                       </div>
-                      {String(session.status || "").toUpperCase() === "ACTIVE" && (
+                      {String(session.status || "").toUpperCase() === "ACTIVE" ? (
                         <button
                           type="button"
                           className="nk-session-logout"
@@ -883,6 +910,16 @@ export default function Profile() {
                           disabled={Boolean(sessionBusy)}
                         >
                           <LogOut size={16} /> {sessionBusy === session.sessionId ? "Signing out…" : "Logout"}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="nk-session-delete"
+                          onClick={() => deleteLoginHistoryEntry(session)}
+                          disabled={!selectable || Boolean(sessionBusy)}
+                          aria-label={"Delete login history for " + (session.device || "this device")}
+                        >
+                          <Trash2 size={16} /> {sessionBusy === session.sessionId ? "Deleting…" : "Delete"}
                         </button>
                       )}
                     </article>
