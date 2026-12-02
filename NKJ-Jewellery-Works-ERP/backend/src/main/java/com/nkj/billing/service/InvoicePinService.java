@@ -43,6 +43,18 @@ public class InvoicePinService {
 
     public synchronized String verify(String pin, String ip, Long invoiceId,
                                       String requestedPurpose, String idempotencyKey) {
+        return verify(pin, ip, invoiceId, requestedPurpose, idempotencyKey, null);
+    }
+
+    /**
+     * Issue a ticket bound to the stable browser client ID when available.
+     * Render's reverse-proxy source IP can vary between adjacent requests, so
+     * IP is only a compatibility fallback for older clients that do not send
+     * X-NKJ-Client-Id.
+     */
+    public synchronized String verify(String pin, String ip, Long invoiceId,
+                                      String requestedPurpose, String idempotencyKey,
+                                      String clientId) {
         String purpose = requestedPurpose == null || requestedPurpose.isBlank()
                 ? "PRINT" : requestedPurpose.trim().toUpperCase(java.util.Locale.ROOT);
         if (!"PRINT".equals(purpose) && !"SAVE".equals(purpose)) {
@@ -66,6 +78,7 @@ public class InvoicePinService {
             binding = "";
         }
         String key = (ip == null || ip.isBlank()) ? "unknown" : ip;
+        String ticketClientBinding = clientBinding(clientId, ip);
         long now = System.currentTimeMillis();
         AttemptState state = attempts.getOrDefault(key, new AttemptState(0, now, 0));
         if (state.blockedUntil() > now) {
@@ -93,27 +106,35 @@ public class InvoicePinService {
         attempts.remove(key);
         byte[] bytes = new byte[32]; random.nextBytes(bytes);
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-        tickets.put(token, new Ticket(key, now + TICKET_TTL_MS, invoiceId, purpose, binding));
+        tickets.put(token, new Ticket(ticketClientBinding, now + TICKET_TTL_MS, invoiceId, purpose, binding));
         audit("PIN_VERIFIED", invoiceId, key, Map.of(
                 "purpose", purpose,
+                "bindingType", ticketClientBinding.startsWith("CLIENT:") ? "CLIENT_ID" : "IP_FALLBACK",
                 "expiresAt", Instant.ofEpochMilli(now + TICKET_TTL_MS).toString()
         ));
         return token;
     }
 
-    public void consume(String token, String ip, Long invoiceId) {
+    public synchronized void consume(String token, String ip, Long invoiceId) {
+        consume(token, ip, invoiceId, null);
+    }
+
+    public synchronized void consume(String token, String ip, Long invoiceId, String clientId) {
         if (token == null || token.isBlank()) {
             throw new IllegalArgumentException("Verify the invoice security PIN before printing a saved invoice.");
         }
-        Ticket ticket = tickets.remove(token);
-        String key = (ip == null || ip.isBlank()) ? "unknown" : ip;
+        Ticket ticket = tickets.get(token);
+        String expectedClientBinding = clientBinding(clientId, ip);
         if (ticket == null || ticket.expiresAt() < System.currentTimeMillis() ||
-                !"PRINT".equals(ticket.purpose()) || !ticket.ip().equals(key) ||
+                !"PRINT".equals(ticket.purpose()) || !ticket.clientBinding().equals(expectedClientBinding) ||
                 invoiceId == null || !invoiceId.equals(ticket.invoiceId()) ||
                 !("INVOICE:" + invoiceId).equals(ticket.binding())) {
             throw new IllegalArgumentException("Invoice PIN verification expired or does not match this saved invoice. Verify the PIN again.");
         }
         requireSavedInvoice(invoiceId);
+        // Remove only after every binding check passes. A request from a
+        // different proxy/client must not burn the valid ticket.
+        tickets.remove(token, ticket);
     }
 
     /**
@@ -121,12 +142,17 @@ public class InvoicePinService {
      * inserted or a saved invoice is updated. The ticket is bound to the
      * intended existing invoice ID for edits, or null for a new invoice.
      */
-    public void consumeForSave(String token, String ip, Long invoiceId, String idempotencyKey) {
+    public synchronized void consumeForSave(String token, String ip, Long invoiceId, String idempotencyKey) {
+        consumeForSave(token, ip, invoiceId, idempotencyKey, null);
+    }
+
+    public synchronized void consumeForSave(String token, String ip, Long invoiceId,
+                                            String idempotencyKey, String clientId) {
         if (token == null || token.isBlank()) {
             throw new IllegalArgumentException("Verify the invoice security PIN before saving this invoice.");
         }
-        Ticket ticket = tickets.remove(token);
-        String key = (ip == null || ip.isBlank()) ? "unknown" : ip;
+        Ticket ticket = tickets.get(token);
+        String expectedClientBinding = clientBinding(clientId, ip);
         String expectedBinding;
         if (invoiceId == null) {
             String requestKey = idempotencyKey == null ? "" : idempotencyKey.trim();
@@ -135,13 +161,16 @@ public class InvoicePinService {
             expectedBinding = "INVOICE:" + invoiceId;
         }
         if (ticket == null || ticket.expiresAt() < System.currentTimeMillis() ||
-                !"SAVE".equals(ticket.purpose()) || !ticket.ip().equals(key) ||
+                !"SAVE".equals(ticket.purpose()) || !ticket.clientBinding().equals(expectedClientBinding) ||
                 !java.util.Objects.equals(ticket.invoiceId(), invoiceId) ||
                 !expectedBinding.equals(ticket.binding())) {
             throw new IllegalArgumentException("Invoice PIN verification expired or does not match this save request. Verify the PIN again.");
         }
         if (invoiceId != null) requireSavedInvoice(invoiceId);
-        audit("PIN_SAVE_TICKET_CONSUMED", invoiceId, key, Map.of("purpose", "SAVE"));
+        // Preserve the one-time guarantee while avoiding premature ticket
+        // consumption on a mismatched proxy source IP or browser client ID.
+        tickets.remove(token, ticket);
+        audit("PIN_SAVE_TICKET_CONSUMED", invoiceId, ip, Map.of("purpose", "SAVE"));
     }
 
     private void requireSavedInvoice(Long invoiceId) {
@@ -167,6 +196,15 @@ public class InvoicePinService {
         }
     }
 
+    private String clientBinding(String clientId, String ip) {
+        String candidate = clientId == null ? "" : clientId.trim();
+        if (candidate.matches("[A-Za-z0-9._:-]{8,128}")) {
+            return "CLIENT:" + candidate;
+        }
+        String fallbackIp = (ip == null || ip.isBlank()) ? "unknown" : ip;
+        return "IP:" + fallbackIp;
+    }
+
     private void audit(String action, Long recordId, String ip, Object payload) {
         try {
             jdbc.update("INSERT INTO audit_logs(actor_identity,action,module,record_id,new_value,ip_address) VALUES ('PUBLIC', ?, 'INVOICE_SECURITY', ?, CAST(? AS JSONB), ?)",
@@ -176,5 +214,5 @@ public class InvoicePinService {
         }
     }
     private record AttemptState(int count, long windowStart, long blockedUntil) {}
-    private record Ticket(String ip, long expiresAt, Long invoiceId, String purpose, String binding) {}
+    private record Ticket(String clientBinding, long expiresAt, Long invoiceId, String purpose, String binding) {}
 }
