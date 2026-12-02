@@ -74,6 +74,7 @@ public class InvoiceController {
     public Map<String, Object> create(@RequestBody Map<String, Object> body,
                                       @RequestHeader("Idempotency-Key") String idempotencyKey,
                                       @RequestHeader(value = "X-Invoice-Pin-Ticket", required = false) String invoicePinTicket,
+                                      @RequestHeader(value = "X-NKJ-Client-Id", required = false) String clientId,
                                       jakarta.servlet.http.HttpServletRequest servletRequest) throws Exception {
         String requestKey = clean(idempotencyKey);
         if (invoicePinTicket == null || invoicePinTicket.isBlank()) {
@@ -102,7 +103,7 @@ public class InvoiceController {
         // Consume the verified SAVE ticket before handling either a new insert
         // or an idempotent retry. Bind the ticket to this exact request key so
         // an unused/replayed ticket cannot authorize a different invoice.
-        invoicePins.consumeForSave(invoicePinTicket, servletRequest.getRemoteAddr(), null, requestKey);
+        invoicePins.consumeForSave(invoicePinTicket, servletRequest.getRemoteAddr(), null, requestKey, clientId);
 
         Invoice existingInvoice = repo.findByIdempotencyKey(requestKey).orElse(null);
         if (existingInvoice != null) {
@@ -247,6 +248,7 @@ public class InvoiceController {
     public Map<String, Object> update(@PathVariable Long id,
                                       @RequestBody Map<String, Object> body,
                                       @RequestHeader(value = "X-Invoice-Pin-Ticket", required = false) String invoicePinTicket,
+                                      @RequestHeader(value = "X-NKJ-Client-Id", required = false) String clientId,
                                       HttpServletRequest servletRequest) throws Exception {
         if (invoicePinTicket == null || invoicePinTicket.isBlank()) {
             throw new IllegalArgumentException("Verify the invoice security PIN before updating this invoice.");
@@ -270,7 +272,7 @@ public class InvoiceController {
         }
 
         // Bind the PIN authorization to the exact invoice being edited.
-        invoicePins.consumeForSave(invoicePinTicket, servletRequest.getRemoteAddr(), id, null);
+        invoicePins.consumeForSave(invoicePinTicket, servletRequest.getRemoteAddr(), id, null, clientId);
 
         invoice.setShowGstin(booleanValue(body.get("showGstin"), true));
         invoice.setCustomerName(customerName);

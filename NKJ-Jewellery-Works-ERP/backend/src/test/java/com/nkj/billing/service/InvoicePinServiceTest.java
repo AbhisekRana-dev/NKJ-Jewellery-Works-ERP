@@ -22,6 +22,9 @@ import org.springframework.test.util.ReflectionTestUtils;
 class InvoicePinServiceTest {
     private static final String TEST_PIN = "123456";
     private static final String CLIENT_IP = "192.0.2.10";
+    private static final String OTHER_CLIENT_IP = "198.51.100.25";
+    private static final String CLIENT_ID = "nkj-browser-client-0001";
+    private static final String OTHER_CLIENT_ID = "nkj-browser-client-0002";
     private static final String IDEMPOTENCY_KEY = "nkj-test-request-001";
     private static final Long EXISTING_INVOICE_ID = 42L;
 
@@ -49,6 +52,35 @@ class InvoicePinServiceTest {
         assertDoesNotThrow(() -> service.consumeForSave(ticket, CLIENT_IP, null, IDEMPOTENCY_KEY));
         assertThrows(IllegalArgumentException.class,
                 () -> service.consumeForSave(ticket, CLIENT_IP, null, IDEMPOTENCY_KEY));
+    }
+
+    @Test
+    void saveTicketSurvivesProxyIpChangeWhenStableBrowserClientIdMatches() {
+        String ticket = service.verify(TEST_PIN, CLIENT_IP, null, "SAVE", IDEMPOTENCY_KEY, CLIENT_ID);
+
+        assertDoesNotThrow(() -> service.consumeForSave(
+                ticket, OTHER_CLIENT_IP, null, IDEMPOTENCY_KEY, CLIENT_ID));
+    }
+
+    @Test
+    void mismatchedClientDoesNotConsumeTicketAndCorrectClientCanRetry() {
+        String ticket = service.verify(TEST_PIN, CLIENT_IP, null, "SAVE", IDEMPOTENCY_KEY, CLIENT_ID);
+
+        assertThrows(IllegalArgumentException.class, () -> service.consumeForSave(
+                ticket, CLIENT_IP, null, IDEMPOTENCY_KEY, OTHER_CLIENT_ID));
+
+        // A failed binding check must not remove the one-time ticket.
+        assertDoesNotThrow(() -> service.consumeForSave(
+                ticket, OTHER_CLIENT_IP, null, IDEMPOTENCY_KEY, CLIENT_ID));
+    }
+
+    @Test
+    void printTicketSurvivesProxyIpChangeForTheSameBrowserClient() {
+        String ticket = service.verify(TEST_PIN, CLIENT_IP, EXISTING_INVOICE_ID,
+                "PRINT", null, CLIENT_ID);
+
+        assertDoesNotThrow(() -> service.consume(
+                ticket, OTHER_CLIENT_IP, EXISTING_INVOICE_ID, CLIENT_ID));
     }
 
     @Test
