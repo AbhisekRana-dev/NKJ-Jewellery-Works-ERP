@@ -281,7 +281,7 @@ export function Nav({ active = "home", forcePublic = false }) {
                         if (window.matchMedia?.("(max-width: 760px)").matches) setSidebarCollapsed(true);
                       }}
                     >
-                      <Icon size={18} aria-hidden="true" />
+                      <Icon size={20} aria-hidden="true" />
                       <span className="nkj-owner-nav-full-label">{label}</span>
                       <small className="nkj-owner-nav-short-label" aria-hidden="true">{shortLabel}</small>
                       <ChevronRight className="nkj-owner-nav-arrow" size={14} aria-hidden="true" />
