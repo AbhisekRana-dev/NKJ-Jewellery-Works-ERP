@@ -3147,3 +3147,33 @@ body.nkj-owner-layout .nkj-saved-panel .nkj-saved-table .empty {
     page-break-inside: avoid !important;
   }
 }
+
+
+/* Invoice screen: scale only the invoice body to 80%.
+   The shared top navigation and sidebar are outside this wrapper and stay
+   at their existing size. Width compensation keeps the body aligned to the
+   full available content area after scaling. */
+@media screen and (min-width: 761px) {
+  .invoice-page-body-scale {
+    zoom: 0.8;
+    width: 125%;
+    max-width: 125%;
+    box-sizing: border-box;
+  }
+}
+
+@media screen and (max-width: 760px) {
+  .invoice-page-body-scale {
+    zoom: 1;
+    width: 100%;
+    max-width: 100%;
+  }
+}
+
+@media print {
+  .invoice-page-body-scale {
+    zoom: 1 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}
