@@ -396,7 +396,11 @@ export default function JewelleryDesignsPage() {
       setSubcategory(created.slug || normalizeCollectionKey(name));
       setNewSubcategoryName("");
       setShowAddSubcategory(false);
-      setCategoryActionMessage(`${created.subcategoryName || name} was added to ${currentMetal.label} subcategories.`);
+      setCategoryActionMessage(
+        created.reactivated
+          ? `${created.subcategoryName || name} was restored in ${currentMetal.label} subcategories. Its existing designs were preserved.`
+          : `${created.subcategoryName || name} was added to ${currentMetal.label} subcategories.`
+      );
     } catch (error) {
       setCategoryActionError(error.message || "Could not add this subcategory.");
     } finally {

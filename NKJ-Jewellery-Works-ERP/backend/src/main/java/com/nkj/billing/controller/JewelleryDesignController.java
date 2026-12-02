@@ -178,13 +178,69 @@ public class JewelleryDesignController {
         String name = requiredText(body.get("subcategoryName"), "Subcategory name is required.", 80);
         String slug = slugify(name);
         int order = nonNegativeInt(body.get("displayOrder"), 0, "Display order");
-        Long id = jdbc.queryForObject("""
+
+        // Soft-removed categories keep their unique (metal_type, slug) key and
+        // their linked design rows. Restore that same category instead of
+        // attempting a second INSERT that can never satisfy the unique index.
+        List<Map<String, Object>> existing = findCategoryByMetalAndSlugForUpdate(metal, slug);
+        if (!existing.isEmpty()) {
+            return reactivateOrRejectExistingCategory(existing.get(0), metal, name, order);
+        }
+
+        // The unique constraint remains the final concurrency guard. If two
+        // requests race to create the same category, one INSERT wins; the other
+        // falls through and receives the same friendly duplicate/restore path.
+        List<Map<String, Object>> inserted = jdbc.queryForList("""
                 INSERT INTO public.jewellery_design_categories
                     (metal_type, subcategory_name, slug, display_order, is_active, created_at)
                 VALUES (?, ?, ?, ?, TRUE, NOW())
+                ON CONFLICT (metal_type, slug) DO NOTHING
                 RETURNING id
-                """, Long.class, metal, name, slug, order);
-        return categoryDetails(id);
+                """, metal, name, slug, order);
+        if (!inserted.isEmpty()) {
+            long id = ((Number) inserted.get(0).get("id")).longValue();
+            return categoryDetails(id);
+        }
+
+        List<Map<String, Object>> racedExisting = findCategoryByMetalAndSlugForUpdate(metal, slug);
+        if (!racedExisting.isEmpty()) {
+            return reactivateOrRejectExistingCategory(racedExisting.get(0), metal, name, order);
+        }
+
+        throw new IllegalStateException("The subcategory could not be created. Refresh the catalogue and try again.");
+    }
+
+    private List<Map<String, Object>> findCategoryByMetalAndSlugForUpdate(String metal, String slug) {
+        return jdbc.queryForList("""
+                SELECT id, subcategory_name AS "subcategoryName", is_active AS "isActive"
+                  FROM public.jewellery_design_categories
+                 WHERE metal_type = ? AND slug = ?
+                 FOR UPDATE
+                """, metal, slug);
+    }
+
+    private Map<String, Object> reactivateOrRejectExistingCategory(
+            Map<String, Object> existing, String metal, String requestedName, int order) {
+        String existingName = String.valueOf(existing.get("subcategoryName"));
+        if (Boolean.TRUE.equals(existing.get("isActive"))) {
+            String metalLabel = metal.substring(0, 1) + metal.substring(1).toLowerCase(Locale.ROOT);
+            throw new IllegalArgumentException(
+                    metalLabel + " subcategory \"" + existingName
+                            + "\" already exists. Choose a different name or use the existing subcategory.");
+        }
+
+        long existingId = ((Number) existing.get("id")).longValue();
+        jdbc.update("""
+                UPDATE public.jewellery_design_categories
+                   SET subcategory_name = ?, display_order = ?, is_active = TRUE
+                 WHERE id = ? AND is_active = FALSE
+                """, requestedName, order, existingId);
+
+        // Keep the original primary key so all jewellery_designs.category_id
+        // references remain valid and their designs become visible again.
+        Map<String, Object> restored = new LinkedHashMap<>(categoryDetails(existingId));
+        restored.put("reactivated", true);
+        return restored;
     }
 
     @PutMapping("/api/admin/designs/categories/{id}")
