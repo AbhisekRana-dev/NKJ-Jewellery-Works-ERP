@@ -395,7 +395,7 @@ export default function JewelleryCatalogAdminPage() {
     }
   };
 
-  const updateSubcategory = async (category, changes) => {
+  const updateSubcategory = async (category, changes, adminPassword = "") => {
     setCategorySaving(true);
     setError("");
     try {
@@ -405,6 +405,7 @@ export default function JewelleryCatalogAdminPage() {
           subcategoryName: changes.subcategoryName || category.subcategoryName,
           isActive: changes.isActive ?? category.isActive,
           displayOrder: category.displayOrder,
+          ...(changes.isActive === false ? { adminPassword } : {}),
         }),
       });
       setMessage("Subcategory updated.");
@@ -427,7 +428,17 @@ export default function JewelleryCatalogAdminPage() {
     const nextActive = !category.isActive;
     const action = nextActive ? "activate" : "deactivate";
     if (!window.confirm("Are you sure you want to " + action + " " + category.subcategoryName + "?")) return;
-    updateSubcategory(category, { isActive: nextActive });
+    if (!nextActive) {
+      const adminPassword = window.prompt("Enter the admin password to deactivate " + category.subcategoryName + ".");
+      if (adminPassword === null) return;
+      if (!adminPassword.trim()) {
+        setError("Admin password is required to deactivate a subcategory.");
+        return;
+      }
+      updateSubcategory(category, { isActive: false }, adminPassword);
+      return;
+    }
+    updateSubcategory(category, { isActive: true });
   };
 
   const addPendingImages = (files) => {

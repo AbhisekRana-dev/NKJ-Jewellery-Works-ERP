@@ -197,6 +197,12 @@ public class JewelleryDesignController {
                 : requiredText(body.get("subcategoryName"), "Subcategory name is required.", 80);
         String slug = slugify(name);
         boolean active = bool(body.get("isActive"), Boolean.TRUE.equals(existing.get("isActive")));
+        if (Boolean.TRUE.equals(existing.get("isActive")) && !active) {
+            // Removing/deactivating a subcategory is a sensitive catalogue action.
+            // Require fresh password verification server-side; never trust the UI alone.
+            Object suppliedPassword = body.get("adminPassword");
+            auth.verifyAdminPassword(suppliedPassword instanceof String value ? value : null);
+        }
         int order = nonNegativeInt(body.get("displayOrder"), ((Number) existing.get("displayOrder")).intValue(), "Display order");
         jdbc.update("""
                 UPDATE public.jewellery_design_categories
