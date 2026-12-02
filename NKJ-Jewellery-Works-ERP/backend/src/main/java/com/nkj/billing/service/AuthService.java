@@ -32,11 +32,11 @@ import org.springframework.jdbc.core.JdbcTemplate;
 @Service
 public class AuthService {
     private static final long CHALLENGE_TTL_MILLIS = 2 * 60 * 1000L;
-    private static final long SESSION_TTL_MILLIS = 8 * 60 * 60 * 1000L;
+    private static final long SESSION_TTL_MILLIS = 15 * 60 * 60 * 1000L;
     private static final long SETUP_OTP_TTL_MILLIS = 5 * 60 * 1000L;
     private static final long SETUP_TOKEN_TTL_MILLIS = 10 * 60 * 1000L;
     private static final long SESSION_MANAGER_GRANT_TTL_MILLIS = 5 * 60 * 1000L;
-    private static final long SESSION_ACTIVITY_WRITE_INTERVAL_MILLIS = 30 * 1000L;
+    private static final long SESSION_ACTIVITY_WRITE_INTERVAL_MILLIS = 5 * 1000L;
     private static final long IDLE_EXPIRY_REASON_TTL_MILLIS = 60 * 1000L;
     private static final long SESSION_MANAGER_LOCK_MILLIS = 15 * 60 * 1000L;
     private static final int MAX_SESSION_MANAGER_ATTEMPTS = 5;
@@ -251,7 +251,17 @@ public class AuthService {
     public boolean valid(String token) {
         if (token == null || token.isBlank()) return false;
         SessionState state = sessions.get(token);
-        if (state == null) return false;
+
+        // Session records are persisted in PostgreSQL. Restore the in-memory
+        // cache on first use after a backend restart so a still-valid owner
+        // session does not get invalidated just because the process restarted.
+        if (state == null) {
+            SessionState restored = restoreSession(token);
+            if (restored == null) return false;
+            SessionState existing = sessions.putIfAbsent(token, restored);
+            state = existing == null ? restored : existing;
+        }
+
         long now = System.currentTimeMillis();
         if (now > state.expiresAt) {
             endSession(token, state);
@@ -264,6 +274,22 @@ public class AuthService {
             return false;
         }
         return sessions.get(token) == state;
+    }
+
+    private SessionState restoreSession(String token) {
+        List<SessionState> matching = jdbc.query("""
+            SELECT id, expires_at, last_active_at
+              FROM owner_login_sessions
+             WHERE token_hash = ?
+               AND logged_out_at IS NULL
+             LIMIT 1
+            """,
+            (rs, rowNum) -> new SessionState(
+                    rs.getString("id"),
+                    rs.getTimestamp("expires_at").getTime(),
+                    rs.getTimestamp("last_active_at").getTime()),
+            sha256(token));
+        return matching.isEmpty() ? null : matching.get(0);
     }
 
     /**
@@ -335,6 +361,11 @@ public class AuthService {
             jdbc.update("UPDATE owner_login_sessions SET logged_out_at=COALESCE(logged_out_at,NOW()), last_active_at=NOW() WHERE id=?",
                     UUID.fromString(state.id));
             sessionManagerGrants.entrySet().removeIf(entry -> entry.getValue().ownerSessionId().equals(state.id));
+        } else {
+            // Manual logout must revoke the durable session even if this process
+            // has not loaded the token into its in-memory cache yet.
+            jdbc.update("UPDATE owner_login_sessions SET logged_out_at=COALESCE(logged_out_at,NOW()), last_active_at=NOW() WHERE token_hash=?",
+                    sha256(token));
         }
     }
 
