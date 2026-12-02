@@ -873,3 +873,737 @@
 }
 
 /* Tablet/phone layout is deliberately left to the existing mobile CSS. */
+
+
+/* ============================================================
+   EXACT REFERENCE PASS — SECOND USER SCREENSHOT
+   Desktop layout now matches the framed burgundy brand panel,
+   larger logo/features, balanced ivory card and full footer.
+   Short displays may scroll; no login content is clipped.
+============================================================ */
+@media screen and (min-width: 761px) {
+  html:has(.app-layout.nkj-login-layout),
+  body:has(.app-layout.nkj-login-layout),
+  body:has(.app-layout.nkj-login-layout) #root {
+    width: 100% !important;
+    height: auto !important;
+    min-height: 100svh !important;
+    max-height: none !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+  }
+
+  body:has(.app-layout.nkj-login-layout) {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #35000f !important;
+  }
+
+  body:has(.app-layout.nkj-login-layout) #root {
+    display: block !important;
+    min-height: 100svh !important;
+  }
+
+  body:has(.app-layout.nkj-login-layout) .app-layout.nkj-login-layout {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 100svh !important;
+    max-height: none !important;
+    overflow: visible !important;
+    background: #35000f !important;
+  }
+
+  body:has(.app-layout.nkj-login-layout) .app-layout.nkj-login-layout > .app-content {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  /* Header proportions from the reference image. */
+  .app-layout.nkj-login-layout > .app-content > .nkj-public-topbar {
+    flex: 0 0 78px !important;
+    height: 78px !important;
+    min-height: 78px !important;
+    max-height: 78px !important;
+    padding: 7px clamp(22px, 2.9vw, 48px) !important;
+    border-bottom: 2px solid #d6a640 !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-public-topbar .brand b {
+    font-size: clamp(21px, 1.75vw, 28px) !important;
+    line-height: 1.12 !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-public-topbar .brand small {
+    font-size: clamp(11px, .82vw, 14px) !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-public-topbar > nav {
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-public-topbar > nav > a,
+  .app-layout.nkj-login-layout .nkj-public-topbar > nav > button {
+    min-height: 44px !important;
+    height: 44px !important;
+    padding: 7px clamp(10px, .85vw, 15px) !important;
+    font-size: clamp(11px, .8vw, 13px) !important;
+  }
+
+  /* Keep the source jewellery photograph, but place the brand panel
+     over its dark left side exactly as in the supplied reference. */
+  .app-layout.nkj-login-layout > .app-content > .nkj-login-page {
+    display: grid !important;
+    flex: 0 0 auto !important;
+    grid-template-columns: minmax(0, 1fr) minmax(550px, 600px) !important;
+    align-items: center !important;
+    gap: clamp(38px, 4.4vw, 74px) !important;
+    width: 100% !important;
+    height: calc(100svh - 206px) !important;
+    min-height: 540px !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 20px clamp(42px, 4.3vw, 72px) 20px clamp(40px, 2.5vw, 48px) !important;
+    overflow: visible !important;
+    background-color: #3b0012 !important;
+    background-image:
+      linear-gradient(90deg, rgba(28, 0, 9, .16), rgba(36, 0, 12, .04) 58%, rgba(36, 0, 12, .12)),
+      url("/login-jewellery-bg.png") !important;
+    background-repeat: no-repeat !important;
+    background-position: center 50% !important;
+    background-size: cover !important;
+  }
+
+  /* Main burgundy panel: gold border, inset line and sweeping base. */
+  .app-layout.nkj-login-layout .nkj-login-brand {
+    box-sizing: border-box !important;
+    position: relative !important;
+    isolation: isolate !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-self: center !important;
+    justify-content: center !important;
+    align-items: flex-start !important;
+    width: 100% !important;
+    max-width: 850px !important;
+    min-width: 0 !important;
+    min-height: 496px !important;
+    margin: 0 !important;
+    padding: 24px 28px 32px 66px !important;
+    border: 2px solid #e0ae43 !important;
+    border-radius: 38px 28px 24px 58px !important;
+    background:
+      radial-gradient(ellipse at 72% 12%, rgba(131, 0, 36, .56), transparent 55%),
+      linear-gradient(116deg, rgba(69, 0, 19, .97), rgba(91, 0, 28, .95) 58%, rgba(57, 0, 16, .96)) !important;
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 225, 150, .22),
+      0 14px 36px rgba(24, 0, 8, .35),
+      0 0 22px rgba(232, 181, 70, .12) !important;
+    overflow: hidden !important;
+    text-shadow: 0 2px 12px rgba(18, 0, 7, .68) !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-login-brand::before {
+    content: "" !important;
+    position: absolute !important;
+    z-index: 0 !important;
+    inset: 7px !important;
+    border: 1px solid rgba(249, 207, 105, .5) !important;
+    border-radius: 31px 22px 18px 50px !important;
+    pointer-events: none !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-login-brand::after {
+    content: "" !important;
+    position: absolute !important;
+    z-index: 0 !important;
+    left: -56px !important;
+    bottom: -76px !important;
+    width: 72% !important;
+    height: 135px !important;
+    border-top: 9px solid #e6b447 !important;
+    border-radius: 50% 58% 0 0 / 85% 100% 0 0 !important;
+    transform: rotate(-8deg) !important;
+    filter: drop-shadow(0 -4px 5px rgba(255, 220, 123, .38)) !important;
+    pointer-events: none !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-login-brand > * {
+    position: relative !important;
+    z-index: 1 !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-login-logo {
+    display: block !important;
+    flex: 0 0 auto !important;
+    width: 96px !important;
+    height: 88px !important;
+    margin: 0 0 8px 0 !important;
+    padding: 4px !important;
+    border: 2px solid #f0c45f !important;
+    border-radius: 22px !important;
+    background: linear-gradient(145deg, #ffefbe, #d99e2d) !important;
+    box-shadow:
+      0 8px 22px rgba(0, 0, 0, .36),
+      0 0 0 3px rgba(245, 202, 90, .16),
+      inset 0 1px 0 rgba(255, 255, 255, .7) !important;
+    object-fit: contain !important;
+    filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .25)) !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-login-brand h1 {
+    max-width: 680px !important;
+    margin: 0 !important;
+    color: #fff0c5 !important;
+    font-family: Georgia, "Times New Roman", serif !important;
+    font-size: clamp(48px, 4.05vw, 62px) !important;
+    font-weight: 700 !important;
+    line-height: .99 !important;
+    letter-spacing: -.65px !important;
+    text-shadow: 0 3px 16px rgba(18, 0, 7, .72) !important;
+  }
+
+  /* Replace the plain dashed text with the gold floral divider. */
+  .app-layout.nkj-login-layout .nkj-login-ornament {
+    position: relative !important;
+    display: block !important;
+    width: min(400px, 92%) !important;
+    height: 22px !important;
+    margin: 8px 0 12px 0 !important;
+    padding: 0 !important;
+    color: transparent !important;
+    font-size: 0 !important;
+    line-height: 1 !important;
+    letter-spacing: 0 !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-login-ornament::before {
+    content: "" !important;
+    position: absolute !important;
+    top: 50% !important;
+    left: 0 !important;
+    right: 0 !important;
+    height: 1.5px !important;
+    background: linear-gradient(90deg, transparent, #e3b94e 10%, #f4d779 50%, #e3b94e 90%, transparent) !important;
+    transform: translateY(-50%) !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-login-ornament::after {
+    content: "✥" !important;
+    position: absolute !important;
+    top: 50% !important;
+    left: 50% !important;
+    padding: 0 9px !important;
+    color: #f5d16d !important;
+    background: #69001f !important;
+    font-family: Georgia, "Times New Roman", serif !important;
+    font-size: 25px !important;
+    line-height: 1 !important;
+    text-shadow: 0 1px 5px rgba(0, 0, 0, .46) !important;
+    transform: translate(-50%, -50%) !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-login-location {
+    display: flex !important;
+    align-items: center !important;
+    gap: 11px !important;
+    margin: 0 0 17px !important;
+    color: #fff8e9 !important;
+    font-size: clamp(15px, 1.12vw, 19px) !important;
+    line-height: 1.2 !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-login-location svg {
+    width: 27px !important;
+    height: 27px !important;
+    flex: 0 0 27px !important;
+    color: #f6cf67 !important;
+    stroke-width: 2.5 !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-login-brand ul {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px 18px !important;
+    width: 100% !important;
+    max-width: 580px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    list-style: none !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-login-brand li {
+    display: flex !important;
+    align-items: center !important;
+    gap: 14px !important;
+    min-width: 0 !important;
+    min-height: 52px !important;
+    padding: 8px 15px !important;
+    border: 1.5px solid rgba(235, 190, 78, .86) !important;
+    border-radius: 15px !important;
+    background: linear-gradient(110deg, rgba(92, 0, 27, .88), rgba(110, 0, 34, .72)) !important;
+    color: #fff8e9 !important;
+    font-size: clamp(15px, 1.04vw, 18px) !important;
+    font-weight: 650 !important;
+    line-height: 1.12 !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .09), 0 5px 14px rgba(0, 0, 0, .15) !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-login-brand li svg,
+  .app-layout.nkj-login-layout .nkj-ring-icon {
+    width: 32px !important;
+    height: 32px !important;
+    flex: 0 0 32px !important;
+    color: #f8d36a !important;
+    font-size: 30px !important;
+    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .36)) !important;
+  }
+
+  /* Login card sized to the reference, not squeezed to avoid scrolling. */
+  .app-layout.nkj-login-layout .nkj-login-card {
+    box-sizing: border-box !important;
+    position: relative !important;
+    justify-self: end !important;
+    align-self: center !important;
+    width: 100% !important;
+    max-width: 602px !important;
+    min-width: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 17px clamp(24px, 2vw, 34px) 16px !important;
+    border: 2px solid #dfb54e !important;
+    border-radius: 27px !important;
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, .99), transparent 58%),
+      linear-gradient(145deg, #fffefa 0%, #fff8ed 100%) !important;
+    box-shadow:
+      0 19px 48px rgba(18, 0, 8, .38),
+      0 0 0 4px rgba(255, 222, 139, .14),
+      inset 0 1px 0 rgba(255, 255, 255, .98) !important;
+    overflow: visible !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-login-lock {
+    display: grid !important;
+    place-items: center !important;
+    width: 62px !important;
+    height: 62px !important;
+    margin: 0 auto 3px !important;
+    border: 1.5px solid #edc45d !important;
+    border-radius: 50% !important;
+    background: linear-gradient(145deg, #b4113d, #71001e) !important;
+    box-shadow: 0 6px 16px rgba(113, 0, 30, .25), 0 0 0 3px rgba(224, 177, 72, .13) !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-login-lock svg {
+    width: 31px !important;
+    height: 31px !important;
+    color: #fff9ec !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-login-rule {
+    gap: 12px !important;
+    margin: 0 0 3px !important;
+    color: #c18b27 !important;
+    font-size: 11px !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-login-rule span {
+    width: 68px !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-login-card h2 {
+    margin: 1px 0 4px !important;
+    color: #780b27 !important;
+    font-family: Georgia, "Times New Roman", serif !important;
+    font-size: clamp(33px, 2.35vw, 38px) !important;
+    font-weight: 700 !important;
+    line-height: 1.05 !important;
+    text-align: center !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-login-subtitle {
+    margin: 0 0 12px !important;
+    color: #74636a !important;
+    font-size: 14px !important;
+    line-height: 1.2 !important;
+    text-align: center !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-login-card form {
+    display: grid !important;
+    gap: 8px !important;
+    margin: 0 !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-login-field {
+    box-sizing: border-box !important;
+    display: grid !important;
+    grid-template-columns: 34px minmax(0, 1fr) !important;
+    align-items: center !important;
+    gap: 9px !important;
+    min-width: 0 !important;
+    min-height: 53px !important;
+    padding: 6px 11px !important;
+    border: 1px solid #e5d8d1 !important;
+    border-radius: 11px !important;
+    background: rgba(255, 255, 255, .95) !important;
+    box-shadow: 0 3px 8px rgba(75, 27, 38, .045) !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-login-field:focus-within {
+    border-color: #c49237 !important;
+    box-shadow: 0 0 0 3px rgba(196, 146, 55, .13) !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-login-field > svg {
+    width: 24px !important;
+    height: 24px !important;
+    color: #9c1738 !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-login-field b {
+    display: block !important;
+    margin: 0 0 2px !important;
+    color: #34242a !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    line-height: 1.05 !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-login-field input {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    outline: 0 !important;
+    background: transparent !important;
+    color: #21171b !important;
+    font-size: 15px !important;
+    line-height: 1.15 !important;
+    box-shadow: none !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-totp-field {
+    grid-template-columns: 34px minmax(0, 1fr) 24px !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-google-mark {
+    color: #a3163b !important;
+    font-size: 22px !important;
+    line-height: 1 !important;
+    text-align: center !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-password-wrap {
+    display: flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    min-width: 0 !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-password-wrap button {
+    display: grid !important;
+    place-items: center !important;
+    flex: 0 0 28px !important;
+    width: 28px !important;
+    min-width: 28px !important;
+    height: 28px !important;
+    min-height: 28px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 7px !important;
+    background: transparent !important;
+    color: #78626a !important;
+    cursor: pointer !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-password-wrap button svg {
+    width: 18px !important;
+    height: 18px !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-otp-note {
+    box-sizing: border-box !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 7px !important;
+    min-height: 34px !important;
+    margin: 0 !important;
+    padding: 6px 10px !important;
+    border: 1px solid #f0d3d8 !important;
+    border-radius: 8px !important;
+    background: #fff0f2 !important;
+    color: #8b1736 !important;
+    font-size: 10px !important;
+    line-height: 1.15 !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-otp-note svg {
+    flex: 0 0 15px !important;
+    width: 15px !important;
+    height: 15px !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-login-submit {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    min-height: 45px !important;
+    margin-top: 1px !important;
+    padding: 8px 13px !important;
+    border: 1px solid #e5b64d !important;
+    border-radius: 11px !important;
+    background: linear-gradient(105deg, #a80c35 0%, #7a001f 58%, #570016 100%) !important;
+    color: #fffaf0 !important;
+    font-size: 19px !important;
+    font-weight: 750 !important;
+    line-height: 1 !important;
+    box-shadow: 0 5px 13px rgba(119, 0, 30, .23), inset 0 1px 0 rgba(255, 255, 255, .14) !important;
+    transition: transform .18s ease, box-shadow .18s ease, filter .18s ease !important;
+  }
+
+  /* Disabled behavior stays intact; only retain the deep red visual. */
+  .app-layout.nkj-login-layout .nkj-login-submit:disabled {
+    opacity: 1 !important;
+    filter: saturate(.96) !important;
+    cursor: not-allowed !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-reset-row {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 13px !important;
+    margin: 0 !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-reset-row > span {
+    flex: 1 1 70px !important;
+    max-width: 100px !important;
+    height: 1px !important;
+    background: linear-gradient(90deg, transparent, #ddcda8, transparent) !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-reset-row button {
+    min-height: 25px !important;
+    padding: 2px 10px !important;
+    border: 0 !important;
+    border-radius: 16px !important;
+    background: transparent !important;
+    color: #80636c !important;
+    font-size: 12px !important;
+    font-weight: 650 !important;
+    cursor: pointer !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-totp-setup-link {
+    display: block !important;
+    margin: 7px 0 0 !important;
+    color: #8a5e31 !important;
+    font-size: 10px !important;
+    line-height: 1.15 !important;
+    text-align: center !important;
+    text-decoration: none !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-login-card .error {
+    margin: 1px 0 !important;
+    font-size: 10px !important;
+    line-height: 1.15 !important;
+  }
+
+  /* Full-width burgundy footer with a visible ivory copyright strip. */
+  .app-layout.nkj-login-layout > .jewellery-footer {
+    box-sizing: border-box !important;
+    display: block !important;
+    position: relative !important;
+    flex: 0 0 128px !important;
+    width: 100% !important;
+    height: 128px !important;
+    min-height: 128px !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 3px clamp(15px, 2.2vw, 34px) 0 !important;
+    border-top: 2px solid #d9ad4b !important;
+    overflow: visible !important;
+    background: linear-gradient(115deg, #70001e, #410013 55%, #69001d) !important;
+  }
+
+  .app-layout.nkj-login-layout > .jewellery-footer .footer-main {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, .78fr) minmax(0, 1.45fr) minmax(0, .46fr) minmax(0, .88fr) !important;
+    align-items: center !important;
+    gap: clamp(7px, .9vw, 13px) !important;
+    width: 100% !important;
+    height: 94px !important;
+    min-height: 94px !important;
+    margin: 0 auto !important;
+    padding: 2px 0 5px !important;
+    overflow: visible !important;
+  }
+
+  .app-layout.nkj-login-layout > .jewellery-footer .footer-brand,
+  .app-layout.nkj-login-layout > .jewellery-footer .footer-links,
+  .app-layout.nkj-login-layout > .jewellery-footer .footer-contact {
+    min-width: 0 !important;
+    min-height: 54px !important;
+    gap: 6px !important;
+    padding-right: 8px !important;
+  }
+
+  .app-layout.nkj-login-layout > .jewellery-footer .footer-brand {
+    border-right: 1px solid rgba(237, 199, 120, .48) !important;
+  }
+
+  .app-layout.nkj-login-layout > .jewellery-footer .footer-logo {
+    flex: 0 0 48px !important;
+    width: 48px !important;
+    height: 48px !important;
+    font-size: 18px !important;
+  }
+
+  .app-layout.nkj-login-layout > .jewellery-footer .brand-text h2 {
+    margin: 0 0 3px !important;
+    font-size: 13px !important;
+    line-height: 1.1 !important;
+  }
+
+  .app-layout.nkj-login-layout > .jewellery-footer .brand-text p {
+    font-size: 10px !important;
+    line-height: 1.25 !important;
+  }
+
+  .app-layout.nkj-login-layout > .jewellery-footer .footer-links,
+  .app-layout.nkj-login-layout > .jewellery-footer .footer-contact {
+    border-left: 1px solid rgba(237, 199, 120, .48) !important;
+    padding-left: clamp(10px, 1.25vw, 19px) !important;
+  }
+
+  .app-layout.nkj-login-layout > .jewellery-footer .footer-links h3,
+  .app-layout.nkj-login-layout > .jewellery-footer .footer-contact h3 {
+    margin: 0 0 2px !important;
+    font-size: 12px !important;
+    line-height: 1.1 !important;
+  }
+
+  .app-layout.nkj-login-layout > .jewellery-footer .footer-links a,
+  .app-layout.nkj-login-layout > .jewellery-footer .contact-item {
+    gap: 5px !important;
+    font-size: 10px !important;
+    line-height: 1.18 !important;
+  }
+
+  .app-layout.nkj-login-layout > .jewellery-footer .footer-links a svg,
+  .app-layout.nkj-login-layout > .jewellery-footer .footer-contact svg {
+    width: 14px !important;
+    height: 14px !important;
+  }
+
+  .app-layout.nkj-login-layout > .jewellery-footer .footer-diamond {
+    min-height: 52px !important;
+    padding: 0 4px !important;
+    border-left: 1px solid rgba(237, 199, 120, .48) !important;
+  }
+
+  .app-layout.nkj-login-layout > .jewellery-footer .footer-diamond svg {
+    width: 90px !important;
+    height: 58px !important;
+    max-width: 100% !important;
+    max-height: 58px !important;
+  }
+
+  .app-layout.nkj-login-layout > .jewellery-footer .footer-developer {
+    min-width: 0 !important;
+    gap: 7px !important;
+    border-left: 1px solid rgba(237, 199, 120, .48) !important;
+    padding-left: clamp(10px, 1.25vw, 19px) !important;
+  }
+
+  .app-layout.nkj-login-layout > .jewellery-footer .developer-heading {
+    font-size: 10px !important;
+    line-height: 1.2 !important;
+  }
+
+  .app-layout.nkj-login-layout > .jewellery-footer .developer-name {
+    gap: 5px !important;
+    padding: 5px 8px !important;
+    font-size: 10px !important;
+  }
+
+  .app-layout.nkj-login-layout > .jewellery-footer .version-tag {
+    padding: 4px 7px !important;
+    font-size: 9px !important;
+  }
+
+  .app-layout.nkj-login-layout > .jewellery-footer .footer-copyright {
+    display: block !important;
+    height: 27px !important;
+    min-height: 27px !important;
+    margin: 0 calc(-1 * clamp(15px, 2.2vw, 34px)) !important;
+    padding: 5px 8px !important;
+    font-size: 10px !important;
+    line-height: 1.2 !important;
+    text-align: center !important;
+    background: linear-gradient(90deg, #fff0d6, #f2d9b2, #fff0d6) !important;
+    color: #3f1622 !important;
+  }
+}
+
+/* Short and narrow desktops: preserve visual hierarchy and permit scrolling. */
+@media screen and (min-width: 761px) and (max-width: 1180px) {
+  .app-layout.nkj-login-layout > .app-content > .nkj-login-page {
+    grid-template-columns: minmax(0, .95fr) minmax(430px, 1.05fr) !important;
+    gap: 20px !important;
+    padding-left: 18px !important;
+    padding-right: 18px !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-login-brand {
+    min-height: 470px !important;
+    padding: 24px 18px 30px 25px !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-login-logo {
+    width: 72px !important;
+    height: 72px !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-login-brand h1 {
+    font-size: clamp(31px, 3.6vw, 43px) !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-login-brand ul {
+    grid-template-columns: 1fr !important;
+    gap: 7px !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-login-brand li {
+    min-height: 38px !important;
+    padding: 5px 9px !important;
+    font-size: 13px !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-login-brand li svg,
+  .app-layout.nkj-login-layout .nkj-ring-icon {
+    width: 23px !important;
+    height: 23px !important;
+    flex-basis: 23px !important;
+    font-size: 22px !important;
+  }
+
+  .app-layout.nkj-login-layout .nkj-login-card {
+    max-width: 540px !important;
+  }
+}
