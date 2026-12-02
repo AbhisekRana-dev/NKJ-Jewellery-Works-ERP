@@ -252,6 +252,8 @@ export default function Profile() {
 
       if (deletedIds.length) {
         setLoginSessions((current) => current.filter((session) => !deletedIds.includes(session.sessionId)));
+        const remainingCount = loginSessions.length - deletedIds.length;
+        setSessionPage((page) => Math.min(page, Math.max(1, Math.ceil(remainingCount / sessionPageSize))));
         await refreshSessionSummary();
       }
       setSelectedSessionIds([]);
@@ -788,7 +790,7 @@ export default function Profile() {
                     <strong>{loginSessions.length}</strong>
                     <span>Recent history records</span>
                   </div>
-                  <button type="button" onClick={() => loadLoginSessions()} disabled={sessionLoading}>
+                  <button type="button" onClick={() => loadLoginSessions()} disabled={sessionLoading || Boolean(sessionBusy)}>
                     <RefreshCw size={16} /> Refresh
                   </button>
                 </div>
