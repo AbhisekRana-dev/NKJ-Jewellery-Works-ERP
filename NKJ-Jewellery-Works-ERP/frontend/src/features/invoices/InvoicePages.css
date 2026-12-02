@@ -2994,3 +2994,56 @@ body.nkj-owner-layout .nkj-saved-panel .nkj-saved-table .empty {
     min-width: 0;
   }
 }
+
+
+/* New Invoice: keep Save, Reset and Print together as a centered action group. */
+.invoice-actions {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  width: 100%;
+  padding: 12px 0 20px;
+}
+
+.invoice-actions > button {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-height: 60px;
+  white-space: nowrap;
+}
+
+.invoice-actions > button.primary {
+  flex: 0 0 255px !important;
+  min-width: 255px;
+}
+
+.invoice-actions > button.secondary:not(.nkj-invoice-reset-button) {
+  flex: 0 0 400px !important;
+  min-width: 400px;
+}
+
+.invoice-actions .nkj-invoice-reset-button {
+  flex: 0 0 160px !important;
+  min-width: 160px;
+}
+
+@media screen and (max-width: 760px) {
+  .invoice-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px 0 18px;
+  }
+
+  .invoice-actions > button,
+  .invoice-actions > button.primary,
+  .invoice-actions > button.secondary:not(.nkj-invoice-reset-button),
+  .invoice-actions .nkj-invoice-reset-button {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+}
