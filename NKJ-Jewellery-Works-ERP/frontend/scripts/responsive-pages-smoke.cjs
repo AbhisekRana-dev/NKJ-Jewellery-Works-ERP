@@ -863,13 +863,18 @@ async function testInvoiceToolbarAndDeleteControls(browser) {
 }
 
 async function testInvoiceSavePinGate(browser) {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 950 } });
   const page = await context.newPage();
   let saveCalls = 0;
   let verifyCalls = [];
   let consumeCalls = 0;
   let saveRequestHeaders = null;
-  let printDialogOpened = false;
+  const browserErrors = [];
+
+  page.on("pageerror", (error) => browserErrors.push("pageerror: " + error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") browserErrors.push("console: " + message.text());
+  });
 
   await page.addInitScript(() => {
     window.print = () => { window.__nkjPrintDialogOpened = true; };
@@ -888,7 +893,7 @@ async function testInvoiceSavePinGate(browser) {
         status: 200,
         contentType: "text/event-stream",
         headers: { "cache-control": "no-cache" },
-        body: ": responsive-save-pin-test\n\n",
+        body: ": responsive-save-pin-test\\n\\n",
       });
       return;
     }
@@ -968,23 +973,33 @@ async function testInvoiceSavePinGate(browser) {
       .locator(".form-grid label input").first().fill("PIN Gate QA Customer");
     await page.locator("#invoice-print .new-items-table tbody tr:first-child td input")
       .first().fill("PIN gate test gold ring");
+    await page.locator("#invoice-print .new-items-table tbody tr:first-child td input")
+      .nth(2).fill("5.25");
+    await page.locator("#invoice-print .new-items-table tbody tr:first-child td input")
+      .nth(3).fill("6900");
 
     const invoiceDraftKey = "nkj.invoice.draft.v2:admin2026:new";
     await page.waitForFunction((key) => Boolean(localStorage.getItem(key)), invoiceDraftKey);
-    await page.locator(".invoice-actions button.primary").click();
+
+    // This is the actual Download / Print Invoice PDF control. One click must
+    // preserve the draft, ask for SAVE PIN, then PRINT PIN, and reach window.print.
+    await page.getByRole("button", { name: /Download \/ Print Invoice PDF/ }).click();
     await page.locator(".nkj-pin-overlay").waitFor({ state: "visible", timeout: 5000 });
 
     assert(saveCalls === 0, "New invoice reached POST /api/invoices before the SAVE PIN was verified.");
-    assert(verifyCalls.length === 0, "A save request should not verify a PIN until the user submits the dialog.");
+    assert(verifyCalls.length === 0, "The PDF button must not submit a PIN until the user enters it.");
 
     await page.locator("#nkj-invoice-pin").fill("123456");
     await page.locator(".nkj-pin-dialog button[type='submit']").click();
-    await page.waitForFunction(() => document.querySelector(".nkj-pin-overlay") === null, { timeout: 10000 });
-    assert(saveCalls === 1, "The invoice was not posted after successful SAVE PIN verification.");
+
+    // After SAVE PIN the first dialog is replaced with the PRINT PIN dialog.
+    await page.getByRole("heading", { name: /Step 2 of 2: Authorize Invoice Printing/ })
+      .waitFor({ state: "visible", timeout: 10000 });
+    assert(saveCalls === 1, "The invoice was not saved after successful SAVE PIN verification.");
     assert(verifyCalls.length === 1 && verifyCalls[0].purpose === "SAVE",
       "The first PIN verification did not declare purpose SAVE: " + JSON.stringify(verifyCalls));
     assert(Boolean(verifyCalls[0].idempotencyKey),
-      "The SAVE PIN was not bound to the draft idempotency key.");
+      "The SAVE PIN was not bound to the invoice draft idempotency key.");
     assert(saveRequestHeaders?.["x-invoice-pin-ticket"] === "qa-save-ticket",
       "The invoice POST did not include the one-time SAVE PIN ticket.");
     assert(Boolean(saveRequestHeaders?.["idempotency-key"]),
@@ -992,8 +1007,6 @@ async function testInvoiceSavePinGate(browser) {
     assert(!(await page.evaluate((key) => localStorage.getItem(key), invoiceDraftKey)),
       "A successfully saved invoice left its local draft behind.");
 
-    await page.locator(".invoice-actions button:not(.nkj-invoice-reset-button).secondary").click();
-    await page.locator(".nkj-pin-overlay").waitFor({ state: "visible", timeout: 5000 });
     await page.locator("#nkj-invoice-pin").fill("123456");
     await page.locator(".nkj-pin-dialog button[type='submit']").click();
     await page.waitForFunction(() => window.__nkjPrintDialogOpened === true, { timeout: 10000 });
@@ -1002,18 +1015,28 @@ async function testInvoiceSavePinGate(browser) {
       "Printing did not request a separate PRINT PIN after the SAVE PIN.");
     assert(verifyCalls[1].invoiceId === 9001,
       "The PRINT PIN was not bound to the newly saved invoice ID.");
-    assert(consumeCalls === 1, "The print ticket was not consumed exactly once before printing.");
-    printDialogOpened = await page.evaluate(() => window.__nkjPrintDialogOpened === true);
-    assert(printDialogOpened, "The native print action was not reached after PRINT PIN authorization.");
+    assert(consumeCalls === 1, "The one-time PRINT ticket was not consumed exactly once before printing.");
 
-    process.stdout.write("PASS save PIN gate, bound save ticket, separate print PIN and one-time print authorization\n");
+    const pdf = await page.pdf({ printBackground: true, preferCSSPageSize: true });
+    const pdfSource = pdf.toString("latin1");
+    const pageCount = (pdfSource.match(/\\/Type\\s*\\/Page\\b/g) || []).length;
+    const mediaBox = pdfSource.match(/\\/MediaBox\\s*\\[\\s*([\\d.]+)\\s+([\\d.]+)\\s+([\\d.]+)\\s+([\\d.]+)\\s*\\]/);
+    assert(pageCount === 1, "The invoice PDF after PIN verification was not a complete single-page A4 invoice.");
+    assert(Boolean(mediaBox), "The downloaded invoice PDF has no verifiable page dimensions.");
+    const pageWidth = Number(mediaBox[3]) - Number(mediaBox[1]);
+    const pageHeight = Number(mediaBox[4]) - Number(mediaBox[2]);
+    assert(pageWidth > pageHeight && pageWidth >= 840 && pageHeight >= 590,
+      "The print result is not A4 landscape: " + pageWidth + "x" + pageHeight);
+    assert(browserErrors.length === 0,
+      "Invoice PIN/print flow produced browser console errors: " + browserErrors.join(" | "));
+
+    process.stdout.write("PASS actual Download / Print button: SAVE PIN, saved invoice, PRINT PIN, ticket consumption, native print, A4 landscape PDF, no browser errors\\n");
   } finally {
     await context.close();
   }
 }
-
 async function testInvoiceDraftResetOnReload(browser) {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 950 } });
   const page = await context.newPage();
   await installApiMocks(page);
   const draftKey = "nkj.invoice.draft.v2:admin2026:new";
@@ -1027,11 +1050,12 @@ async function testInvoiceDraftResetOnReload(browser) {
       .locator(".form-grid label input");
     const newItemInputs = page.locator("#invoice-print .new-items-table tbody tr:first-child td input");
 
-    await customerInputs.nth(0).fill("Temporary Invoice Customer");
+    await customerInputs.nth(0).fill("Invoice Draft Restore Customer");
     await customerInputs.nth(1).fill("9876543210");
     await customerInputs.nth(2).fill("Jhargram, West Bengal");
-    await newItemInputs.nth(0).fill("Temporary Gold Necklace");
+    await newItemInputs.nth(0).fill("Restored Gold Necklace");
     await newItemInputs.nth(2).fill("4.25");
+    await newItemInputs.nth(3).fill("6900");
 
     await page.evaluate((key) => {
       localStorage.setItem(key, JSON.stringify({
@@ -1043,50 +1067,47 @@ async function testInvoiceDraftResetOnReload(browser) {
 
     await page.waitForFunction((key) => {
       const draft = JSON.parse(localStorage.getItem(key) || "null");
-      return draft?.version === 2 && draft?.customer?.name === "Temporary Invoice Customer";
+      return draft?.version === 2 && draft?.customer?.name === "Invoice Draft Restore Customer";
     }, draftKey);
     const beforeReload = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), draftKey);
-    assert(beforeReload?.newItems?.[0]?.description === "Temporary Gold Necklace",
-      "Current-page temporary invoice backup did not capture ornament details.");
+    assert(beforeReload?.newItems?.[0]?.description === "Restored Gold Necklace",
+      "The temporary invoice backup did not capture ornament details.");
     assert(beforeReload?.newItems?.[0]?.netWeight === "4.25",
-      "Current-page temporary invoice backup did not capture ornament weight.");
+      "The temporary invoice backup did not capture ornament weight.");
+    assert(Boolean(beforeReload?.idempotencyKey),
+      "The saved draft did not include its idempotency key.");
 
-    // Leaving and returning to New Invoice starts with a blank form.
-    await page.goto(BASE_URL + "/", { waitUntil: "domcontentloaded" });
-    await page.goto(BASE_URL + "/invoice", { waitUntil: "domcontentloaded" });
-    await page.locator("#invoice-print .inv-shop h1").waitFor({ state: "visible", timeout: 10000 });
-    assert((await customerInputs.nth(0).inputValue()) === "",
-      "Returning to New Invoice restored an unfinished customer.");
-    assert((await newItemInputs.nth(0).inputValue()) === "",
-      "Returning to New Invoice restored unfinished ornament details.");
-
-    // A direct browser reload also discards the temporary invoice.
-    await customerInputs.nth(0).fill("Reload Must Clear This Customer");
-    await newItemInputs.nth(0).fill("Reload Must Clear This Ornament");
-    await page.waitForFunction((key) => {
-      const draft = JSON.parse(localStorage.getItem(key) || "null");
-      return draft?.customer?.name === "Reload Must Clear This Customer";
-    }, draftKey);
-    const idempotencyKeyBeforeReload = await page.evaluate(
-      (key) => JSON.parse(localStorage.getItem(key)).idempotencyKey,
-      draftKey
-    );
-
+    // A direct reload must restore this account's draft with the same
+    // idempotency key, rather than deleting it or creating a duplicate key.
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.locator("#invoice-print .inv-shop h1").waitFor({ state: "visible", timeout: 10000 });
-    assert((await customerInputs.nth(0).inputValue()) === "",
-      "Reloading /invoice did not clear the unfinished customer.");
-    assert((await newItemInputs.nth(0).inputValue()) === "",
-      "Reloading /invoice did not clear unfinished ornament details.");
-    await page.waitForFunction((key) => {
-      const draft = JSON.parse(localStorage.getItem(key) || "null");
-      return draft?.version === 2 && draft?.customer?.name === "";
-    }, draftKey);
+    await page.waitForFunction(() =>
+      document.querySelector("#invoice-print .inv-two .inv-panel .form-grid label input")?.value ===
+      "Invoice Draft Restore Customer"
+    );
+    assert((await customerInputs.nth(1).inputValue()) === "9876543210",
+      "Draft restore did not recover the customer mobile number.");
+    assert((await newItemInputs.nth(0).inputValue()) === "Restored Gold Necklace",
+      "Draft restore did not recover ornament details.");
+    assert((await newItemInputs.nth(2).inputValue()) === "4.25",
+      "Draft restore did not recover ornament weight.");
+    assert(await page.locator(".draft-note[role='status']").innerText().then((value) => value.includes("draft was restored")),
+      "The invoice page did not identify that an unfinished draft was restored.");
     const afterReload = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), draftKey);
-    assert(afterReload?.idempotencyKey && afterReload.idempotencyKey !== idempotencyKeyBeforeReload,
-      "Reloading /invoice reused the previous temporary draft idempotency key.");
+    assert(afterReload?.idempotencyKey === beforeReload.idempotencyKey,
+      "Restoring a draft changed its idempotency key and could permit a duplicate invoice.");
 
-    // Cancel keeps the current invoice; confirming Reset clears all fields.
+    // Explicitly selecting New Invoice still clears the previous draft.
+    await page.locator('.nkj-owner-topbar a[href="/invoice"]').click();
+    await page.waitForFunction((key) => localStorage.getItem(key) === null, draftKey);
+    assert((await customerInputs.nth(0).inputValue()) === "",
+      "The New Invoice navigation action did not clear the previous customer.");
+    assert((await newItemInputs.nth(0).inputValue()) === "",
+      "The New Invoice navigation action did not clear the previous ornament.");
+    assert(Boolean(await page.evaluate((key) => localStorage.getItem(key), otherUserDraftKey)),
+      "Starting a new invoice removed another user's draft.");
+
+    // Reset remains a deliberate, confirmed action and keeps data when cancelled.
     await customerInputs.nth(0).fill("Reset Confirmation Customer");
     await newItemInputs.nth(0).fill("Reset Confirmation Ornament");
     await page.waitForFunction((key) => {
@@ -1103,26 +1124,25 @@ async function testInvoiceDraftResetOnReload(browser) {
     assert(resetMessage === "Are you sure you want to reset this invoice? All unsaved data will be deleted.",
       "Reset did not show the expected confirmation message.");
     assert((await customerInputs.nth(0).inputValue()) === "Reset Confirmation Customer",
-      "Canceling Reset changed the invoice fields.");
+      "Cancelling Reset changed the invoice fields.");
     assert(Boolean(await page.evaluate((key) => localStorage.getItem(key), draftKey)),
-      "Canceling Reset removed the temporary invoice backup.");
+      "Cancelling Reset removed the temporary invoice backup.");
 
     page.once("dialog", async (dialog) => { await dialog.accept(); });
     await page.locator(".nkj-invoice-reset-button").click();
     assert((await customerInputs.nth(0).inputValue()) === "",
       "Confirming Reset did not clear customer fields.");
     assert((await newItemInputs.nth(0).inputValue()) === "",
-      "Confirming Reset did not clear ornament fields.");
+      "Confirming Reset did not clear ornament details.");
     await page.waitForFunction((key) => localStorage.getItem(key) === null, draftKey);
     assert(Boolean(await page.evaluate((key) => localStorage.getItem(key), otherUserDraftKey)),
       "Reset incorrectly removed another user's data.");
 
-    process.stdout.write("PASS New Invoice Reset cancel/confirm, Home/return blank state and reload clears unfinished invoice data\\n");
+    process.stdout.write("PASS invoice draft auto-save, restore after reload, stable idempotency, New Invoice clear, and Reset cancel/confirm\\n");
   } finally {
     await context.close();
   }
 }
-
 async function testTenMinuteInactivityLogoutAcrossTabs(browser) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page1 = await context.newPage();
@@ -1666,7 +1686,7 @@ async function testPublicNavigation(browser) {
     await testOwnerLoginSingleClick(browser);
     await testPhysicalMobileLayout(browser);
     await testSavedInvoiceMobile(browser);
-    process.stdout.write("PASS New Invoice at 360/390/430, reload reset, inactivity logout, saved invoice view and print/PDF layout.\n");
+    process.stdout.write("PASS New Invoice at 360/390/430, draft restore/reset, inactivity logout, saved invoice view and print/PDF layout.\n");
     process.stdout.write("All owner/public page responsive smoke checks passed.\n");
   } catch (error) {
     console.error(error);
