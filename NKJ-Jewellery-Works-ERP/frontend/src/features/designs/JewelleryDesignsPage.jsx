@@ -222,6 +222,9 @@ export default function JewelleryDesignsPage() {
   const [newSubcategoryName, setNewSubcategoryName] = useState("");
   const [savingSubcategory, setSavingSubcategory] = useState(false);
   const [removingCategoryId, setRemovingCategoryId] = useState(null);
+  const [categoryRemovalCandidate, setCategoryRemovalCandidate] = useState(null);
+  const [categoryRemovalPassword, setCategoryRemovalPassword] = useState("");
+  const [categoryRemovalError, setCategoryRemovalError] = useState("");
   const [categoryActionError, setCategoryActionError] = useState("");
   const [categoryActionMessage, setCategoryActionMessage] = useState("");
   const [loading, setLoading] = useState(false);
@@ -401,31 +404,50 @@ export default function JewelleryDesignsPage() {
     }
   };
 
-  const removeSubcategory = async (category) => {
+  const removeSubcategory = (category) => {
     if (!isAdmin || removingCategoryId != null) return;
+    setCategoryRemovalCandidate(category);
+    setCategoryRemovalPassword("");
+    setCategoryRemovalError("");
+    setCategoryActionError("");
+    setCategoryActionMessage("");
+  };
 
-    const savedDesigns = Number(category.totalDesignCount || category.activeDesignCount || 0);
-    const preservationNote = savedDesigns > 0
-      ? ` It has ${savedDesigns} saved design(s); those records will be preserved but hidden from the public catalogue.`
-      : " Existing records, if any, will be preserved.";
-    const confirmed = window.confirm(
-      `Remove "${category.subcategoryName}" from the ${currentMetal.label} subcategories?${preservationNote}`,
-    );
-    if (!confirmed) return;
+  const closeSubcategoryRemoval = () => {
+    if (removingCategoryId != null) return;
+    setCategoryRemovalCandidate(null);
+    setCategoryRemovalPassword("");
+    setCategoryRemovalError("");
+  };
+
+  const confirmRemoveSubcategory = async (event) => {
+    event.preventDefault();
+    const category = categoryRemovalCandidate;
+    if (!category || removingCategoryId != null) return;
+    if (!categoryRemovalPassword.trim()) {
+      setCategoryRemovalError("Enter the admin password to remove this subcategory.");
+      return;
+    }
 
     setRemovingCategoryId(category.id);
+    setCategoryRemovalError("");
     setCategoryActionError("");
     setCategoryActionMessage("");
     try {
       await request(`/admin/designs/categories/${category.id}`, {
         method: "PUT",
-        body: JSON.stringify({ isActive: false }),
+        body: JSON.stringify({
+          isActive: false,
+          adminPassword: categoryRemovalPassword,
+        }),
       });
       setCategories((current) => current.filter((item) => String(item.id) !== String(category.id)));
       setSubcategory((current) => current === category.slug ? "" : current);
       setCategoryActionMessage(`${category.subcategoryName} was removed from the public catalogue. Its saved design records were kept.`);
+      setCategoryRemovalCandidate(null);
+      setCategoryRemovalPassword("");
     } catch (error) {
-      setCategoryActionError(error.message || "Could not remove this subcategory.");
+      setCategoryRemovalError(error.message || "Could not remove this subcategory.");
     } finally {
       setRemovingCategoryId(null);
     }
@@ -1056,6 +1078,58 @@ export default function JewelleryDesignsPage() {
             </div>
           ) : null}
         </section>
+
+        {categoryRemovalCandidate && (
+          <div
+            className="nkj-design-category-password-backdrop"
+            role="presentation"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) closeSubcategoryRemoval();
+            }}
+          >
+            <form
+              className="nkj-design-category-password-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="nkj-category-password-title"
+              onSubmit={confirmRemoveSubcategory}
+            >
+              <header className="nkj-design-category-password-header">
+                <span className="nkj-design-category-password-icon"><Lock size={21} /></span>
+                <button type="button" onClick={closeSubcategoryRemoval} disabled={removingCategoryId != null} aria-label="Close password verification"><X size={18} /></button>
+              </header>
+              <span className="nkj-design-category-password-eyebrow">ADMIN VERIFICATION REQUIRED</span>
+              <h2 id="nkj-category-password-title">Remove Subcategory</h2>
+              <p>Enter your admin password to remove this subcategory from the public jewellery catalogue.</p>
+              <div className="nkj-design-category-password-summary">
+                <small>{categoryRemovalCandidate.metalType || currentMetal.label}</small>
+                <b>{categoryRemovalCandidate.subcategoryName}</b>
+                <span>
+                  {Number(categoryRemovalCandidate.totalDesignCount || categoryRemovalCandidate.activeDesignCount || 0).toLocaleString("en-IN")} saved designs will be preserved and hidden from the public catalogue.
+                </span>
+              </div>
+              <label className="nkj-design-category-password-label" htmlFor="nkj-category-admin-password">Admin Password</label>
+              <input
+                id="nkj-category-admin-password"
+                type="password"
+                value={categoryRemovalPassword}
+                onChange={(event) => setCategoryRemovalPassword(event.target.value)}
+                placeholder="Enter admin password"
+                autoComplete="current-password"
+                autoFocus
+                required
+                disabled={removingCategoryId != null}
+              />
+              {categoryRemovalError && <p className="nkj-design-category-password-error" role="alert">{categoryRemovalError}</p>}
+              <footer>
+                <button type="button" className="cancel" onClick={closeSubcategoryRemoval} disabled={removingCategoryId != null}>Cancel</button>
+                <button type="submit" className="confirm" disabled={removingCategoryId != null || !categoryRemovalPassword.trim()}>
+                  {removingCategoryId != null ? <><LoaderCircle size={15} className="spin" /> Verifying…</> : <><Lock size={15} /> Verify &amp; Remove</>}
+                </button>
+              </footer>
+            </form>
+          </div>
+        )}
 
         {selected && (
           <div className="nkj-catalog-modal-backdrop nkj-catalog-view-backdrop" role="presentation" onMouseDown={(event) => {
