@@ -63,7 +63,6 @@ export default function Profile() {
   const [sessionMessage, setSessionMessage] = useState("");
   const [showManagerPassword, setShowManagerPassword] = useState(false);
 
-  const selectableLoginSessions = loginSessions.filter(isSelectableLoginHistory);
   const sessionPageCount = Math.max(1, Math.ceil(loginSessions.length / sessionPageSize));
   const sessionPageStart = (sessionPage - 1) * sessionPageSize;
   const visibleLoginSessions = loginSessions.slice(sessionPageStart, sessionPageStart + sessionPageSize);
