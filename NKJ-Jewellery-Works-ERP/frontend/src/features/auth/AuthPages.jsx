@@ -179,7 +179,7 @@ export function Login() {
             </li>
 
             <li>
-              <span className="nkj-ring-icon">♧</span> Traditional Designs
+              <span className="nkj-ring-icon">✥</span> Traditional Designs
             </li>
 
             <li>
