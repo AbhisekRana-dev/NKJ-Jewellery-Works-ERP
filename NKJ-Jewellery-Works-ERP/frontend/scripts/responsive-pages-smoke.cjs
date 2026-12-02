@@ -1019,8 +1019,8 @@ async function testInvoiceSavePinGate(browser) {
 
     const pdf = await page.pdf({ printBackground: true, preferCSSPageSize: true });
     const pdfSource = pdf.toString("latin1");
-    const pageCount = (pdfSource.match(/\\/Type\\s*\\/Page\\b/g) || []).length;
-    const mediaBox = pdfSource.match(/\\/MediaBox\\s*\\[\\s*([\\d.]+)\\s+([\\d.]+)\\s+([\\d.]+)\\s+([\\d.]+)\\s*\\]/);
+    const pageCount = (pdfSource.match(/\/Type\s*\/Page\b/g) || []).length;
+    const mediaBox = pdfSource.match(/\/MediaBox\s*\[\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\]/);
     assert(pageCount === 1, "The invoice PDF after PIN verification was not a complete single-page A4 invoice.");
     assert(Boolean(mediaBox), "The downloaded invoice PDF has no verifiable page dimensions.");
     const pageWidth = Number(mediaBox[3]) - Number(mediaBox[1]);
