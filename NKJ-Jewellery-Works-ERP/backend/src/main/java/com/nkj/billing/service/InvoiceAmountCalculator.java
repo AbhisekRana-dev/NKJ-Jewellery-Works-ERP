@@ -38,12 +38,16 @@ public final class InvoiceAmountCalculator {
 
         Map<String, Object> result = new LinkedHashMap<>(request);
 
-        NormalizedRows newRows = normalizeRows(request.get("newItems"), ItemType.NEW);
-        NormalizedRows diamondRows = normalizeRows(request.get("diamondItems"), ItemType.DIAMOND);
-        NormalizedRows oldRows = normalizeRows(request.get("oldItems"), ItemType.OLD_EXCHANGE);
-
         boolean showDiamondJewels = booleanValue(request.get("showDiamondJewels"), false);
         boolean showGstin = booleanValue(request.get("showGstin"), true);
+
+        NormalizedRows newRows = normalizeRows(request.get("newItems"), ItemType.NEW);
+        // When the Diamond Jewels toggle is off, preserve existing draft rows
+        // without validating or charging them. They are revalidated if enabled.
+        NormalizedRows diamondRows = showDiamondJewels
+                ? normalizeRows(request.get("diamondItems"), ItemType.DIAMOND)
+                : new NormalizedRows(copyRows(request.get("diamondItems")), money(ZERO));
+        NormalizedRows oldRows = normalizeRows(request.get("oldItems"), ItemType.OLD_EXCHANGE);
 
         BigDecimal newTotal = newRows.total();
         BigDecimal diamondTotal = showDiamondJewels ? diamondRows.total() : ZERO.setScale(MONEY_SCALE);
@@ -65,7 +69,7 @@ public final class InvoiceAmountCalculator {
         // GST as a settlement against the customer's amount payable.
         BigDecimal gstTaxableValue = grossNewSaleValue;
         BigDecimal gstAmount = showGstin
-                ? money(gstTaxableValue.multiply(gstPercent).divide(HUNDRED, 8, MONEY_ROUNDING))
+                ? gstTaxableValue.multiply(gstPercent).divide(HUNDRED, MONEY_SCALE, MONEY_ROUNDING)
                 : money(ZERO);
 
         BigDecimal amountBeforeDiscount = money(netItemValue.add(gstAmount));
@@ -118,6 +122,18 @@ public final class InvoiceAmountCalculator {
         }
 
         return result;
+    }
+
+    private static List<Map<String, Object>> copyRows(Object rawRows) {
+        if (!(rawRows instanceof List<?> list)) return List.of();
+        List<Map<String, Object>> copied = new ArrayList<>();
+        for (Object raw : list) {
+            if (!(raw instanceof Map<?, ?> rawMap)) continue;
+            Map<String, Object> row = new LinkedHashMap<>();
+            rawMap.forEach((key, value) -> row.put(String.valueOf(key), value));
+            copied.add(row);
+        }
+        return copied;
     }
 
     private static NormalizedRows normalizeRows(Object rawRows, ItemType type) {
