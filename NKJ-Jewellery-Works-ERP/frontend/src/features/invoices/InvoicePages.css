@@ -3538,8 +3538,6 @@ body.nkj-owner-layout .nkj-saved-panel .nkj-saved-table .empty {
     min-height: 0 !important;
     max-height: none !important;
     overflow: visible !important;
-    break-inside: avoid !important;
-    page-break-inside: avoid !important;
   }
 
   /* Do not keep a whole ornament panel together: allow a long table
