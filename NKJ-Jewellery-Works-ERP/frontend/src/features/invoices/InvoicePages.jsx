@@ -2191,6 +2191,9 @@ function SavedInvoicePrintSheet({ invoice }) {
   const data = parseInvoiceDetails(invoice);
   const newRows = invoiceRows(data.newItems);
   const oldRows = invoiceRows(data.oldItems);
+  // Keep the Old / Exchange panel visible in saved invoices even when the
+  // saved record contains no old-ornament rows.
+  const savedOldRows = oldRows.length ? oldRows : [blankOld()];
   const diamondRows = invoiceRows(data.diamondItems);
   const calculatedNewTotal = newRows.reduce((sum, row) => sum + newAmt(row), 0);
   const calculatedOldTotal = oldRows.reduce((sum, row) => sum + oldAmt(row), 0);
@@ -2402,7 +2405,7 @@ function SavedInvoicePrintSheet({ invoice }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {oldRows.map((row, index) => (
+                  {savedOldRows.map((row, index) => (
                     <tr
                       key={row.id ?? index}
                       className={[
@@ -2693,7 +2696,8 @@ async function createInvoiceSharePdfFile(invoice) {
     }
     #invoice-print.nkj-pdf-export-root .inv-bottom {
       display: grid !important;
-      grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr) !important;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.2fr) minmax(0, .9fr) !important;
+      gap: 1.8mm !important;
       width: 100% !important;
       min-width: 0 !important;
       margin-left: 0 !important;
@@ -2801,6 +2805,61 @@ async function createInvoiceSharePdfFile(invoice) {
       max-width: 100% !important;
       table-layout: fixed !important;
       border-collapse: collapse !important;
+    }
+
+    /* PDF clone parity with the visible three-panel invoice footer. */
+    #invoice-print.nkj-pdf-export-root.nkj-reference-layout .inv-bottom {
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.2fr) minmax(0, .9fr) !important;
+      gap: 1.8mm !important;
+    }
+    #invoice-print.nkj-pdf-export-root.nkj-reference-layout .inv-bottom > .inv-panel {
+      display: flex !important;
+      flex-direction: column !important;
+      min-width: 0 !important;
+      min-height: 22mm !important;
+      padding: 1.6mm 1.8mm !important;
+      box-sizing: border-box !important;
+      overflow: hidden !important;
+    }
+    #invoice-print.nkj-pdf-export-root.nkj-reference-layout .signature-panel .signatures {
+      display: grid !important;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+      min-height: 13.5mm !important;
+      gap: 2mm !important;
+      padding: 3mm 0 .5mm !important;
+    }
+    #invoice-print.nkj-pdf-export-root.nkj-reference-layout .old-panel .items-table tr.nkj-print-empty-row,
+    #invoice-print.nkj-pdf-export-root.nkj-reference-layout .old-panel .items-table tr.saved-invoice-empty-row {
+      display: table-row !important;
+      visibility: visible !important;
+    }
+    #invoice-print.nkj-pdf-export-root.nkj-reference-layout .billing-summary .amount-payable-row {
+      min-height: 10.5mm !important;
+      margin: 1.2mm .8mm !important;
+      padding: 1.2mm 1.5mm !important;
+      border: .35mm solid #73091f !important;
+      border-radius: 1.5mm !important;
+      background: #970c2c !important;
+      color: #fff !important;
+      opacity: 1 !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    #invoice-print.nkj-pdf-export-root.nkj-reference-layout .billing-summary .amount-payable-row span {
+      color: #fff !important;
+      font: 900 9.5pt/1.1 Georgia, "Times New Roman", serif !important;
+    }
+    #invoice-print.nkj-pdf-export-root.nkj-reference-layout .billing-summary .amount-payable-row b {
+      padding: 1.1mm 1.6mm !important;
+      border: .25mm solid #d5ad4a !important;
+      border-radius: 1mm !important;
+      background: #fff2be !important;
+      color: #71091f !important;
+      font: 900 10.2pt/1.1 Georgia, "Times New Roman", serif !important;
+      text-shadow: none !important;
+      opacity: 1 !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
     }
   `;
   host.appendChild(style);
