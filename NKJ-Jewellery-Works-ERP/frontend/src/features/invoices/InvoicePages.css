@@ -5019,3 +5019,56 @@ body.nkj-owner-layout .nkj-saved-panel .nkj-saved-table .empty {
     visibility: visible !important;
   }
 }
+
+
+/* ================================================================
+   THREE-COLUMN INVOICE FOOTER — MATCH THE PROVIDED REFERENCE
+   Description, amount-in-words and signatures share the complete row
+   with balanced widths on desktop and in A4 print/PDF.
+================================================================ */
+@media screen and (min-width: 761px) {
+  .invoice-page-body-scale .invoice-sheet.nkj-reference-layout .inv-bottom {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, 1fr) !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 8px 0 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  .invoice-page-body-scale .invoice-sheet.nkj-reference-layout .inv-bottom > .inv-panel {
+    min-width: 0 !important;
+    width: 100% !important;
+    min-height: 104px !important;
+    box-sizing: border-box !important;
+  }
+}
+
+@media print {
+  #invoice-print.nkj-reference-layout .inv-bottom {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, 1fr) !important;
+    align-items: stretch !important;
+    gap: 1.8mm !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 1.8mm 0 0 !important;
+    box-sizing: border-box !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  #invoice-print.nkj-reference-layout .inv-bottom > .inv-panel {
+    width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+}
+
+@media screen and (max-width: 760px) {
+  .invoice-page-body-scale .invoice-sheet.nkj-reference-layout .inv-bottom {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
