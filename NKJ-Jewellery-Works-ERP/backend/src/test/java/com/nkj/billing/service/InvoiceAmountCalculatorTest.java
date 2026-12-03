@@ -55,6 +55,8 @@ class InvoiceAmountCalculatorTest {
         assertMoney("20.00", goldResult.get("netItemValue"));
         assertMoney("0.60", goldResult.get("gstAmount"));
         assertMoney("20.60", goldResult.get("grandTotal"));
+        assertMoney("0.00", goldResult.get("totalPaid"));
+        assertMoney("20.60", goldResult.get("dueAmount"));
 
         Map<String, Object> diamondOnly = new LinkedHashMap<>();
         diamondOnly.put("showGstin", true);
@@ -92,6 +94,48 @@ class InvoiceAmountCalculatorTest {
         assertMoney("0.06", result.get("newTotal"));
         assertMoney("0.00", result.get("gstAmount"));
         assertMoney("0.06", result.get("grandTotal"));
+    }
+
+    @Test
+    void supportsFullPaymentAndDynamicallyChangedGstRate() {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("showGstin", true);
+        body.put("showDiamondJewels", false);
+        body.put("gstPercent", "5");
+        body.put("discount", "0");
+        body.put("totalPaid", "21");
+        body.put("paymentAmount", "21");
+        body.put("newItems", List.of(newRow("20")));
+        body.put("diamondItems", List.of());
+        body.put("oldItems", List.of());
+
+        Map<String, Object> result = InvoiceAmountCalculator.calculate(body);
+        assertMoney("20.00", result.get("subTotal"));
+        assertMoney("1.00", result.get("gstAmount"));
+        assertMoney("21.00", result.get("grandTotal"));
+        assertMoney("21.00", result.get("totalPaid"));
+        assertMoney("0.00", result.get("dueAmount"));
+    }
+
+    @Test
+    void disabledDiamondRowsArePreservedButExcludedFromValidationAndTotals() {
+        Map<String, Object> hiddenDiamond = new LinkedHashMap<>(diamondRow("10"));
+        hiddenDiamond.put("diamondWeight", "-1");
+
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("showGstin", true);
+        body.put("showDiamondJewels", false);
+        body.put("gstPercent", "3");
+        body.put("newItems", List.of(newRow("20")));
+        body.put("diamondItems", List.of(hiddenDiamond));
+        body.put("oldItems", List.of());
+
+        Map<String, Object> result = InvoiceAmountCalculator.calculate(body);
+        assertMoney("20.00", result.get("subTotal"));
+        assertMoney("0.00", result.get("diamondTotal"));
+        assertMoney("0.60", result.get("gstAmount"));
+        assertMoney("20.60", result.get("grandTotal"));
+        assertEquals(1, ((List<?>) result.get("diamondItems")).size());
     }
 
     @Test
