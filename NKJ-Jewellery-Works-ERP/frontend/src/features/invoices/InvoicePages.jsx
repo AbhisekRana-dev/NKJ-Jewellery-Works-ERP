@@ -2566,7 +2566,7 @@ function downloadInvoicePdfFile(file) {
 /** Export the existing SavedInvoicePrintSheet as a PDF file. */
 function collectInvoicePrintStyles() {
   const collected = [];
-  const relevantSelector = /#invoice-print|\.invoice-sheet|\.inv-|\.form-grid|\.items-table|\.diamond-items-table|\.diamond-panel|\.old-panel|\.nkj-empty-invoice-section|\.nkj-print-page-break-before|\.nkj-print-single-page|\.nkj-print-multi-page|\.invoice-date-print-value|\.invoice-date-input|\.totals|\.row-end|\.second-reference-totals|\.billing-summary|\.amount-payable-row|\.billing-paid-row|\.billing-due-row|\.net-item-value-row|\.signature-panel|\.new-items-table|\.old-items-table|\.invoice-logo-image|\.words-sign|\.amount-words|\.signatures|\.thankyou|\.description-panel|\.making-charge/;
+  const relevantSelector = /#invoice-print|\.invoice-sheet|\.inv-|\.form-grid|\.items-table|\.diamond-items-table|\.diamond-panel|\.old-panel|\.nkj-empty-invoice-section|\.nkj-print-page-break-before|\.nkj-print-single-page|\.nkj-print-multi-page|\.invoice-date-print-value|\.invoice-date-input|\.customer-name-field|\.customer-name-input|\.invoice-print-field-value|\.totals|\.row-end|\.second-reference-totals|\.billing-summary|\.amount-payable-row|\.billing-paid-row|\.billing-due-row|\.net-item-value-row|\.signature-panel|\.new-items-table|\.old-items-table|\.invoice-logo-image|\.words-sign|\.amount-words|\.signatures|\.thankyou|\.description-panel|\.making-charge/;
 
   const visit = (rules, insidePrint = false) => {
     Array.from(rules || []).forEach((rule) => {
