@@ -2144,7 +2144,7 @@ function BillingSummary({
       {showGstin && (
         <div className="total-row billing-summary-row billing-gst-row">
           <span>
-            GST (
+            GST Charges (
             {readOnly ? (
               <>{gstPercent}%</>
             ) : (
