@@ -46,6 +46,8 @@ import {
   Settings,
   Gem,
   Wrench,
+  Calculator as CalculatorIcon,
+  CheckCircle2 as CheckCircle2Icon,
   ChevronRight,
 } from "lucide-react";
 
@@ -1152,7 +1154,7 @@ async function waitForInvoicePrintReady() {
       </div>
 
       <div
-        className={`invoice-sheet ${invoicePrintRowCount <= 7 ? "nkj-print-single-page" : "nkj-print-multi-page"}`}
+        className={`invoice-sheet nkj-reference-layout ${invoicePrintRowCount <= 7 ? "nkj-print-single-page" : "nkj-print-multi-page"}`}
         id="invoice-print"
         data-print-row-count={invoicePrintRowCount}
       >
@@ -1900,92 +1902,24 @@ async function waitForInvoicePrintReady() {
             </section>
           </div>
 
-          <aside className="totals second-reference-totals">
-            {/* 1. SUB TOTAL: New ornaments + enabled diamond ornaments */}
-            <div className="total-row">
-              <span>SUB TOTAL (₹)</span>
-              <b>{money(taxableSubtotal)}</b>
-            </div>
-
-            {/* 2. GST AMOUNT — shown only when GST is ON */}
-            {showGstin && (
-              <div className="total-row">
-                <span>
-                  GST AMOUNT (₹){" "}
-                  <small>
-                    GST %{" "}
-                    <input
-                      className="gst-percent-input"
-                      aria-label="GST percentage"
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      onWheel={(e) => e.currentTarget.blur()}
-                      value={gst}
-                      onChange={(e) => setGst(e.target.value)}
-                    />
-                  </small>
-                </span>
-                <b>{money(tax)}</b>
-              </div>
-            )}
-
-            {/* 3. DISCOUNT */}
-
-            <div className="total-row">
-              <span>DISCOUNT (₹)</span>
-
-              <b>
-                <input
-                  aria-label="Discount"
-                  type="number"
-                  min="0"
-                  placeholder="0.00"
-                  onWheel={(e) => e.currentTarget.blur()}
-                  value={discount}
-                  onChange={(e) => setDiscount(e.target.value)}
-                />
-              </b>
-            </div>
-
-            {/* 4. OLD EXCHANGE */}
-
-            <div className="total-row">
-              <span>OLD EXCHANGE (₹)</span>
-
-              <b>− {money(oldTotal)}</b>
-            </div>
-
-            {/* 5. GRAND TOTAL */}
-
-            <div className="grand">
-              <span>GRAND TOTAL (₹)</span>
-
-              <b>{money(grand)}</b>
-            </div>
-
-            <div className="total-row total-paid-row">
-              <span><Coins size={17} aria-hidden="true" /> TOTAL PAID (₹)</span>
-              <b>
-                <input
-                  aria-label="Total Paid"
-                  type="number"
-                  min="0"
-                  max={grand}
-                  step="0.01"
-                  value={totalPaid === null ? grand.toFixed(2) : totalPaid}
-                  readOnly={isEditingSavedInvoice || saved}
-                  onWheel={(event) => event.currentTarget.blur()}
-                  onChange={(event) => setTotalPaid(event.target.value)}
-                />
-              </b>
-            </div>
-
-            <div className="total-row due-amount-row">
-              <span><Clock3 size={17} aria-hidden="true" /> DUE AMOUNT (₹)</span>
-              <b>{money(dueAmount)}</b>
-            </div>
-          </aside>
+          <BillingSummary
+            newTotal={newTotal}
+            diamondTotal={diamondTotal}
+            oldTotal={oldTotal}
+            netItemValue={taxableSubtotal - oldTotal}
+            showGstin={showGstin}
+            gstPercent={gst}
+            gstAmount={tax}
+            onGstChange={(event) => setGst(event.target.value)}
+            discount={discount}
+            onDiscountChange={(event) => setDiscount(event.target.value)}
+            amountPayable={grand}
+            amountPaid={totalPaidValue}
+            paidInputValue={totalPaid === null ? grand.toFixed(2) : totalPaid}
+            onPaidChange={(event) => setTotalPaid(event.target.value)}
+            paidReadOnly={isEditingSavedInvoice || saved}
+            dueAmount={dueAmount}
+          />
         </div>
 
         <div className="inv-bottom">
@@ -2124,6 +2058,133 @@ function displaySavedInvoiceTime(value) {
 }
 
 /**
+ * Presentation-only summary shared by the live invoice and saved invoice.
+ * Values are passed from the existing invoice calculations; this component
+ * does not change totals, persistence, or payment behaviour.
+ */
+function BillingSummary({
+  readOnly = false,
+  newTotal,
+  diamondTotal,
+  oldTotal,
+  netItemValue,
+  showGstin,
+  gstPercent,
+  gstAmount,
+  onGstChange,
+  discount,
+  onDiscountChange,
+  amountPayable,
+  amountPaid,
+  paidInputValue,
+  onPaidChange,
+  paidReadOnly = false,
+  dueAmount,
+}) {
+  return (
+    <aside className="totals second-reference-totals billing-summary">
+      <h3><CalculatorIcon size={19} strokeWidth={2.5} /> Billing Summary</h3>
+
+      <div className="total-row billing-summary-row">
+        <span>New Ornaments Total</span>
+        <b>₹ {money(newTotal)}</b>
+      </div>
+
+      <div className="total-row billing-summary-row">
+        <span>Diamond Ornaments Total</span>
+        <b>₹ {money(diamondTotal)}</b>
+      </div>
+
+      <div className="total-row billing-summary-row">
+        <span>Old Ornaments Value</span>
+        <b>− ₹ {money(oldTotal)}</b>
+      </div>
+
+      <div className="total-row net-item-value-row">
+        <span>Net Item Value</span>
+        <b>₹ {money(netItemValue)}</b>
+      </div>
+
+      {showGstin && (
+        <div className="total-row billing-summary-row billing-gst-row">
+          <span>
+            GST (
+            {readOnly ? (
+              <>{gstPercent}%</>
+            ) : (
+              <>
+                <input
+                  className="gst-percent-input"
+                  aria-label="GST percentage"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  onWheel={(event) => event.currentTarget.blur()}
+                  value={gstPercent}
+                  onChange={onGstChange}
+                />%
+              </>
+            )}
+            )
+          </span>
+          <b>₹ {money(gstAmount)}</b>
+        </div>
+      )}
+
+      <div className="total-row billing-summary-row billing-discount-row">
+        <span>Discount</span>
+        <b>
+          {readOnly ? (
+            <>₹ {money(discount)}</>
+          ) : (
+            <input
+              aria-label="Discount"
+              type="number"
+              min="0"
+              placeholder="0.00"
+              onWheel={(event) => event.currentTarget.blur()}
+              value={discount}
+              onChange={onDiscountChange}
+            />
+          )}
+        </b>
+      </div>
+
+      <div className="grand amount-payable-row">
+        <span>Amount Payable</span>
+        <b>₹ {money(amountPayable)}</b>
+      </div>
+
+      <div className="total-row total-paid-row billing-paid-row">
+        <span><CheckCircle2Icon size={18} aria-hidden="true" /> Amount Paid</span>
+        <b>
+          {readOnly ? (
+            <>₹ {money(amountPaid)}</>
+          ) : (
+            <input
+              aria-label="Total Paid"
+              type="number"
+              min="0"
+              max={amountPayable}
+              step="0.01"
+              value={paidInputValue}
+              readOnly={paidReadOnly}
+              onWheel={(event) => event.currentTarget.blur()}
+              onChange={onPaidChange}
+            />
+          )}
+        </b>
+      </div>
+
+      <div className="total-row due-amount-row billing-due-row">
+        <span><Clock3 size={18} aria-hidden="true" /> Balance Due</span>
+        <b>₹ {money(dueAmount)}</b>
+      </div>
+    </aside>
+  );
+}
+
+/**
  * Read-only version of the original invoice sheet.
  * It deliberately reuses the same invoice classes, structure, logo, ornament
  * columns, totals, signature area and A4 print stylesheet as InvoicePage.
@@ -2165,7 +2226,7 @@ function SavedInvoicePrintSheet({ invoice }) {
 
   return (
     <div
-      className={`invoice-sheet nkj-saved-invoice-sheet ${invoicePrintRowCount <= 7 ? "nkj-print-single-page" : "nkj-print-multi-page"}`}
+      className={`invoice-sheet nkj-reference-layout nkj-saved-invoice-sheet ${invoicePrintRowCount <= 7 ? "nkj-print-single-page" : "nkj-print-multi-page"}`}
       id="invoice-print"
       data-print-row-count={invoicePrintRowCount}
     >
@@ -2369,40 +2430,20 @@ function SavedInvoicePrintSheet({ invoice }) {
           </section>
         </div>
 
-        <aside className="totals second-reference-totals">
-          <div className="total-row">
-            <span>SUB TOTAL (₹)</span>
-            <b>{money(subTotal)}</b>
-          </div>
-          {showGstin && (
-            <div className="total-row">
-              <span>
-                GST AMOUNT (₹) <small>GST % <input className="gst-percent-input" aria-label="GST percentage" value={gstPercent} readOnly /></small>
-              </span>
-              <b>{money(gstAmount)}</b>
-            </div>
-          )}
-          <div className="total-row">
-            <span>DISCOUNT (₹)</span>
-            <b><input aria-label="Discount" value={discount > 0 ? discount.toFixed(2) : ""} placeholder="0.00" readOnly /></b>
-          </div>
-          <div className="total-row">
-            <span>OLD EXCHANGE (₹)</span>
-            <b>− {money(oldTotal)}</b>
-          </div>
-          <div className="grand">
-            <span>GRAND TOTAL (₹)</span>
-            <b>{money(grandTotal)}</b>
-          </div>
-          <div className="total-row total-paid-row">
-            <span><Coins size={15} aria-hidden="true" /> TOTAL PAID (₹)</span>
-            <b>{money(totalPaid)}</b>
-          </div>
-          <div className="total-row due-amount-row">
-            <span><Clock3 size={15} aria-hidden="true" /> DUE AMOUNT (₹)</span>
-            <b>{money(dueAmount)}</b>
-          </div>
-        </aside>
+        <BillingSummary
+          readOnly
+          newTotal={newTotal}
+          diamondTotal={diamondTotal}
+          oldTotal={oldTotal}
+          netItemValue={subTotal - oldTotal}
+          showGstin={showGstin}
+          gstPercent={gstPercent}
+          gstAmount={gstAmount}
+          discount={discount}
+          amountPayable={grandTotal}
+          amountPaid={totalPaid}
+          dueAmount={dueAmount}
+        />
       </div>
 
       <div className="inv-bottom">
