@@ -994,7 +994,6 @@ export function InvoicePage() {
   function requestPrintPin() {
     if (saving || isPrintPreparing || showSavePin || showInvoicePin) return;
 
-    if (diamondPrintRowCount === 0) setShowDiamondJewels(false);
     setCalculatorOpen(false);
     setError("");
     setSuccessMessage("");
