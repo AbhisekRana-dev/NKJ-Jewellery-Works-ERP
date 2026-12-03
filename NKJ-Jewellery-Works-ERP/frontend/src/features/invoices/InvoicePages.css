@@ -3567,3 +3567,12 @@ body.nkj-owner-layout .nkj-saved-panel .nkj-saved-table .empty {
     page-break-inside: avoid !important;
   }
 }
+
+
+/* Ignore empty input placeholders when counting/printing the six-row limit.
+   They remain available in the editable form, but are not invoice line items. */
+@media print {
+  #invoice-print .items-table tr.nkj-print-empty-row {
+    display: none !important;
+  }
+}
