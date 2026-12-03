@@ -2183,10 +2183,6 @@ function SavedInvoicePrintSheet({ invoice }) {
               <div className="row-end"><b>Total Diamond Ornaments Amount : <strong>₹ {money(diamondTotal)}</strong></b></div>
             </section>
           )}
-              <b>Total New Ornaments Amount : <strong>₹ {money(newOrnamentsTotal)}</strong></b>
-            </div>
-          </section>
-
           <section className="inv-panel ornament-panel old-panel">
             <h3><ArrowLeftRight size={18} /> Old / Exchange Ornaments Details</h3>
             <div className="table-wrap">
