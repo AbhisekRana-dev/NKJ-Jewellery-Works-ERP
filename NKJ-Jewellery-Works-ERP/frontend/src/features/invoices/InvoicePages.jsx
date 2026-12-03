@@ -115,6 +115,20 @@ function rowHasAnyInput(row, fields) {
   return fields.some((field) => String(row?.[field] ?? "").trim() !== "");
 }
 
+const NEW_PRINT_FIELDS = ["description", "purity", "netWeight", "rate", "makingCharge", "makingChargeFlatAmount", "makingChargePercent", "stampCharge", "extraCharge"];
+const DIAMOND_PRINT_FIELDS = ["description", "purity", "goldWeight", "goldRate", "diamondWeight", "diamondRate", "makingChargeFixedAmount", "makingChargePercent", "diamondSettingCharge", "stampCharge"];
+const OLD_PRINT_FIELDS = ["description", "purity", "pureWeight", "rate"];
+
+function countEnteredInvoiceRows(rows, fields) {
+  return rows.filter((row) => rowHasAnyInput(row, fields)).length;
+}
+
+function isSeventhEnteredInvoiceRow(rows, index, fields, rowsBefore = 0) {
+  if (!rowHasAnyInput(rows[index], fields)) return false;
+  const enteredThroughThisRow = countEnteredInvoiceRows(rows.slice(0, index + 1), fields);
+  return rowsBefore + enteredThroughThisRow === 7;
+}
+
 function hasInvoiceLineItems(invoice) {
   const data = parseInvoiceDetails(invoice);
   const newItems = invoiceRows(data.newItems);
@@ -572,9 +586,13 @@ export function InvoicePage() {
     ? diamondItems.reduce((sum, row) => sum + diamondAmt(row), 0)
     : 0;
   const taxableSubtotal = newTotal + diamondTotal;
-  // Six visible ornament rows fit on page one. The seventh row begins page two.
-  const invoicePrintRowCount =
-    newItems.length + (showDiamondJewels ? diamondItems.length : 0) + oldItems.length;
+  // Only entered ornament lines count toward the six-row print limit.
+  const newPrintRowCount = countEnteredInvoiceRows(newItems, NEW_PRINT_FIELDS);
+  const diamondPrintRowCount = showDiamondJewels
+    ? countEnteredInvoiceRows(diamondItems, DIAMOND_PRINT_FIELDS)
+    : 0;
+  const oldPrintRowCount = countEnteredInvoiceRows(oldItems, OLD_PRINT_FIELDS);
+  const invoicePrintRowCount = newPrintRowCount + diamondPrintRowCount + oldPrintRowCount;
 
   const makingTotal = newItems.reduce(
     (sum, item) => sum + makingChargeAmount(item),
@@ -1366,7 +1384,13 @@ async function waitForInvoicePrintReady() {
 
                   <tbody>
                     {newItems.map((x, i) => (
-                      <tr key={i} className={invoicePrintRowCount > 6 && i === 6 ? "nkj-print-page-break-before" : undefined}>
+                      <tr
+                        key={i}
+                        className={[
+                          rowHasAnyInput(x, NEW_PRINT_FIELDS) ? "" : "nkj-print-empty-row",
+                          isSeventhEnteredInvoiceRow(newItems, i, NEW_PRINT_FIELDS) ? "nkj-print-page-break-before" : "",
+                        ].filter(Boolean).join(" ")}
+                      >
                         <td>{i + 1}</td>
 
                         <td>
@@ -1614,7 +1638,13 @@ async function waitForInvoicePrintReady() {
                     </thead>
                     <tbody>
                       {diamondItems.map((row, index) => (
-                        <tr key={row.id ?? index} className={invoicePrintRowCount > 6 && newItems.length + index === 6 ? "nkj-print-page-break-before" : undefined}>
+                        <tr
+                          key={row.id ?? index}
+                          className={[
+                            rowHasAnyInput(row, DIAMOND_PRINT_FIELDS) ? "" : "nkj-print-empty-row",
+                            isSeventhEnteredInvoiceRow(diamondItems, index, DIAMOND_PRINT_FIELDS, newPrintRowCount) ? "nkj-print-page-break-before" : "",
+                          ].filter(Boolean).join(" ")}
+                        >
                           <td>{index + 1}</td>
                           <td><input value={row.description} onChange={(event) => update(setDiamondItems, diamondItems, index, "description", event.target.value)} placeholder="Enter Description" /></td>
                           <td><input value={row.purity} onChange={(event) => update(setDiamondItems, diamondItems, index, "purity", event.target.value)} placeholder="Enter Purity" /></td>
@@ -1745,7 +1775,13 @@ async function waitForInvoicePrintReady() {
 
                   <tbody>
                     {oldItems.map((x, i) => (
-                      <tr key={i} className={invoicePrintRowCount > 6 && newItems.length + (showDiamondJewels ? diamondItems.length : 0) + i === 6 ? "nkj-print-page-break-before" : undefined}>
+                      <tr
+                        key={i}
+                        className={[
+                          rowHasAnyInput(x, OLD_PRINT_FIELDS) ? "" : "nkj-print-empty-row",
+                          isSeventhEnteredInvoiceRow(oldItems, i, OLD_PRINT_FIELDS, newPrintRowCount + diamondPrintRowCount) ? "nkj-print-page-break-before" : "",
+                        ].filter(Boolean).join(" ")}
+                      >
                         <td>{i + 1}</td>
 
                         <td>
@@ -2104,8 +2140,13 @@ function SavedInvoicePrintSheet({ invoice }) {
   const diamondTotal = showDiamondJewels
     ? diamondRows.reduce((sum, row) => sum + diamondAmt(row), 0)
     : 0;
-  const invoicePrintRowCount =
-    newRows.length + (showDiamondJewels ? diamondRows.length : 0) + oldRows.length;
+  // Ignore empty input placeholders when deciding where the seventh item prints.
+  const newPrintRowCount = countEnteredInvoiceRows(newRows, NEW_PRINT_FIELDS);
+  const diamondPrintRowCount = showDiamondJewels
+    ? countEnteredInvoiceRows(diamondRows, DIAMOND_PRINT_FIELDS)
+    : 0;
+  const oldPrintRowCount = countEnteredInvoiceRows(oldRows, OLD_PRINT_FIELDS);
+  const invoicePrintRowCount = newPrintRowCount + diamondPrintRowCount + oldPrintRowCount;
   const newTotal = Number(data.newTotal ?? data.subTotal ?? calculatedNewTotal) || 0;
   const oldTotal = Number(data.oldTotal ?? calculatedOldTotal) || 0;
   const subTotal = newTotal + diamondTotal;
@@ -2203,7 +2244,13 @@ function SavedInvoicePrintSheet({ invoice }) {
                 </thead>
                 <tbody>
                   {newRows.map((row, index) => (
-                    <tr key={row.id ?? index} className={invoicePrintRowCount > 6 && index === 6 ? "nkj-print-page-break-before" : undefined}>
+                    <tr
+                        key={row.id ?? index}
+                        className={[
+                          rowHasAnyInput(row, NEW_PRINT_FIELDS) ? "" : "nkj-print-empty-row",
+                          isSeventhEnteredInvoiceRow(newRows, index, NEW_PRINT_FIELDS) ? "nkj-print-page-break-before" : "",
+                        ].filter(Boolean).join(" ")}
+                      >
                       <td>{index + 1}</td>
                       <td><input value={row.description || ""} readOnly /></td>
                       <td><input value={row.purity || ""} readOnly /></td>
@@ -2246,7 +2293,13 @@ function SavedInvoicePrintSheet({ invoice }) {
                   </thead>
                   <tbody>
                     {diamondRows.map((row, index) => (
-                      <tr key={row.id ?? index} className={invoicePrintRowCount > 6 && newRows.length + index === 6 ? "nkj-print-page-break-before" : undefined}>
+                      <tr
+                        key={row.id ?? index}
+                        className={[
+                          rowHasAnyInput(row, DIAMOND_PRINT_FIELDS) ? "" : "nkj-print-empty-row",
+                          isSeventhEnteredInvoiceRow(diamondRows, index, DIAMOND_PRINT_FIELDS, newPrintRowCount) ? "nkj-print-page-break-before" : "",
+                        ].filter(Boolean).join(" ")}
+                      >
                         <td>{index + 1}</td>
                         <td><input value={row.description || ""} readOnly /></td>
                         <td><input value={row.purity || ""} readOnly /></td>
@@ -2287,7 +2340,13 @@ function SavedInvoicePrintSheet({ invoice }) {
                 </thead>
                 <tbody>
                   {oldRows.map((row, index) => (
-                    <tr key={row.id ?? index} className={invoicePrintRowCount > 6 && newRows.length + (showDiamondJewels ? diamondRows.length : 0) + index === 6 ? "nkj-print-page-break-before" : undefined}>
+                    <tr
+                      key={row.id ?? index}
+                      className={[
+                        rowHasAnyInput(row, OLD_PRINT_FIELDS) ? "" : "nkj-print-empty-row",
+                        isSeventhEnteredInvoiceRow(oldRows, index, OLD_PRINT_FIELDS, newPrintRowCount + diamondPrintRowCount) ? "nkj-print-page-break-before" : "",
+                      ].filter(Boolean).join(" ")}
+                    >
                       <td>{index + 1}</td>
                       <td><input value={row.description || ""} readOnly /></td>
                       <td><input value={row.purity || ""} readOnly /></td>
