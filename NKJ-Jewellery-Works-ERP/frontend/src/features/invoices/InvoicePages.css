@@ -3523,7 +3523,7 @@ body.nkj-owner-layout .nkj-saved-panel .nkj-saved-table .empty {
 /* ---------------------------------------------------------------
    A4 landscape invoice pagination.
    Count rows across New + enabled Diamond + Old/Exchange tables:
-   rows 1–6 stay on page one; row 7 and later continue on page two.
+   rows 1–7 stay on page one; row 8 and later continue on page two.
 ---------------------------------------------------------------- */
 @media print {
   /* A short invoice is gently scaled as one complete page so the
@@ -3569,7 +3569,7 @@ body.nkj-owner-layout .nkj-saved-panel .nkj-saved-table .empty {
 }
 
 
-/* Ignore empty input placeholders when counting/printing the six-row limit.
+/* Ignore empty input placeholders when counting/printing the seven-row limit.
    They remain available in the editable form, but are not invoice line items. */
 @media print {
   #invoice-print .items-table tr.nkj-print-empty-row {
