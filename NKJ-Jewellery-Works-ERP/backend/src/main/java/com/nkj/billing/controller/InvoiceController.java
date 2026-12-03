@@ -633,9 +633,21 @@ public class InvoiceController {
             }
             Map<String, Object> row = new LinkedHashMap<>();
             rawMap.forEach((key, value) -> row.put(String.valueOf(key), value));
-            if (detailFields.stream().noneMatch(field -> !clean(row.get(field)).isEmpty())) continue;
+            // Validate every supplied numeric value, but don't treat the
+            // calculated zero on the default empty row as a real ornament.
+            for (String field : numericFields) {
+                validateNonNegativeDecimal(row.get(field), "DIAMOND item " + field);
+            }
+            boolean descriptiveDetail = !clean(row.get("description")).isEmpty()
+                    || !clean(row.get("purity")).isEmpty();
+            boolean positiveNumericDetail = List.of(
+                    "goldWeight", "goldRate", "diamondWeight", "diamondRate",
+                    "makingCharge", "makingChargeFixedAmount", "makingChargePercent",
+                    "diamondSettingCharge", "stampCharge")
+                    .stream()
+                    .anyMatch(field -> decimalValue(row.get(field)).compareTo(BigDecimal.ZERO) > 0);
+            if (!descriptiveDetail && !positiveNumericDetail) continue;
             hasDetails = true;
-            for (String field : numericFields) validateNonNegativeDecimal(row.get(field), "DIAMOND item " + field);
         }
         return hasDetails;
     }
