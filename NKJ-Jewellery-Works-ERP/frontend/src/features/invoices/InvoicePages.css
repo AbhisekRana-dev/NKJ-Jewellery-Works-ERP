@@ -5451,3 +5451,65 @@ body.nkj-owner-layout .nkj-saved-panel .nkj-saved-table .empty {
     font-weight: 700 !important;
   }
 }
+
+/* ================================================================
+   PRINT FINAL OVERRIDE — REMOVE ALL INNER FORM CONTROL BOXES
+   Screen/editing keeps the input boxes. Print and PDF show only bold
+   values, without the nested control borders/backgrounds. Keep the
+   invoice panels and table-cell grid borders intact.
+================================================================ */
+@media print {
+  #invoice-print .form-grid input,
+  #invoice-print .form-grid select,
+  #invoice-print .form-grid textarea,
+  #invoice-print .invoice-print-field-value,
+  #invoice-print .customer-name-field input,
+  #invoice-print .customer-name-input,
+  #invoice-print .totals input,
+  #invoice-print .items-table input:not([type="radio"]):not([type="checkbox"]),
+  #invoice-print .items-table select,
+  #invoice-print .items-table textarea {
+    border: 0 !important;
+    border-color: transparent !important;
+    border-radius: 0 !important;
+    outline: 0 !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+    -webkit-box-shadow: none !important;
+    color: #10172a !important;
+    font-weight: 700 !important;
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  #invoice-print .form-grid input:focus,
+  #invoice-print .form-grid select:focus,
+  #invoice-print .items-table input:focus,
+  #invoice-print .items-table select:focus {
+    border: 0 !important;
+    outline: 0 !important;
+    box-shadow: none !important;
+  }
+
+  #invoice-print .items-table .making-charge-entry,
+  #invoice-print .items-table .making-charge-entry:focus-within,
+  #invoice-print .items-table .making-charge-result {
+    border: 0 !important;
+    border-color: transparent !important;
+    border-radius: 0 !important;
+    outline: 0 !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+    -webkit-box-shadow: none !important;
+  }
+
+  #invoice-print .items-table td,
+  #invoice-print .items-table th {
+    /* Preserve the actual table grid; only the nested controls are flattened. */
+    border-style: solid !important;
+  }
+}
