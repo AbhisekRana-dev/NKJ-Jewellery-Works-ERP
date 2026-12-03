@@ -1352,31 +1352,35 @@ async function waitForInvoicePrintReady() {
 
                 <i>:</i>
 
-                <input
-                  type="tel"
-                  inputMode="numeric"
-                  pattern="[0-9]{10}"
-                  maxLength={10}
-                  value={customer.mobile}
-                  onChange={(e) => {
-                    const digits = e.target.value.replace(/[^0-9]/g, "");
-                    setCustomer({ ...customer, mobile: digits });
-                    setError("");
-                  }}
-                  onPaste={(e) => {
-                    const pastedDigits = e.clipboardData.getData("text").replace(/[^0-9]/g, "");
-                    if (pastedDigits.length > 10) {
+                <div className="customer-name-field">
+                  <input
+                    className="customer-name-input"
+                    type="tel"
+                    inputMode="numeric"
+                    pattern="[0-9]{10}"
+                    maxLength={10}
+                    value={customer.mobile}
+                    onChange={(e) => {
+                      const digits = e.target.value.replace(/[^0-9]/g, "");
+                      setCustomer({ ...customer, mobile: digits });
+                      setError("");
+                    }}
+                    onPaste={(e) => {
+                      const pastedDigits = e.clipboardData.getData("text").replace(/[^0-9]/g, "");
+                      if (pastedDigits.length > 10) {
+                        e.preventDefault();
+                        setError("Paste only the 10-digit mobile number without country code.");
+                        return;
+                      }
                       e.preventDefault();
-                      setError("Paste only the 10-digit mobile number without country code.");
-                      return;
-                    }
-                    e.preventDefault();
-                    setCustomer({ ...customer, mobile: pastedDigits });
-                    setError("");
-                  }}
-                  placeholder="10-digit mobile number"
-                  aria-label="10-digit mobile number"
-                />
+                      setCustomer({ ...customer, mobile: pastedDigits });
+                      setError("");
+                    }}
+                    placeholder="10-digit mobile number"
+                    aria-label="10-digit mobile number"
+                  />
+                  <span className="invoice-print-field-value">{customer.mobile}</span>
+                </div>
               </label>
 
               <label>
@@ -1384,21 +1388,25 @@ async function waitForInvoicePrintReady() {
 
                 <i>:</i>
 
-                <input
-                  type="text"
-                  inputMode="text"
-                  autoCapitalize="characters"
-                  autoComplete="street-address"
-                  value={customer.address}
-                  onChange={(e) =>
-                    setCustomer({
-                      ...customer,
-                      address: normalizeCustomerAddress(e.target.value),
-                    })
-                  }
-                  placeholder="Address"
-                  aria-label="Address (uppercase)"
-                />
+                <div className="customer-name-field">
+                  <input
+                    className="customer-name-input"
+                    type="text"
+                    inputMode="text"
+                    autoCapitalize="characters"
+                    autoComplete="street-address"
+                    value={customer.address}
+                    onChange={(e) =>
+                      setCustomer({
+                        ...customer,
+                        address: normalizeCustomerAddress(e.target.value),
+                      })
+                    }
+                    placeholder="Address"
+                    aria-label="Address (uppercase)"
+                  />
+                  <span className="invoice-print-field-value">{customer.address}</span>
+                </div>
               </label>
             </div>
           </section>
@@ -2403,11 +2411,17 @@ function SavedInvoicePrintSheet({ invoice }) {
             </label>
             <label>
               <span>Mobile No.</span><i>:</i>
-              <input value={data.mobile || ""} readOnly />
+              <div className="customer-name-field">
+                <input className="customer-name-input" value={data.mobile || ""} readOnly />
+                <span className="invoice-print-field-value">{data.mobile || ""}</span>
+              </div>
             </label>
             <label>
               <span>Address</span><i>:</i>
-              <input value={data.address || ""} readOnly />
+              <div className="customer-name-field">
+                <input className="customer-name-input" value={data.address || ""} readOnly />
+                <span className="invoice-print-field-value">{data.address || ""}</span>
+              </div>
             </label>
           </div>
         </section>
