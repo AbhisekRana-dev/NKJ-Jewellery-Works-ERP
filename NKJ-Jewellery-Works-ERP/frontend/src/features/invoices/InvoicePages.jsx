@@ -1160,7 +1160,7 @@ async function waitForInvoicePrintReady() {
       </div>
 
       <div
-        className={`invoice-sheet nkj-reference-layout ${invoicePrintRowCount <= 7 ? "nkj-print-single-page" : "nkj-print-multi-page"}`}
+        className={`invoice-sheet nkj-reference-layout ${invoicePrintRowCount <= 7 ? "nkj-print-single-page" : "nkj-print-multi-page"} ${invoicePrintRowCount > 0 && invoicePrintRowCount <= 2 ? "nkj-print-compact-rows" : ""}`}
         id="invoice-print"
         data-print-row-count={invoicePrintRowCount}
       >
@@ -2262,7 +2262,7 @@ function SavedInvoicePrintSheet({ invoice }) {
 
   return (
     <div
-      className={`invoice-sheet nkj-reference-layout nkj-saved-invoice-sheet ${invoicePrintRowCount <= 7 ? "nkj-print-single-page" : "nkj-print-multi-page"}`}
+      className={`invoice-sheet nkj-reference-layout nkj-saved-invoice-sheet ${invoicePrintRowCount <= 7 ? "nkj-print-single-page" : "nkj-print-multi-page"} ${invoicePrintRowCount > 0 && invoicePrintRowCount <= 2 ? "nkj-print-compact-rows" : ""}`}
       id="invoice-print"
       data-print-row-count={invoicePrintRowCount}
     >
@@ -3258,15 +3258,23 @@ export function SavedInvoices() {
     if (!selectedInvoice?.id || !selectedInvoice?.invoiceNo) {
       throw new Error("Open a saved invoice before downloading its PDF.");
     }
+
+    setDetailError("");
     await request("/invoices/consume-print-ticket", {
       method: "POST",
       body: JSON.stringify({ ticket, invoiceId: selectedInvoice.id }),
     });
+
+    // Close the PIN portal first. Wait for React to commit that change and
+    // for the saved invoice sheet, fonts and logo to finish rendering before
+    // taking the browser's print snapshot.
     setShowPrintPin(false);
-    // Print the selected invoice through the browser's native print
-    // dialog. The same print stylesheet hides ERP navigation and metadata.
+    await waitForInvoicePrintReady();
+
+    if (typeof window.print !== "function") {
+      throw new Error("This browser does not support the invoice print dialog.");
+    }
     window.print();
-    setDetailError("");
   };
 
   const shareInvoiceOnWhatsApp = async () => {
