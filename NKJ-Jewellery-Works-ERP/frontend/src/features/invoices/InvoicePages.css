@@ -5409,3 +5409,90 @@ body.nkj-owner-layout .nkj-saved-panel .nkj-saved-table .empty {
     font-size: 9.5pt !important;
   }
 }
+
+/* Flat, bold ornament inputs — keep the table grid, remove the nested input boxes. */
+.invoice-sheet .items-table input:not([type="radio"]):not([type="checkbox"]),
+.invoice-sheet .items-table select,
+.invoice-sheet .items-table textarea {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 2px 1px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  outline: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #10172a !important;
+  font-family: Georgia, "Times New Roman", serif !important;
+  font-size: inherit !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  text-align: center !important;
+}
+
+.invoice-sheet .items-table input:not([type="radio"]):not([type="checkbox"]):focus,
+.invoice-sheet .items-table select:focus,
+.invoice-sheet .items-table textarea:focus {
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: inset 0 -1px 0 #a5092d !important;
+}
+
+.invoice-sheet .items-table input:not([type="radio"]):not([type="checkbox"])::placeholder {
+  color: #727783 !important;
+  opacity: 1 !important;
+  font-weight: 700 !important;
+}
+
+/* The MC editor has its own wrappers/result card; flatten those too so it
+   matches the same clean, borderless value style as the other table cells. */
+.invoice-sheet .items-table .making-charge-entry,
+.invoice-sheet .items-table .making-charge-entry:focus-within {
+  min-height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  outline: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.invoice-sheet .items-table .making-charge-result {
+  min-height: 0 !important;
+  padding: 2px 1px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  outline: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #10172a !important;
+  font-family: Georgia, "Times New Roman", serif !important;
+  font-size: inherit !important;
+  font-weight: 700 !important;
+}
+
+/* Keep numeric values bold in printed invoices as well. */
+@media print {
+  #invoice-print .items-table input:not([type="radio"]):not([type="checkbox"]),
+  #invoice-print .items-table select {
+    border: 0 !important;
+    border-radius: 0 !important;
+    outline: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: #10172a !important;
+    font-weight: 700 !important;
+  }
+
+  #invoice-print .items-table .making-charge-entry,
+  #invoice-print .items-table .making-charge-result {
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    font-weight: 700 !important;
+  }
+}
