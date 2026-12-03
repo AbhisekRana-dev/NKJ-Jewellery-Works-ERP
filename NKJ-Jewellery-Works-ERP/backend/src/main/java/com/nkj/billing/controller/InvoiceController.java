@@ -35,6 +35,7 @@ import com.nkj.billing.service.AuthService;
 import com.nkj.billing.service.CustomerService;
 import com.nkj.billing.service.CashFlowService;
 import com.nkj.billing.service.InvoicePinService;
+import com.nkj.billing.service.InvoiceAmountCalculator;
 import com.nkj.billing.model.Customer;
 
 @RestController
@@ -84,7 +85,7 @@ public class InvoiceController {
             throw new IllegalArgumentException("A valid Idempotency-Key is required to save an invoice.");
         }
 
-        validateInvoiceBody(body);
+        body = validateInvoiceBody(body);
         LocalDate invoiceDate = requestedInvoiceDate(body);
 
         // Serialize requests carrying the same key so retries return the first
@@ -253,7 +254,7 @@ public class InvoiceController {
         if (invoicePinTicket == null || invoicePinTicket.isBlank()) {
             throw new IllegalArgumentException("Verify the invoice security PIN before updating this invoice.");
         }
-        validateInvoiceBody(body);
+        body = validateInvoiceBody(body);
         validateMobileNumber(body);
 
         Invoice invoice = repo.findById(id)
@@ -269,6 +270,14 @@ public class InvoiceController {
         String customerName = clean(body.get("customerName"));
         if (customerName.isEmpty()) {
             throw new IllegalArgumentException("Customer name is required.");
+        }
+
+        BigDecimal previouslyReceived = totalPaidForInvoice(invoice.getId());
+        BigDecimal recalculatedGrandTotal = decimalValue(body.get("grandTotal"));
+        if (previouslyReceived.compareTo(recalculatedGrandTotal) > 0) {
+            throw new IllegalArgumentException(
+                    "The revised Amount Payable cannot be lower than the amount already received. Adjust the invoice or record a refund first."
+            );
         }
 
         // Bind the PIN authorization to the exact invoice being edited.
@@ -553,7 +562,7 @@ public class InvoiceController {
      * transaction then commits the invoice, line items, and any initial
      * payment together or rolls all of them back on failure.
      */
-    private void validateInvoiceBody(Map<String, Object> body) {
+    private Map<String, Object> validateInvoiceBody(Map<String, Object> body) {
         if (body == null) {
             throw new IllegalArgumentException("Invoice details are required.");
         }
@@ -562,21 +571,36 @@ public class InvoiceController {
         }
 
         boolean hasNewItems = validateInvoiceItemRows(body.get("newItems"), "NEW");
+        boolean hasDiamondItems = validateInvoiceItemRows(body.get("diamondItems"), "DIAMOND")
+                && booleanValue(body.get("showDiamondJewels"), false);
         boolean hasOldItems = validateInvoiceItemRows(body.get("oldItems"), "OLD_EXCHANGE");
-        if (!hasNewItems && !hasOldItems) {
-            throw new IllegalArgumentException("At least one new or old ornament detail is required.");
+        if (!hasNewItems && !hasDiamondItems && !hasOldItems) {
+            throw new IllegalArgumentException("At least one Gold/Silver, Diamond, or Old / Exchange ornament detail is required.");
         }
 
-        for (String field : List.of(
-                "newTotal", "oldTotal", "makingCharge", "extraCharge", "discount",
-                "subTotal", "gstPercent", "gstAmount", "otherCharge", "grandTotal", "paymentAmount")) {
+        for (String field : List.of("gstPercent", "discount", "totalPaid", "paymentAmount")) {
             validateNonNegativeDecimal(body.get(field), field);
         }
-        BigDecimal grandTotal = decimalValue(body.get("grandTotal"));
-        BigDecimal initialPayment = decimalValue(body.get("paymentAmount"));
-        if (initialPayment.compareTo(grandTotal) > 0) {
-            throw new IllegalArgumentException("Total Paid cannot be greater than the Grand Total.");
+        BigDecimal gstPercent = body.containsKey("gstPercent")
+                ? decimalValue(body.get("gstPercent"))
+                : new BigDecimal("3.000");
+        if (gstPercent.compareTo(new BigDecimal("100")) > 0) {
+            throw new IllegalArgumentException("GST rate cannot be greater than 100%.");
         }
+
+        // Do not trust summary totals supplied by the browser. Recompute every
+        // row/summary amount using BigDecimal and store this canonical payload.
+        Map<String, Object> calculated = InvoiceAmountCalculator.calculate(body);
+        BigDecimal grandTotal = decimalValue(calculated.get("grandTotal"));
+        BigDecimal totalPaid = decimalValue(calculated.get("totalPaid"));
+        if (totalPaid.compareTo(grandTotal) > 0) {
+            throw new IllegalArgumentException("Amount Paid cannot be greater than Amount Payable.");
+        }
+        BigDecimal initialPayment = decimalValue(calculated.get("paymentAmount"));
+        if (initialPayment.compareTo(grandTotal) > 0) {
+            throw new IllegalArgumentException("Amount Paid cannot be greater than Amount Payable.");
+        }
+        return calculated;
     }
 
     private boolean validateInvoiceItemRows(Object rawItems, String itemType) {
@@ -595,9 +619,16 @@ public class InvoiceController {
             if (!hasInvoiceItemDetails(row, itemType)) continue;
             hasDetails = true;
 
-            List<String> numericFields = itemType.equals("OLD_EXCHANGE")
-                    ? List.of("pureWeight", "rate")
-                    : List.of("netWeight", "rate", "makingCharge", "stampCharge", "extraCharge");
+            List<String> numericFields = switch (itemType) {
+                case "OLD_EXCHANGE" -> List.of("pureWeight", "rate");
+                case "DIAMOND" -> List.of(
+                        "goldWeight", "goldRate", "diamondWeight", "diamondRate",
+                        "makingCharge", "makingChargeFixedAmount", "makingChargePercent",
+                        "diamondSettingCharge", "stampCharge");
+                default -> List.of(
+                        "netWeight", "rate", "makingCharge", "makingChargeFlatAmount",
+                        "makingChargePercent", "stampCharge", "extraCharge");
+            };
             for (String field : numericFields) {
                 validateNonNegativeDecimal(row.get(field), itemType + " item " + field);
             }
@@ -606,10 +637,33 @@ public class InvoiceController {
     }
 
     private boolean hasInvoiceItemDetails(Map<String, Object> row, String itemType) {
-        List<String> fields = itemType.equals("OLD_EXCHANGE")
-                ? List.of("description", "purity", "pureWeight", "rate")
-                : List.of("description", "purity", "netWeight", "rate", "makingCharge", "stampCharge", "extraCharge");
-        return fields.stream().anyMatch(field -> !clean(row.get(field)).isEmpty());
+        if (!clean(row.get("description")).isEmpty() || !clean(row.get("purity")).isEmpty()) {
+            return true;
+        }
+
+        List<String> numericFields = switch (itemType) {
+            case "OLD_EXCHANGE" -> List.of("pureWeight", "rate");
+            case "DIAMOND" -> List.of(
+                    "goldWeight", "goldRate", "diamondWeight", "diamondRate",
+                    "makingCharge", "makingChargeFixedAmount", "makingChargePercent",
+                    "diamondSettingCharge", "stampCharge");
+            default -> List.of(
+                    "netWeight", "rate", "makingCharge", "makingChargeFlatAmount",
+                    "makingChargePercent", "stampCharge", "extraCharge");
+        };
+
+        for (String field : numericFields) {
+            String raw = clean(row.get(field));
+            if (raw.isEmpty()) continue;
+            try {
+                if (new BigDecimal(raw).compareTo(BigDecimal.ZERO) != 0) return true;
+            } catch (NumberFormatException ignored) {
+                // Invalid non-empty numeric input is treated as a row detail;
+                // validateInvoiceItemRows will return the appropriate error.
+                return true;
+            }
+        }
+        return false;
     }
 
 
