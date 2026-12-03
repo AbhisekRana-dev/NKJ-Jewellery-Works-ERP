@@ -3308,3 +3308,83 @@ body.nkj-owner-layout .nkj-saved-panel .nkj-saved-table .empty {
   width: 100% !important;
   min-width: 0 !important;
 }
+
+
+/* Tablet width correction for the invoice body only.
+   The 80% zoom + 125% width compensation is for desktop screens; at tablet
+   widths it makes the invoice body wider than the available app-content area.
+   Reset that scale from 761px through 1100px so the existing tablet grid rules
+   can size the invoice to the actual content column. */
+@media screen and (min-width:761px) and (max-width:1100px) {
+  .invoice-page-body-scale {
+    zoom:1 !important;
+    width:100% !important;
+    max-width:100% !important;
+    min-width:0 !important;
+    box-sizing:border-box !important;
+  }
+  .invoice-page-body-scale .invoice-sheet,
+  .invoice-page-body-scale .inv-head,
+  .invoice-page-body-scale .inv-two,
+  .invoice-page-body-scale .inv-main,
+  .invoice-page-body-scale .inv-bottom {
+    width:100% !important;
+    max-width:100% !important;
+    min-width:0 !important;
+    box-sizing:border-box !important;
+  }
+  .invoice-page-body-scale .inv-head {
+    grid-template-columns:90px minmax(0,1fr) 220px !important;
+    gap:6px !important;
+  }
+  .invoice-page-body-scale .inv-shop,
+  .invoice-page-body-scale .inv-meta,
+  .invoice-page-body-scale .inv-left,
+  .invoice-page-body-scale .totals {
+    min-width:0 !important;
+    max-width:100% !important;
+  }
+  .invoice-page-body-scale .inv-shop h1 {
+    white-space:normal !important;
+    overflow-wrap:anywhere !important;
+    font-size:24px !important;
+  }
+  .invoice-page-body-scale .inv-two {
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important;
+    gap:6px !important;
+  }
+  .invoice-page-body-scale .inv-main {
+    grid-template-columns:minmax(0,1fr) 240px !important;
+    gap:6px !important;
+  }
+  .invoice-page-body-scale .inv-bottom {
+    grid-template-columns:minmax(0,40%) minmax(0,1fr) !important;
+    gap:6px !important;
+  }
+  .invoice-page-body-scale .words-sign {
+    grid-template-columns:minmax(0,1fr) !important;
+  }
+  .invoice-page-body-scale .nkj-invoice-toolbar {
+    width:100% !important;
+    max-width:100% !important;
+    min-width:0 !important;
+    box-sizing:border-box !important;
+    flex-wrap:wrap !important;
+  }
+  .invoice-page-body-scale .invoice-actions {
+    width:100% !important;
+    max-width:100% !important;
+    flex-wrap:wrap !important;
+    box-sizing:border-box !important;
+  }
+  .invoice-page-body-scale .invoice-sheet .table-wrap {
+    width:100% !important;
+    max-width:100% !important;
+    min-width:0 !important;
+    overflow-x:auto !important;
+    overflow-y:hidden !important;
+  }
+  .invoice-page-body-scale .diamond-panel .table-wrap {
+    overflow-x:auto !important;
+  }
+}
