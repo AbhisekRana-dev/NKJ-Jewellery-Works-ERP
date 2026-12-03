@@ -5335,3 +5335,26 @@ body.nkj-owner-layout .nkj-saved-panel .nkj-saved-table .empty {
     page-break-inside: avoid !important;
   }
 }
+
+
+/* ================================================================
+   HIDE EMPTY GOLD AND SILVER SECTION IN PRINT
+   Keep the blank Gold & Silver editor open on screen, but do not print
+   its heading/table/total when no Gold or Silver line has been entered.
+   Diamond-only invoices therefore start with Diamond Ornaments Details.
+================================================================ */
+@media print {
+  #invoice-print.nkj-reference-layout .gold-silver-panel.nkj-empty-invoice-section {
+    display: none !important;
+    visibility: hidden !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    max-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    overflow: hidden !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+}
