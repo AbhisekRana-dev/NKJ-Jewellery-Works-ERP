@@ -3337,6 +3337,11 @@ body.nkj-owner-layout .nkj-saved-panel .nkj-saved-table .empty {
     grid-template-columns:90px minmax(0,1fr) 220px !important;
     gap:6px !important;
   }
+  .invoice-page-body-scale .inv-meta {
+    display:block !important;
+    width:100% !important;
+    grid-column:3 !important;
+  }
   .invoice-page-body-scale .inv-shop,
   .invoice-page-body-scale .inv-meta,
   .invoice-page-body-scale .inv-left,
@@ -3393,7 +3398,7 @@ body.nkj-owner-layout .nkj-saved-panel .nkj-saved-table .empty {
 /* Keep invoice metadata and totals visible when the 12-column diamond table
    is present. Grid children default to min-width:auto; without this reset the
    diamond table's intrinsic width can push the invoice's right column offscreen. */
-@media screen and (min-width:761px) {
+@media screen and (min-width:1101px) {
   .invoice-page-body-scale .invoice-sheet {
     width:100% !important;
     max-width:100% !important;
