@@ -4580,3 +4580,243 @@ body.nkj-owner-layout .nkj-saved-panel .nkj-saved-table .empty {
   }
 }
 
+/* ================================================================
+   DYNAMIC INVOICE LAYOUT — SCREEN + PRINT
+   Row content determines table height. Optional ornament sections are
+   rendered only when selected/entered; print keeps one consistent layout.
+================================================================ */
+
+/* Keep table height content-led instead of reserving a fixed height per row. */
+.invoice-sheet.nkj-reference-layout .items-table td {
+  height: auto !important;
+  min-height: 30px !important;
+  padding: 4px 3px !important;
+  line-height: 1.15 !important;
+  vertical-align: middle !important;
+}
+
+.invoice-sheet.nkj-reference-layout .items-table th {
+  line-height: 1.12 !important;
+  vertical-align: middle !important;
+}
+
+.invoice-sheet.nkj-reference-layout .inv-left > .ornament-panel {
+  margin-bottom: 6px !important;
+}
+
+.invoice-sheet.nkj-reference-layout .ornament-panel h3 {
+  margin: 0 0 5px !important;
+  line-height: 1.12 !important;
+}
+
+.invoice-sheet.nkj-reference-layout .billing-summary .amount-payable-row {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto) !important;
+  align-items: center !important;
+  gap: 6px !important;
+  min-width: 0 !important;
+}
+
+.invoice-sheet.nkj-reference-layout .billing-summary .amount-payable-row span {
+  min-width: 0 !important;
+  white-space: normal !important;
+  line-height: 1.15 !important;
+}
+
+.invoice-sheet.nkj-reference-layout .billing-summary .amount-payable-row b {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  font-variant-numeric: tabular-nums !important;
+  white-space: nowrap !important;
+  overflow: visible !important;
+}
+
+.invoice-date-print-value {
+  display: none !important;
+}
+
+.nkj-invoice-toolbar .nkj-optional-section-action {
+  min-height: 30px;
+  padding: 5px 10px;
+  border: 1px solid #d5a44e;
+  border-radius: 6px;
+  background: #fffaf0;
+  color: #8d0b2a;
+  font: 700 12px Georgia, "Times New Roman", serif;
+  white-space: nowrap;
+}
+
+/* Native Chrome/Edge print and Save-as-PDF. */
+@media print {
+  /* Single- and multi-page invoices use the same A4 printable width.
+     Do not apply these width overrides to the html2pdf export clone,
+     whose content box is intentionally 277mm wide. */
+  #invoice-print.nkj-print-single-page:not(.nkj-pdf-export-root),
+  #invoice-print.nkj-print-multi-page:not(.nkj-pdf-export-root) {
+    width: 291mm !important;
+    min-width: 291mm !important;
+    max-width: 291mm !important;
+    zoom: 1 !important;
+    box-sizing: border-box !important;
+  }
+
+  #invoice-print.nkj-print-single-page:not(.nkj-pdf-export-root) {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  /* A long invoice must be allowed to flow to the next A4 sheet. */
+  #invoice-print.nkj-print-multi-page,
+  #invoice-print.nkj-pdf-export-root.nkj-print-multi-page {
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+
+  #invoice-print.nkj-print-multi-page .inv-main,
+  #invoice-print.nkj-print-multi-page .inv-left,
+  #invoice-print.nkj-print-multi-page .inv-left > .inv-panel,
+  #invoice-print.nkj-print-multi-page .diamond-panel,
+  #invoice-print.nkj-print-multi-page .old-panel,
+  #invoice-print.nkj-print-multi-page .items-table,
+  #invoice-print.nkj-print-multi-page .items-table tbody {
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+
+  #invoice-print.nkj-print-multi-page .items-table tr {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  #invoice-print.nkj-print-multi-page .nkj-print-page-break-before,
+  #invoice-print.nkj-print-multi-page tr.nkj-print-page-break-before {
+    break-before: page !important;
+    page-break-before: always !important;
+  }
+
+  /* The first seven entered rows remain together where the A4 content area
+     allows; the eighth row/page-start is set by the JSX row counter. */
+  #invoice-print.nkj-reference-layout .items-table th {
+    padding: .9mm .4mm !important;
+    font-size: 7pt !important;
+    line-height: 1.08 !important;
+    overflow-wrap: anywhere !important;
+  }
+
+  #invoice-print.nkj-reference-layout .items-table td {
+    height: auto !important;
+    min-height: 0 !important;
+    padding: .6mm .35mm !important;
+    font-size: 7.2pt !important;
+    line-height: 1.08 !important;
+    vertical-align: middle !important;
+    overflow: visible !important;
+  }
+
+  #invoice-print.nkj-reference-layout .items-table td input,
+  #invoice-print.nkj-reference-layout .items-table td select {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: 4.4mm !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: .2mm .35mm !important;
+    border: .2mm solid #b8c0c9 !important;
+    border-radius: .5mm !important;
+    background: #fff !important;
+    color: #161616 !important;
+    font: 6.8pt/1.05 Georgia, "Times New Roman", serif !important;
+    box-sizing: border-box !important;
+  }
+
+  #invoice-print.nkj-reference-layout .inv-left > .ornament-panel {
+    margin: 0 0 1.4mm !important;
+    padding: 1.1mm 1.4mm !important;
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+
+  #invoice-print.nkj-reference-layout .ornament-panel h3 {
+    margin: 0 0 .8mm !important;
+    font-size: 8.5pt !important;
+    line-height: 1.08 !important;
+  }
+
+  #invoice-print.nkj-reference-layout .row-end {
+    margin-top: .6mm !important;
+    padding-top: .4mm !important;
+  }
+
+  /* If an optional section was opened but no details were entered, it
+     collapses completely in the printable invoice as well. */
+  #invoice-print.nkj-reference-layout .nkj-empty-invoice-section {
+    display: none !important;
+  }
+
+  #invoice-print.nkj-reference-layout .old-panel .items-table tr.nkj-print-empty-row,
+  #invoice-print.nkj-reference-layout .diamond-panel .items-table tr.nkj-print-empty-row {
+    display: none !important;
+  }
+
+  /* Render the actual saved/selected date as text. The browser date picker
+     control is editable on screen but never substitutes for the print date. */
+  #invoice-print.nkj-reference-layout .invoice-date-input {
+    display: none !important;
+  }
+
+  #invoice-print.nkj-reference-layout .invoice-date-print-value {
+    display: inline !important;
+    color: #171717 !important;
+    font: 8pt Georgia, "Times New Roman", serif !important;
+    white-space: nowrap !important;
+  }
+
+  /* Keep the payable label and value separate; long currency values may not
+     be clipped by the fixed-width Billing Summary column. */
+  #invoice-print.nkj-reference-layout .billing-summary .amount-payable-row {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto) !important;
+    align-items: center !important;
+    gap: 1mm !important;
+    min-width: 0 !important;
+    min-height: 10mm !important;
+    padding: 1mm 1.2mm !important;
+    overflow: visible !important;
+    opacity: 1 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  #invoice-print.nkj-reference-layout .billing-summary .amount-payable-row span {
+    min-width: 0 !important;
+    color: #fff !important;
+    font: 800 9pt/1.08 Georgia, "Times New Roman", serif !important;
+    white-space: normal !important;
+  }
+
+  #invoice-print.nkj-reference-layout .billing-summary .amount-payable-row b {
+    display: inline-block !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    padding: .9mm 1mm !important;
+    border: .25mm solid #d5ad4a !important;
+    border-radius: .8mm !important;
+    background: #fff2be !important;
+    color: #71091f !important;
+    font: 900 8.8pt/1.05 Georgia, "Times New Roman", serif !important;
+    text-align: right !important;
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-shadow: none !important;
+    opacity: 1 !important;
+    font-variant-numeric: tabular-nums !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  #invoice-print.nkj-reference-layout .billing-summary {
+    overflow: visible !important;
+  }
+}
