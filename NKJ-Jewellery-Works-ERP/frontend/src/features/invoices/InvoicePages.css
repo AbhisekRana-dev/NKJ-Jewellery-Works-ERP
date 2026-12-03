@@ -5262,3 +5262,52 @@ body.nkj-owner-layout .nkj-saved-panel .nkj-saved-table .empty {
     height: 0 !important;
   }
 }
+
+
+/* ================================================================
+   FINAL PRINT TABLE CLEANUP — HIDE ACTION COLUMN AND EMPTY ROWS
+   Remove the complete trailing delete/action column (including its
+   blank header cell) and omit only rows tagged as empty placeholders.
+   This selector intentionally outranks the earlier legacy rule that
+   re-displayed empty rows in the old/diamond panels.
+================================================================ */
+@media print {
+  /* Empty rows are editable placeholders on screen, never printed lines. */
+  #invoice-print.nkj-reference-layout .inv-left .items-table tbody tr.nkj-print-empty-row,
+  #invoice-print.nkj-reference-layout .inv-left .items-table tbody tr.saved-invoice-empty-row {
+    display: none !important;
+    visibility: collapse !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    max-height: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+  }
+
+  #invoice-print.nkj-reference-layout .inv-left .items-table tbody tr.nkj-print-empty-row > td,
+  #invoice-print.nkj-reference-layout .inv-left .items-table tbody tr.saved-invoice-empty-row > td {
+    display: none !important;
+    visibility: collapse !important;
+    height: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+  }
+
+  /* Last column is reserved for the on-screen delete control. Hide both
+     the header and body cells so no blank strip remains after Amount. */
+  #invoice-print.nkj-reference-layout .inv-left .items-table thead th:last-child,
+  #invoice-print.nkj-reference-layout .inv-left .items-table tbody td:last-child,
+  #invoice-print.nkj-reference-layout .inv-left .items-table thead th.no-print,
+  #invoice-print.nkj-reference-layout .inv-left .items-table tbody td.no-print,
+  #invoice-print.nkj-reference-layout .inv-left .items-table tbody td.saved-invoice-empty-action {
+    display: none !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    max-width: 0 !important;
+    height: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    font-size: 0 !important;
+    overflow: hidden !important;
+  }
+}
