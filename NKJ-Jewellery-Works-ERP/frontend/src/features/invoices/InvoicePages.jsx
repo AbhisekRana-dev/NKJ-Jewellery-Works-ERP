@@ -249,6 +249,54 @@ const newAmt = (x) => {
 
 const oldAmt = (x) => (+x.pureWeight || 0) * (+x.rate || 0);
 
+function decimalParts(value) {
+  const raw = String(value ?? "0").trim();
+  if (!raw) return { coefficient: BigInt(0), scale: 0 };
+  const match = raw.match(/^([+-]?)(\\d+)(?:\\.(\\d*))?(?:[eE]([+-]?\\d+))?$/);
+  if (!match) return { coefficient: BigInt(0), scale: 0 };
+  const sign = match[1] === "-" ? "-" : "";
+  const fraction = match[3] || "";
+  return {
+    coefficient: BigInt(sign + match[2] + fraction),
+    scale: fraction.length - Number(match[4] || 0),
+  };
+}
+
+function roundBigIntDivision(numerator, denominator) {
+  if (denominator <= BigInt(0)) return BigInt(0);
+  const negative = numerator < BigInt(0);
+  const absolute = negative ? -numerator : numerator;
+  const quotient = absolute / denominator;
+  const remainder = absolute % denominator;
+  const rounded = quotient + (remainder * BigInt(2) >= denominator ? BigInt(1) : BigInt(0));
+  return negative ? -rounded : rounded;
+}
+
+function decimalToPaise(value) {
+  const { coefficient, scale } = decimalParts(value);
+  if (scale <= 2) return coefficient * (BigInt(10) ** BigInt(2 - scale));
+  return roundBigIntDivision(coefficient, BigInt(10) ** BigInt(scale - 2));
+}
+
+function paiseToAmount(paise) {
+  return Number(paise) / 100;
+}
+
+function sumMoneyAmounts(values) {
+  return paiseToAmount(
+    values.reduce((total, value) => total + decimalToPaise(value), BigInt(0)),
+  );
+}
+
+function percentageOfPaise(basePaise, percentage) {
+  const { coefficient, scale } = decimalParts(percentage);
+  const denominator = BigInt(100) * (BigInt(10) ** BigInt(Math.max(0, scale)));
+  const normalizedNumerator = scale < 0
+    ? basePaise * coefficient * (BigInt(10) ** BigInt(-scale))
+    : basePaise * coefficient;
+  return roundBigIntDivision(normalizedNumerator, denominator);
+}
+
 function amountInWords(value) {
   const fixed = (Number(value) || 0).toFixed(2);
 
@@ -585,15 +633,25 @@ export function InvoicePage() {
     idempotencyKey, saved, draftStorageKey,
   ]);
 
-  const newTotal = newItems.reduce((sum, item) => sum + newAmt(item), 0);
+  // Sum already-calculated line amounts as integer paise so displayed row
+  // totals and Billing Summary cannot differ because of binary float addition.
+  const newTotal = sumMoneyAmounts(newItems.map((item) => newAmt(item)));
+  const oldTotal = sumMoneyAmounts(oldItems.map((item) => oldAmt(item)));
 
-  const oldTotal = oldItems.reduce((sum, item) => sum + oldAmt(item), 0);
-
-  // Diamond ornaments are included in the subtotal only while Diamond Jewels is enabled.
+  // Diamond ornaments are included only while Diamond Jewels is enabled.
   const diamondTotal = showDiamondJewels
-    ? diamondItems.reduce((sum, row) => sum + diamondAmt(row), 0)
+    ? sumMoneyAmounts(diamondItems.map((row) => diamondAmt(row)))
     : 0;
-  const taxableSubtotal = newTotal + diamondTotal;
+  const newTotalPaise = decimalToPaise(newTotal);
+  const diamondTotalPaise = decimalToPaise(diamondTotal);
+  const oldTotalPaise = decimalToPaise(oldTotal);
+  const taxableSubtotalPaise = newTotalPaise + diamondTotalPaise;
+  const taxableSubtotal = paiseToAmount(taxableSubtotalPaise);
+  const netItemValuePaise = taxableSubtotalPaise > oldTotalPaise
+    ? taxableSubtotalPaise - oldTotalPaise
+    : BigInt(0);
+  const netItemValue = paiseToAmount(netItemValuePaise);
+
   // Only entered ornament lines count toward the seven-row print limit.
   const newPrintRowCount = countEnteredInvoiceRows(newItems, NEW_PRINT_FIELDS);
   const diamondPrintRowCount = showDiamondJewels
@@ -609,27 +667,36 @@ export function InvoicePage() {
 
   const stampTotal = newItems.reduce(
     (sum, item) => sum + (+item.stampCharge || 0),
-
     0,
   );
 
   const extraTotal = newItems.reduce(
     (sum, item) => sum + (+item.extraCharge || 0),
-
     0,
   );
 
-  const discountValue = Math.min(taxableSubtotal, Math.max(0, +discount || 0));
+  // Old exchange is a settlement/consideration against the new jewellery
+  // purchase; it reduces the customer's net payable, not the GST base.
+  const gstPaise = showGstin
+    ? percentageOfPaise(taxableSubtotalPaise, gst || 0)
+    : BigInt(0);
+  const tax = paiseToAmount(gstPaise);
+  const preDiscountPayablePaise = netItemValuePaise + gstPaise;
+  const requestedDiscountPaise = decimalToPaise(discount || 0);
+  const discountValuePaise = requestedDiscountPaise > preDiscountPayablePaise
+    ? preDiscountPayablePaise
+    : requestedDiscountPaise > BigInt(0) ? requestedDiscountPaise : BigInt(0);
+  const discountValue = paiseToAmount(discountValuePaise);
+  const grandPaise = preDiscountPayablePaise - discountValuePaise;
+  const grand = paiseToAmount(grandPaise);
 
-  // The GST toggle controls both the GSTIN display and whether GST is charged.
-  const tax = showGstin ? (taxableSubtotal * (+gst || 0)) / 100 : 0;
-
-  // Old/exchange value and discount are deducted after GST is calculated.
-  const grand = Math.max(0, taxableSubtotal + tax - discountValue - oldTotal);
-  const totalPaidValue = totalPaid === null
-    ? grand
-    : Math.max(0, Number(totalPaid) || 0);
-  const dueAmount = Math.max(0, grand - totalPaidValue);
+  // Amount Paid records cash actually received. It must never mirror a
+  // changing Amount Payable when the customer has not paid anything yet.
+  const totalPaidPaise = totalPaid === null ? BigInt(0) : decimalToPaise(totalPaid);
+  const totalPaidValue = paiseToAmount(totalPaidPaise);
+  const dueAmount = paiseToAmount(
+    grandPaise > totalPaidPaise ? grandPaise - totalPaidPaise : BigInt(0),
+  );
 
   // Update only the field being edited. Description and purity never
   // change or auto-fill the Rate / GM field.
@@ -655,6 +722,9 @@ export function InvoicePage() {
   );
   const hasOldItemDetails = oldItems.some((row) =>
     rowHasAnyInput(row, ["description", "purity", "pureWeight", "rate"]),
+  );
+  const hasDiamondItemDetails = showDiamondJewels && diamondItems.some((row) =>
+    rowHasAnyInput(row, DIAMOND_PRINT_FIELDS),
   );
   // Add the next row only after the current last row has at least one detail.
   const addNewOrnamentRow = (event) => {
@@ -758,6 +828,8 @@ export function InvoicePage() {
       extraCharge: stampTotal + extraTotal,
       discount: discountValue,
       subTotal: taxableSubtotal,
+      netItemValue,
+      gstTaxableValue: taxableSubtotal,
       gstPercent: +gst || 0,
       gstAmount: tax,
       otherCharge: 0,
@@ -821,8 +893,8 @@ export function InvoicePage() {
     if (customer.mobile && !/^[0-9]{10}$/.test(customer.mobile)) {
       return "Please enter a valid 10-digit Indian mobile number using digits 0-9 only.";
     }
-    if (!hasNewItemDetails && !hasOldItemDetails) {
-      return "Enter at least one ornament detail before saving the invoice.";
+    if (!hasNewItemDetails && !hasOldItemDetails && !hasDiamondItemDetails) {
+      return "Enter at least one Gold & Silver, Diamond, or Old / Exchange ornament detail before saving the invoice.";
     }
 
     const hasInvalidNumber = (row, fields) => fields.some((field) => {
@@ -851,14 +923,20 @@ export function InvoicePage() {
     );
     if (invalidDiamondItem) return "Diamond weights, rates, and charges must be valid non-negative numbers.";
 
-    for (const [label, value] of [["GST", gst], ["Discount", discount], ["Total Paid", totalPaid === null ? "" : totalPaid]]) {
+    for (const [label, value] of [["GST", gst], ["Discount", discount], ["Total Paid", totalPaid === null ? "0" : totalPaid]]) {
       const raw = String(value ?? "").trim();
       if (raw !== "" && (!Number.isFinite(Number(raw)) || Number(raw) < 0)) {
         return `${label} must be a valid non-negative number.`;
       }
     }
-    if (!isEditingSavedInvoice && totalPaidValue > grand + 0.005) {
-      return "Total Paid cannot be greater than the Grand Total.";
+    if (Number(gst || 0) > 100) {
+      return "GST rate cannot be greater than 100%.";
+    }
+    if (decimalToPaise(discount || 0) > preDiscountPayablePaise) {
+      return "Discount cannot be greater than Net Item Value plus GST.";
+    }
+    if (!isEditingSavedInvoice && decimalToPaise(totalPaidValue) > grandPaise) {
+      return "Amount Paid cannot be greater than Amount Payable.";
     }
     return "";
   }
@@ -1932,7 +2010,7 @@ async function waitForInvoicePrintReady() {
             newTotal={newTotal}
             diamondTotal={diamondTotal}
             oldTotal={oldTotal}
-            netItemValue={taxableSubtotal - oldTotal}
+            netItemValue={netItemValue}
             showDiamondSection={diamondPrintRowCount > 0}
             showOldSection={oldPrintRowCount > 0}
             showGoldSilverSection={newPrintRowCount > 0}
@@ -1944,7 +2022,7 @@ async function waitForInvoicePrintReady() {
             onDiscountChange={(event) => setDiscount(event.target.value)}
             amountPayable={grand}
             amountPaid={totalPaidValue}
-            paidInputValue={totalPaid === null ? grand.toFixed(2) : totalPaid}
+            paidInputValue={totalPaid === null ? "0.00" : totalPaid}
             onPaidChange={(event) => setTotalPaid(event.target.value)}
             paidReadOnly={isEditingSavedInvoice || saved}
             dueAmount={dueAmount}
@@ -2230,12 +2308,12 @@ function SavedInvoicePrintSheet({ invoice }) {
   const newRows = invoiceRows(data.newItems);
   const oldRows = invoiceRows(data.oldItems);
   const diamondRows = invoiceRows(data.diamondItems);
-  const calculatedNewTotal = newRows.reduce((sum, row) => sum + newAmt(row), 0);
-  const calculatedOldTotal = oldRows.reduce((sum, row) => sum + oldAmt(row), 0);
+  const calculatedNewTotal = sumMoneyAmounts(newRows.map((row) => newAmt(row)));
+  const calculatedOldTotal = sumMoneyAmounts(oldRows.map((row) => oldAmt(row)));
   const showGstin = data.showGstin !== false;
   const showDiamondJewels = data.showDiamondJewels !== false;
   const diamondTotal = showDiamondJewels
-    ? diamondRows.reduce((sum, row) => sum + diamondAmt(row), 0)
+    ? sumMoneyAmounts(diamondRows.map((row) => diamondAmt(row)))
     : 0;
   // Ignore empty input placeholders when deciding where the eighth item prints.
   const newPrintRowCount = countEnteredInvoiceRows(newRows, NEW_PRINT_FIELDS);
@@ -2244,17 +2322,29 @@ function SavedInvoicePrintSheet({ invoice }) {
     : 0;
   const oldPrintRowCount = countEnteredInvoiceRows(oldRows, OLD_PRINT_FIELDS);
   const invoicePrintRowCount = newPrintRowCount + diamondPrintRowCount + oldPrintRowCount;
-  const newTotal = Number(data.newTotal ?? data.subTotal ?? calculatedNewTotal) || 0;
-  const oldTotal = Number(data.oldTotal ?? calculatedOldTotal) || 0;
-  const subTotal = newTotal + diamondTotal;
+  const newTotal = paiseToAmount(decimalToPaise(data.newTotal ?? data.subTotal ?? calculatedNewTotal));
+  const oldTotal = paiseToAmount(decimalToPaise(data.oldTotal ?? calculatedOldTotal));
+  const subTotal = paiseToAmount(decimalToPaise(newTotal) + decimalToPaise(diamondTotal));
+  const netItemValuePaise = decimalToPaise(subTotal) > decimalToPaise(oldTotal)
+    ? decimalToPaise(subTotal) - decimalToPaise(oldTotal)
+    : BigInt(0);
+  const netItemValue = paiseToAmount(netItemValuePaise);
   const gstPercent = Number(data.gstPercent ?? 3) || 0;
-  const gstAmount = showGstin
-    ? Number(data.gstAmount ?? (subTotal * gstPercent) / 100) || 0
+  const calculatedGst = showGstin
+    ? paiseToAmount(percentageOfPaise(decimalToPaise(subTotal), gstPercent))
     : 0;
-  const discount = Number(data.discount) || 0;
-  const grandTotal = showGstin
-    ? Number(data.grandTotal ?? (subTotal + gstAmount - discount - oldTotal)) || 0
-    : Math.max(0, subTotal - discount - oldTotal);
+  const gstAmount = showGstin
+    ? paiseToAmount(decimalToPaise(data.gstAmount ?? calculatedGst))
+    : 0;
+  const discount = paiseToAmount(decimalToPaise(data.discount ?? 0));
+  const calculatedGrandTotal = paiseToAmount(
+    netItemValuePaise + decimalToPaise(gstAmount) - decimalToPaise(discount) > BigInt(0)
+      ? netItemValuePaise + decimalToPaise(gstAmount) - decimalToPaise(discount)
+      : BigInt(0),
+  );
+  const grandTotal = data.grandTotal == null
+    ? calculatedGrandTotal
+    : paiseToAmount(decimalToPaise(data.grandTotal));
   const totalPaid = Math.max(0, Number(data.totalPaid ?? data.paymentAmount ?? 0) || 0);
   const dueAmount = Math.max(0, grandTotal - totalPaid);
   const invoiceDate = displaySavedInvoiceDate(data.invoiceDate || data.date);
