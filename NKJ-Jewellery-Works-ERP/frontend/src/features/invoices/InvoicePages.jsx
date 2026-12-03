@@ -2037,7 +2037,7 @@ async function waitForInvoicePrintReady() {
             onDiscountChange={(event) => setDiscount(event.target.value)}
             amountPayable={grand}
             amountPaid={totalPaidValue}
-            paidInputValue={totalPaid === null ? grand.toFixed(2) : totalPaid}
+            paidInputValue={totalPaid === null ? Math.round(grand).toString() : totalPaid}
             onPaidChange={(event) => setTotalPaid(event.target.value)}
             paidReadOnly={isEditingSavedInvoice || saved}
             dueAmount={dueAmount}
