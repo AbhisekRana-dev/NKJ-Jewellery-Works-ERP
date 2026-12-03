@@ -993,6 +993,7 @@ export function InvoicePage() {
     if (saving || isPrintPreparing || showSavePin || showInvoicePin) return;
 
     if (oldPrintRowCount === 0) setOldSectionOpen(false);
+    if (diamondPrintRowCount === 0) setShowDiamondJewels(false);
     setCalculatorOpen(false);
     setError("");
     setSuccessMessage("");
@@ -1678,7 +1679,7 @@ async function waitForInvoicePrintReady() {
                           ].filter(Boolean).join(" ")}
                         >
                           <td>{index + 1}</td>
-                          <td><input value={row.description} onChange={(event) => update(setDiamondItems, diamondItems, index, "description", event.target.value)} placeholder="Enter Description" /></td>
+                          <td><input autoFocus={diamondPrintRowCount === 0} value={row.description} onChange={(event) => update(setDiamondItems, diamondItems, index, "description", event.target.value)} placeholder="Enter Description" /></td>
                           <td><input value={row.purity} onChange={(event) => update(setDiamondItems, diamondItems, index, "purity", event.target.value)} placeholder="Enter Purity" /></td>
                           <td><input {...numberProps} step="0.001" value={row.goldWeight} onChange={(event) => update(setDiamondItems, diamondItems, index, "goldWeight", event.target.value)} placeholder="0.000" /></td>
                           <td><input {...numberProps} step="0.01" value={row.goldRate} onChange={(event) => update(setDiamondItems, diamondItems, index, "goldRate", event.target.value)} placeholder="0.00" /></td>
@@ -1827,6 +1828,7 @@ async function waitForInvoicePrintReady() {
 
                         <td>
                           <input
+                            autoFocus={oldPrintRowCount === 0}
                             value={x.description}
                             onChange={(e) =>
                               update(
