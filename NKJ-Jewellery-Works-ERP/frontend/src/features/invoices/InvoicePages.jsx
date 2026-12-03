@@ -2322,7 +2322,7 @@ function SavedInvoicePrintSheet({ invoice }) {
     : 0;
   const oldPrintRowCount = countEnteredInvoiceRows(oldRows, OLD_PRINT_FIELDS);
   const invoicePrintRowCount = newPrintRowCount + diamondPrintRowCount + oldPrintRowCount;
-  const newTotal = paiseToAmount(decimalToPaise(data.newTotal ?? data.subTotal ?? calculatedNewTotal));
+  const newTotal = paiseToAmount(decimalToPaise(data.newTotal ?? calculatedNewTotal));
   const oldTotal = paiseToAmount(decimalToPaise(data.oldTotal ?? calculatedOldTotal));
   const subTotal = paiseToAmount(decimalToPaise(newTotal) + decimalToPaise(diamondTotal));
   const netItemValuePaise = decimalToPaise(subTotal) > decimalToPaise(oldTotal)
