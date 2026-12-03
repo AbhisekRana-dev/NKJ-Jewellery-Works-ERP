@@ -5311,3 +5311,27 @@ body.nkj-owner-layout .nkj-saved-panel .nkj-saved-table .empty {
     overflow: hidden !important;
   }
 }
+
+
+/* ================================================================
+   HIDE EMPTY OLD EXCHANGE SECTION FROM PRINT
+   Keep the empty Old / Exchange editor visible on screen so users can
+   add a row, but omit its entire section from printed invoices/PDFs.
+   The JSX marks the section with nkj-empty-invoice-section whenever
+   oldPrintRowCount is zero (including rows containing only zero values).
+================================================================ */
+@media print {
+  #invoice-print.nkj-reference-layout .inv-left > .old-panel.nkj-empty-invoice-section {
+    display: none !important;
+    visibility: hidden !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    max-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    overflow: hidden !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+}
