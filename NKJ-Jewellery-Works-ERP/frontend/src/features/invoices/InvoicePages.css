@@ -4988,3 +4988,34 @@ body.nkj-owner-layout .nkj-saved-panel .nkj-saved-table .empty {
     padding: .55mm .35mm !important;
   }
 }
+
+
+/* ================================================================
+   PRINT MATCHES THE VISIBLE INVOICE EDITOR
+   Keep optional/empty ornament sections and their blank entry rows in
+   the printed invoice. The printout must preserve the same sections the
+   user can see before opening Print Preview.
+   This intentionally overrides older rules that hid empty placeholders.
+================================================================ */
+@media print {
+  #invoice-print.nkj-reference-layout .nkj-empty-invoice-section {
+    display: block !important;
+    visibility: visible !important;
+  }
+
+  #invoice-print.nkj-reference-layout .old-panel.nkj-empty-invoice-section,
+  #invoice-print.nkj-reference-layout .diamond-panel.nkj-empty-invoice-section {
+    display: block !important;
+    visibility: visible !important;
+  }
+
+  #invoice-print.nkj-reference-layout .inv-left .items-table tbody tr.nkj-print-empty-row {
+    display: table-row !important;
+    visibility: visible !important;
+  }
+
+  #invoice-print.nkj-reference-layout .inv-left .items-table tbody tr.nkj-print-empty-row > td {
+    display: table-cell !important;
+    visibility: visible !important;
+  }
+}
