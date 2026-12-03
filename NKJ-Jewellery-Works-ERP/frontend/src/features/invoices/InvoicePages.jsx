@@ -60,6 +60,12 @@ import InvoicePinDialog from "../../shared/components/InvoicePinDialog";
 import { Page } from "../../shared/layouts/OwnerShell";
 import { money } from "../../shared/utils/formatters";
 
+const moneyWhole = (value) =>
+  Math.round(Number(value) || 0).toLocaleString("en-IN", {
+    maximumFractionDigits: 0,
+    minimumFractionDigits: 0,
+  });
+
 
 function normalizeCustomerName(value) {
   return String(value ?? "")
@@ -690,9 +696,10 @@ export function InvoicePage() {
   const grandPaise = preDiscountPayablePaise - discountValuePaise;
   const grand = paiseToAmount(grandPaise);
 
-  // Amount Paid records cash actually received. It must never mirror a
-  // changing Amount Payable when the customer has not paid anything yet.
-  const totalPaidPaise = totalPaid === null ? BigInt(0) : decimalToPaise(totalPaid);
+  // Default the new invoice's Amount Paid to its current Amount Payable.
+  // Until the user edits the field, it follows amount changes. Once edited,
+  // the entered receipt amount is preserved independently.
+  const totalPaidPaise = totalPaid === null ? grandPaise : decimalToPaise(totalPaid);
   const totalPaidValue = paiseToAmount(totalPaidPaise);
   const dueAmount = paiseToAmount(
     grandPaise > totalPaidPaise ? grandPaise - totalPaidPaise : BigInt(0),
@@ -923,7 +930,7 @@ export function InvoicePage() {
     );
     if (invalidDiamondItem) return "Diamond weights, rates, and charges must be valid non-negative numbers.";
 
-    for (const [label, value] of [["GST", gst], ["Discount", discount], ["Total Paid", totalPaid === null ? "0" : totalPaid]]) {
+    for (const [label, value] of [["GST", gst], ["Discount", discount], ["Total Paid", totalPaidValue]]) {
       const raw = String(value ?? "").trim();
       if (raw !== "" && (!Number.isFinite(Number(raw)) || Number(raw) < 0)) {
         return `${label} must be a valid non-negative number.`;
@@ -2030,7 +2037,7 @@ async function waitForInvoicePrintReady() {
             onDiscountChange={(event) => setDiscount(event.target.value)}
             amountPayable={grand}
             amountPaid={totalPaidValue}
-            paidInputValue={totalPaid === null ? "0.00" : totalPaid}
+            paidInputValue={totalPaid === null ? grand.toFixed(2) : totalPaid}
             onPaidChange={(event) => setTotalPaid(event.target.value)}
             paidReadOnly={isEditingSavedInvoice || saved}
             dueAmount={dueAmount}
@@ -2274,7 +2281,7 @@ function BillingSummary({
 
       <div className="grand amount-payable-row">
         <span>Amount Payable</span>
-        <b>₹ {money(amountPayable)}</b>
+        <b>₹ {moneyWhole(amountPayable)}</b>
       </div>
 
       <div className="total-row total-paid-row billing-paid-row">
