@@ -563,9 +563,8 @@ public class InvoiceController {
 
         boolean hasNewItems = validateInvoiceItemRows(body.get("newItems"), "NEW");
         boolean hasOldItems = validateInvoiceItemRows(body.get("oldItems"), "OLD_EXCHANGE");
-        boolean hasDiamondItems = validateInvoiceDiamondItemRows(body.get("diamondItems"));
-        if (!hasNewItems && !hasOldItems && !hasDiamondItems) {
-            throw new IllegalArgumentException("At least one new, diamond, or old ornament detail is required.");
+        if (!hasNewItems && !hasOldItems) {
+            throw new IllegalArgumentException("At least one new or old ornament detail is required.");
         }
 
         for (String field : List.of(
@@ -611,45 +610,6 @@ public class InvoiceController {
                 ? List.of("description", "purity", "pureWeight", "rate")
                 : List.of("description", "purity", "netWeight", "rate", "makingCharge", "stampCharge", "extraCharge");
         return fields.stream().anyMatch(field -> !clean(row.get(field)).isEmpty());
-    }
-
-    private boolean validateInvoiceDiamondItemRows(Object rawItems) {
-        if (rawItems == null) return false;
-        if (!(rawItems instanceof List<?> rows)) {
-            throw new IllegalArgumentException("Invoice DIAMOND items must be a list.");
-        }
-        boolean hasDetails = false;
-        List<String> numericFields = List.of(
-                "goldWeight", "goldRate", "diamondWeight", "diamondRate",
-                "makingCharge", "makingChargeFixedAmount", "makingChargePercent",
-                "diamondSettingCharge", "stampCharge", "amount");
-        List<String> detailFields = List.of(
-                "description", "purity", "goldWeight", "goldRate", "diamondWeight",
-                "diamondRate", "makingCharge", "makingChargeFixedAmount",
-                "makingChargePercent", "diamondSettingCharge", "stampCharge");
-        for (Object raw : rows) {
-            if (!(raw instanceof Map<?, ?> rawMap)) {
-                throw new IllegalArgumentException("Each diamond invoice item must be an object.");
-            }
-            Map<String, Object> row = new LinkedHashMap<>();
-            rawMap.forEach((key, value) -> row.put(String.valueOf(key), value));
-            // Validate every supplied numeric value, but don't treat the
-            // calculated zero on the default empty row as a real ornament.
-            for (String field : numericFields) {
-                validateNonNegativeDecimal(row.get(field), "DIAMOND item " + field);
-            }
-            boolean descriptiveDetail = !clean(row.get("description")).isEmpty()
-                    || !clean(row.get("purity")).isEmpty();
-            boolean positiveNumericDetail = List.of(
-                    "goldWeight", "goldRate", "diamondWeight", "diamondRate",
-                    "makingCharge", "makingChargeFixedAmount", "makingChargePercent",
-                    "diamondSettingCharge", "stampCharge")
-                    .stream()
-                    .anyMatch(field -> decimalValue(row.get(field)).compareTo(BigDecimal.ZERO) > 0);
-            if (!descriptiveDetail && !positiveNumericDetail) continue;
-            hasDetails = true;
-        }
-        return hasDetails;
     }
 
 
