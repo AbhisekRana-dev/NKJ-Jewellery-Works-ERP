@@ -4820,3 +4820,57 @@ body.nkj-owner-layout .nkj-saved-panel .nkj-saved-table .empty {
     overflow: visible !important;
   }
 }
+
+/* Long customer names use a wrapping text layer only in print/PDF. */
+.invoice-sheet.nkj-reference-layout .customer-name-field {
+  display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+
+.invoice-sheet.nkj-reference-layout .customer-name-input {
+  width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+
+.invoice-sheet.nkj-reference-layout .invoice-print-field-value {
+  display: none !important;
+}
+
+@media print {
+  /* Keep all single-page invoices on the same print scale, whether they
+     come from New Invoice or the read-only Saved Invoice sheet. */
+  body:has(#invoice-print.nkj-print-single-page)
+    #invoice-print.nkj-print-single-page:not(.nkj-pdf-export-root) {
+    width: 316.3mm !important;
+    min-width: 316.3mm !important;
+    max-width: 316.3mm !important;
+    zoom: .92 !important;
+    box-sizing: border-box !important;
+  }
+
+  #invoice-print.nkj-reference-layout .customer-name-field {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  #invoice-print.nkj-reference-layout .customer-name-input {
+    display: none !important;
+  }
+
+  #invoice-print.nkj-reference-layout .invoice-print-field-value {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    color: #171717 !important;
+    font: 7.8pt/1.15 Georgia, "Times New Roman", serif !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    word-break: break-word !important;
+    box-sizing: border-box !important;
+  }
+}
