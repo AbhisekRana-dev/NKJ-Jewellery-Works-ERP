@@ -1363,9 +1363,9 @@ async function waitForInvoicePrintReady() {
 
         <div className="inv-main">
           <div className="inv-left">
-            <section className="inv-panel ornament-panel">
+            <section className={`inv-panel ornament-panel gold-silver-panel ${newPrintRowCount === 0 ? "nkj-empty-invoice-section" : ""}`}>
               <h3>
-                <Diamond size={18} /> New Ornaments Details
+                <Diamond size={18} /> Gold & Silver Ornaments Details
               </h3>
 
               <div className="table-wrap">
@@ -1631,7 +1631,7 @@ async function waitForInvoicePrintReady() {
                 </button>
 
                 <b>
-                  Total New Ornaments Amount :{" "}
+                  Total Gold & Silver Ornaments Amount :{" "}
                   <strong>₹ {money(newTotal)}</strong>
                 </b>
               </div>
@@ -2114,7 +2114,7 @@ function BillingSummary({
       <h3><CalculatorIcon size={19} strokeWidth={2.5} /> Billing Summary</h3>
 
       <div className="total-row billing-summary-row">
-        <span>New Ornaments Total</span>
+        <span>Gold & Silver Ornaments Total</span>
         <b>₹ {money(newTotal)}</b>
       </div>
 
@@ -2335,8 +2335,9 @@ function SavedInvoicePrintSheet({ invoice }) {
 
       <div className="inv-main">
         <div className="inv-left">
+          {newPrintRowCount > 0 && (
           <section className="inv-panel ornament-panel">
-            <h3><Diamond size={18} /> New Ornaments Details</h3>
+            <h3><Diamond size={18} /> Gold & Silver Ornaments Details</h3>
             <div className="table-wrap">
               <table className="items-table new-items-table">
                 <thead>
@@ -2376,9 +2377,10 @@ function SavedInvoicePrintSheet({ invoice }) {
               </table>
             </div>
             <div className="row-end">
-              <b>Total New Ornaments Amount : <strong>₹ {money(newTotal)}</strong></b>
+              <b>Total Gold & Silver Ornaments Amount : <strong>₹ {money(newTotal)}</strong></b>
             </div>
           </section>
+          )}
 
 
           {showDiamondJewels && diamondPrintRowCount > 0 && (
