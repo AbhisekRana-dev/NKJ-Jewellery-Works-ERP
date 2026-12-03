@@ -5358,3 +5358,54 @@ body.nkj-owner-layout .nkj-saved-panel .nkj-saved-table .empty {
     page-break-inside: avoid !important;
   }
 }
+
+
+/* ================================================================
+   COMPACT PRINT SCALE FOR ONE- AND TWO-ROW INVOICES
+   Match the more spacious single-item reference for short invoices.
+   This is limited to one or two meaningful entered ornament rows; the
+   existing seven-row/page-break behaviour remains unchanged.
+================================================================ */
+@media print {
+  #invoice-print.nkj-reference-layout.nkj-print-compact-rows .items-table thead th {
+    padding: 1.5mm .55mm !important;
+    font-size: 7.4pt !important;
+    line-height: 1.15 !important;
+  }
+
+  #invoice-print.nkj-reference-layout.nkj-print-compact-rows .items-table tbody td {
+    height: 9.5mm !important;
+    min-height: 9.5mm !important;
+    padding: 1.2mm .55mm !important;
+    font-size: 7.6pt !important;
+    line-height: 1.18 !important;
+    vertical-align: middle !important;
+  }
+
+  #invoice-print.nkj-reference-layout.nkj-print-compact-rows .items-table tbody td input,
+  #invoice-print.nkj-reference-layout.nkj-print-compact-rows .items-table tbody td select {
+    height: 6.5mm !important;
+    min-height: 6.5mm !important;
+    padding: .5mm .6mm !important;
+    font-size: 7.4pt !important;
+    line-height: 1.1 !important;
+  }
+
+  #invoice-print.nkj-reference-layout.nkj-print-compact-rows .ornament-panel h3 {
+    margin: 0 0 1.4mm !important;
+    font-size: 10.5pt !important;
+    line-height: 1.15 !important;
+  }
+
+  #invoice-print.nkj-reference-layout.nkj-print-compact-rows .row-end {
+    margin-top: 1.5mm !important;
+    padding: 1.3mm 1.5mm !important;
+    font-size: 9.5pt !important;
+    line-height: 1.2 !important;
+  }
+
+  #invoice-print.nkj-reference-layout.nkj-print-compact-rows .row-end > b strong {
+    padding: 1mm 2mm !important;
+    font-size: 9.5pt !important;
+  }
+}
