@@ -438,7 +438,7 @@ export function InvoicePage() {
   // A browser refresh always starts a fresh unsaved invoice. Only explicit
   // edit/copy navigation may seed the form; old local drafts are never restored.
   const [invoiceDate, setInvoiceDate] = useState(() =>
-    invoiceSeed?.invoiceDate || getTodayIndiaDate()
+    invoiceSeed?.invoiceDate || invoiceSeed?.date || getTodayIndiaDate()
   );
   const [showGstin, setShowGstin] = useState(() =>
     Boolean(invoiceSeed?.showGstin ?? true)
@@ -1260,22 +1260,26 @@ async function waitForInvoicePrintReady() {
 
                 <i>:</i>
 
-                <input
-                  type="text"
-                  inputMode="text"
-                  autoCapitalize="characters"
-                  autoComplete="name"
-                  value={customer.name}
-                  onChange={(e) => {
-                    setCustomer({
-                      ...customer,
-                      name: normalizeCustomerName(e.target.value),
-                    });
-                    setError("");
-                  }}
-                  placeholder="Customer name"
-                  aria-label="Customer name (letters only)"
-                />
+                <div className="customer-name-field">
+                  <input
+                    className="customer-name-input"
+                    type="text"
+                    inputMode="text"
+                    autoCapitalize="characters"
+                    autoComplete="name"
+                    value={customer.name}
+                    onChange={(e) => {
+                      setCustomer({
+                        ...customer,
+                        name: normalizeCustomerName(e.target.value),
+                      });
+                      setError("");
+                    }}
+                    placeholder="Customer name"
+                    aria-label="Customer name (letters only)"
+                  />
+                  <span className="invoice-print-field-value">{customer.name}</span>
+                </div>
               </label>
 
               <label>
@@ -1679,7 +1683,7 @@ async function waitForInvoicePrintReady() {
                           ].filter(Boolean).join(" ")}
                         >
                           <td>{index + 1}</td>
-                          <td><input autoFocus={diamondPrintRowCount === 0} value={row.description} onChange={(event) => update(setDiamondItems, diamondItems, index, "description", event.target.value)} placeholder="Enter Description" /></td>
+                          <td><input autoFocus={diamondPrintRowCount === 0 && index === 0} value={row.description} onChange={(event) => update(setDiamondItems, diamondItems, index, "description", event.target.value)} placeholder="Enter Description" /></td>
                           <td><input value={row.purity} onChange={(event) => update(setDiamondItems, diamondItems, index, "purity", event.target.value)} placeholder="Enter Purity" /></td>
                           <td><input {...numberProps} step="0.001" value={row.goldWeight} onChange={(event) => update(setDiamondItems, diamondItems, index, "goldWeight", event.target.value)} placeholder="0.000" /></td>
                           <td><input {...numberProps} step="0.01" value={row.goldRate} onChange={(event) => update(setDiamondItems, diamondItems, index, "goldRate", event.target.value)} placeholder="0.00" /></td>
@@ -1828,7 +1832,7 @@ async function waitForInvoicePrintReady() {
 
                         <td>
                           <input
-                            autoFocus={oldPrintRowCount === 0}
+                            autoFocus={oldPrintRowCount === 0 && i === 0}
                             value={x.description}
                             onChange={(e) =>
                               update(
@@ -2307,7 +2311,14 @@ function SavedInvoicePrintSheet({ invoice }) {
           <div className="form-grid">
             <label>
               <span>Customer Name</span><i>:</i>
-              <input value={data.customerName || data.name || ""} readOnly />
+              <div className="customer-name-field">
+                <input
+                  className="customer-name-input"
+                  value={data.customerName || data.name || ""}
+                  readOnly
+                />
+                <span className="invoice-print-field-value">{data.customerName || data.name || ""}</span>
+              </div>
             </label>
             <label>
               <span>Mobile No.</span><i>:</i>
