@@ -1954,6 +1954,8 @@ async function waitForInvoicePrintReady() {
             diamondTotal={diamondTotal}
             oldTotal={oldTotal}
             netItemValue={taxableSubtotal - oldTotal}
+            showDiamondSection={diamondPrintRowCount > 0}
+            showOldSection={oldPrintRowCount > 0}
             showGstin={showGstin}
             gstPercent={gst}
             gstAmount={tax}
@@ -1967,9 +1969,8 @@ async function waitForInvoicePrintReady() {
             paidReadOnly={isEditingSavedInvoice || saved}
             dueAmount={dueAmount}
           />
-        </div>
 
-        <div className="inv-bottom">
+          <div className="inv-bottom">
           <section className="inv-panel description-panel">
             <h3>✎ Additional Description :</h3>
             <textarea
@@ -1990,6 +1991,7 @@ async function waitForInvoicePrintReady() {
               <span>Authorised Signature</span>
             </div>
           </section>
+        </div>
         </div>
 
         <div className="thankyou">
@@ -2113,6 +2115,8 @@ function BillingSummary({
   diamondTotal,
   oldTotal,
   netItemValue,
+  showDiamondSection = false,
+  showOldSection = false,
   showGstin,
   gstPercent,
   gstAmount,
@@ -2135,15 +2139,19 @@ function BillingSummary({
         <b>₹ {money(newTotal)}</b>
       </div>
 
-      <div className="total-row billing-summary-row">
-        <span>Diamond Ornaments Total</span>
-        <b>₹ {money(diamondTotal)}</b>
-      </div>
+      {showDiamondSection && (
+        <div className="total-row billing-summary-row billing-diamond-total-row">
+          <span>Diamond Ornaments Total</span>
+          <b>₹ {money(diamondTotal)}</b>
+        </div>
+      )}
 
-      <div className="total-row billing-summary-row">
-        <span>Old Ornaments Value</span>
-        <b>− ₹ {money(oldTotal)}</b>
-      </div>
+      {showOldSection && (
+        <div className="total-row billing-summary-row billing-old-total-row">
+          <span>Old Ornaments Value</span>
+          <b>− ₹ {money(oldTotal)}</b>
+        </div>
+      )}
 
       <div className="total-row net-item-value-row">
         <span>Net Item Value</span>
@@ -2490,6 +2498,8 @@ function SavedInvoicePrintSheet({ invoice }) {
           diamondTotal={diamondTotal}
           oldTotal={oldTotal}
           netItemValue={subTotal - oldTotal}
+          showDiamondSection={diamondPrintRowCount > 0}
+          showOldSection={oldPrintRowCount > 0}
           showGstin={showGstin}
           gstPercent={gstPercent}
           gstAmount={gstAmount}
@@ -2498,9 +2508,8 @@ function SavedInvoicePrintSheet({ invoice }) {
           amountPaid={totalPaid}
           dueAmount={dueAmount}
         />
-      </div>
 
-      <div className="inv-bottom">
+        <div className="inv-bottom">
         <section className="inv-panel description-panel">
           <h3>✎ Additional Description :</h3>
           <textarea value={data.description || ""} readOnly />
@@ -2516,6 +2525,7 @@ function SavedInvoicePrintSheet({ invoice }) {
             <span>Authorised Signature</span>
           </div>
         </section>
+        </div>
       </div>
 
       <div className="thankyou">
