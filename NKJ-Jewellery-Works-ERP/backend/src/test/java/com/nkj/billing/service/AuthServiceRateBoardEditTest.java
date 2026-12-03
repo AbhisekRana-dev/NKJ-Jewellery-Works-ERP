@@ -30,11 +30,13 @@ class AuthServiceRateBoardEditTest {
     }
 
     @Test
-    void correctPasswordCreatesOnlyAShortLivedRateBoardGrantBoundToClientAddress() {
+    void rateBoardGrantWorksAcrossProxyAddressChangesAndCanBeUsedOnlyOnce() {
         String token = service.unlockRateBoard("correct-admin-password", "203.0.113.10");
 
-        assertTrue(service.validRateBoardEditGrant(token, "203.0.113.10"));
-        assertFalse(service.validRateBoardEditGrant(token, "203.0.113.11"));
+        // The unlock and save requests can reach Render through different
+        // proxy addresses, but the high-entropy capability remains valid.
+        assertTrue(service.validRateBoardEditGrant(token, "203.0.113.11"));
+        assertFalse(service.validRateBoardEditGrant(token, "203.0.113.10"));
         assertTrue(sessions.isEmpty(), "Rate Board password verification must not create an owner login session.");
     }
 
