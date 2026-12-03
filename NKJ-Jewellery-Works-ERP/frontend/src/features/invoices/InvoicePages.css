@@ -5072,3 +5072,46 @@ body.nkj-owner-layout .nkj-saved-panel .nkj-saved-table .empty {
     grid-template-columns: minmax(0, 1fr) !important;
   }
 }
+
+
+/* ================================================================
+   FULL-WIDTH INVOICE FOOTER — SPAN BOTH MAIN GRID COLUMNS
+   .inv-bottom is a direct child of the two-column .inv-main grid.
+   Make it span the ornament and Billing Summary columns so all three
+   footer panels use the complete available invoice width.
+================================================================ */
+.invoice-sheet.nkj-reference-layout .inv-main > .inv-bottom {
+  grid-column: 1 / -1 !important;
+  grid-row: auto !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  justify-self: stretch !important;
+  align-self: stretch !important;
+  box-sizing: border-box !important;
+}
+
+.invoice-sheet.nkj-reference-layout .inv-main > .inv-bottom > .inv-panel {
+  min-width: 0 !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+@media print {
+  #invoice-print.nkj-reference-layout .inv-main > .inv-bottom {
+    grid-column: 1 / -1 !important;
+    grid-row: auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    justify-self: stretch !important;
+    align-self: stretch !important;
+    box-sizing: border-box !important;
+  }
+
+  #invoice-print.nkj-reference-layout .inv-main > .inv-bottom > .inv-panel {
+    min-width: 0 !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+}
