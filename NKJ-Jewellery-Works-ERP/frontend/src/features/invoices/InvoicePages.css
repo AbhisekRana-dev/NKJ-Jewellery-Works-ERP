@@ -3388,3 +3388,85 @@ body.nkj-owner-layout .nkj-saved-panel .nkj-saved-table .empty {
     overflow-x:auto !important;
   }
 }
+
+
+/* Keep invoice metadata and totals visible when the 12-column diamond table
+   is present. Grid children default to min-width:auto; without this reset the
+   diamond table's intrinsic width can push the invoice's right column offscreen. */
+@media screen and (min-width:761px) {
+  .invoice-page-body-scale .invoice-sheet {
+    width:100% !important;
+    max-width:100% !important;
+    min-width:0 !important;
+    box-sizing:border-box !important;
+  }
+  .invoice-page-body-scale .inv-head {
+    display:grid !important;
+    width:100% !important;
+    max-width:100% !important;
+    min-width:0 !important;
+    grid-template-columns:185px minmax(0,1fr) 365px !important;
+    box-sizing:border-box !important;
+  }
+  .invoice-page-body-scale .inv-logo-wrap,
+  .invoice-page-body-scale .inv-shop,
+  .invoice-page-body-scale .inv-meta {
+    min-width:0 !important;
+    max-width:100% !important;
+  }
+  .invoice-page-body-scale .inv-meta {
+    display:block !important;
+    width:100% !important;
+    grid-column:auto !important;
+  }
+  .invoice-page-body-scale .inv-shop h1 {
+    white-space:normal !important;
+    overflow-wrap:normal !important;
+    word-break:normal !important;
+  }
+  .invoice-page-body-scale .inv-main {
+    display:grid !important;
+    width:100% !important;
+    max-width:100% !important;
+    min-width:0 !important;
+    grid-template-columns:minmax(0,1fr) 370px !important;
+    gap:10px !important;
+    box-sizing:border-box !important;
+  }
+  .invoice-page-body-scale .inv-left {
+    display:block !important;
+    width:100% !important;
+    max-width:100% !important;
+    min-width:0 !important;
+    grid-column:1 !important;
+    box-sizing:border-box !important;
+  }
+  .invoice-page-body-scale .totals {
+    display:block !important;
+    width:100% !important;
+    max-width:100% !important;
+    min-width:0 !important;
+    grid-column:2 !important;
+    grid-row:1 !important;
+    box-sizing:border-box !important;
+  }
+  .invoice-page-body-scale .inv-left > .inv-panel,
+  .invoice-page-body-scale .diamond-panel,
+  .invoice-page-body-scale .diamond-panel .table-wrap {
+    width:100% !important;
+    max-width:100% !important;
+    min-width:0 !important;
+    box-sizing:border-box !important;
+  }
+  .invoice-page-body-scale .diamond-panel .table-wrap {
+    display:block !important;
+    overflow-x:auto !important;
+    overflow-y:hidden !important;
+  }
+  .invoice-page-body-scale .diamond-items-table {
+    width:100% !important;
+    max-width:100% !important;
+    min-width:0 !important;
+    table-layout:fixed !important;
+  }
+}
