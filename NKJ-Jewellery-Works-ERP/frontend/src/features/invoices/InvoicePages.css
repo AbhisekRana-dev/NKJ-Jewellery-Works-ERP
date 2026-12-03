@@ -5238,3 +5238,27 @@ body.nkj-owner-layout .nkj-saved-panel .nkj-saved-table .empty {
     line-height: 1.1 !important;
   }
 }
+
+
+/* ================================================================
+   REMOVE EMPTY PLACEHOLDER ROWS FROM PRINT
+   Empty placeholder rows remain editable on screen, but should not
+   appear in browser print preview or saved/printed PDF. Real rows are
+   kept because JSX marks a row empty only when all print fields are blank.
+================================================================ */
+@media print {
+  #invoice-print.nkj-reference-layout .items-table tbody tr.nkj-print-empty-row,
+  #invoice-print.nkj-reference-layout .items-table tbody tr.saved-invoice-empty-row {
+    display: none !important;
+    visibility: collapse !important;
+  }
+
+  #invoice-print.nkj-reference-layout .items-table tbody tr.nkj-print-empty-row > td,
+  #invoice-print.nkj-reference-layout .items-table tbody tr.saved-invoice-empty-row > td {
+    display: none !important;
+    visibility: collapse !important;
+    padding: 0 !important;
+    border: 0 !important;
+    height: 0 !important;
+  }
+}
