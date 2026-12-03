@@ -175,9 +175,9 @@ const normalizeDiamondItemRow = (row) => {
 
 const diamondMakingChargeAmount = (row) => {
   if (row?.makingChargeMode === "percent") {
-    const baseAmount =
-      (Number(row?.goldWeight) || 0) * (Number(row?.goldRate) || 0) +
-      (Number(row?.diamondWeight) || 0) * (Number(row?.diamondRate) || 0);
+    // Percentage making charge is calculated on the gold value; the
+    // diamond value and setting fee remain separately itemized.
+    const baseAmount = (Number(row?.goldWeight) || 0) * (Number(row?.goldRate) || 0);
     return Math.round((baseAmount * (Number(row?.makingChargePercent) || 0) / 100 + Number.EPSILON) * 100) / 100;
   }
   return Math.round(((Number(row?.makingChargeFixedAmount ?? row?.makingCharge) || 0) + Number.EPSILON) * 100) / 100;
