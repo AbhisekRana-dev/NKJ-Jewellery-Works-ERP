@@ -570,9 +570,10 @@ public class InvoiceController {
             throw new IllegalArgumentException("Customer name is required.");
         }
 
+        boolean showDiamondJewels = booleanValue(body.get("showDiamondJewels"), false);
         boolean hasNewItems = validateInvoiceItemRows(body.get("newItems"), "NEW");
-        boolean hasDiamondItems = validateInvoiceItemRows(body.get("diamondItems"), "DIAMOND")
-                && booleanValue(body.get("showDiamondJewels"), false);
+        boolean hasDiamondItems = showDiamondJewels
+                && validateInvoiceItemRows(body.get("diamondItems"), "DIAMOND");
         boolean hasOldItems = validateInvoiceItemRows(body.get("oldItems"), "OLD_EXCHANGE");
         if (!hasNewItems && !hasDiamondItems && !hasOldItems) {
             throw new IllegalArgumentException("At least one Gold/Silver, Diamond, or Old / Exchange ornament detail is required.");
