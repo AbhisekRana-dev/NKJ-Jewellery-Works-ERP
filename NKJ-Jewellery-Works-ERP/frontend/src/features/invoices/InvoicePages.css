@@ -3578,3 +3578,402 @@ body.nkj-owner-layout .nkj-saved-panel .nkj-saved-table .empty {
     display: none !important;
   }
 }
+
+
+/* ================================================================
+   NKJ reference invoice layout — screen and printed invoice.
+   Layout/presentation only: all values still come from the existing
+   invoice calculations and editable controls.
+================================================================ */
+.invoice-sheet.nkj-reference-layout {
+  border: 2px solid #d6a34b !important;
+  border-radius: 9px !important;
+  background: #fff !important;
+}
+
+.invoice-sheet.nkj-reference-layout .inv-head {
+  border-bottom-color: #d6a34b !important;
+}
+
+.invoice-sheet.nkj-reference-layout .inv-two > .inv-panel,
+.invoice-sheet.nkj-reference-layout .inv-left > .inv-panel,
+.invoice-sheet.nkj-reference-layout .inv-bottom > .inv-panel {
+  border-color: #cda14d !important;
+  border-radius: 9px !important;
+}
+
+.invoice-sheet.nkj-reference-layout .inv-panel h3 {
+  color: #990d2d !important;
+}
+
+.invoice-sheet.nkj-reference-layout .items-table th {
+  background: linear-gradient(180deg, #a50c31 0%, #78091f 100%) !important;
+  color: #fff !important;
+  border-color: #d2a04a !important;
+}
+
+.invoice-sheet.nkj-reference-layout .items-table td {
+  border-color: #c9cdd3 !important;
+}
+
+.invoice-sheet.nkj-reference-layout .inv-bottom {
+  grid-template-columns: 35% minmax(0, 1fr) !important;
+  gap: 9px !important;
+}
+
+/* Right-side Billing Summary card from the provided reference image. */
+.invoice-sheet.nkj-reference-layout .billing-summary {
+  display: flex !important;
+  flex-direction: column !important;
+  align-self: stretch !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  border: 1.5px solid #d6a34b !important;
+  border-radius: 11px !important;
+  background: #fffdf7 !important;
+  box-sizing: border-box !important;
+}
+
+.invoice-sheet.nkj-reference-layout .billing-summary > h3 {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 9px !important;
+  margin: 0 !important;
+  padding: 9px 12px !important;
+  border-radius: 8px !important;
+  background: linear-gradient(105deg, #a70c31 0%, #78091f 100%) !important;
+  color: #fff !important;
+  font: 700 25px Georgia, "Times New Roman", serif !important;
+  line-height: 1.15 !important;
+  text-align: center !important;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.invoice-sheet.nkj-reference-layout .billing-summary > h3 svg {
+  flex: 0 0 auto;
+  color: #f5c84e !important;
+}
+
+.invoice-sheet.nkj-reference-layout .billing-summary .total-row {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  align-items: center !important;
+  gap: 7px !important;
+  min-height: 42px !important;
+  margin: 0 !important;
+  padding: 7px 11px !important;
+  border: 0 !important;
+  border-bottom: 1px solid #dedede !important;
+  border-radius: 0 !important;
+  background: #fff !important;
+  color: #171717 !important;
+  font: 700 17px Georgia, "Times New Roman", serif !important;
+  letter-spacing: 0 !important;
+}
+
+.invoice-sheet.nkj-reference-layout .billing-summary .total-row span {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  min-width: 0 !important;
+  color: inherit !important;
+  font: 700 17px Georgia, "Times New Roman", serif !important;
+  text-transform: none !important;
+  white-space: normal !important;
+}
+
+.invoice-sheet.nkj-reference-layout .billing-summary .total-row b {
+  color: #171717 !important;
+  font: 800 20px Georgia, "Times New Roman", serif !important;
+  text-align: right !important;
+  white-space: nowrap !important;
+}
+
+.invoice-sheet.nkj-reference-layout .billing-summary .net-item-value-row {
+  background: linear-gradient(90deg, #fff3c9 0%, #ffedb1 100%) !important;
+  color: #920d2c !important;
+  border-bottom: 1px solid #d6a34b !important;
+}
+
+.invoice-sheet.nkj-reference-layout .billing-summary .net-item-value-row span,
+.invoice-sheet.nkj-reference-layout .billing-summary .net-item-value-row b {
+  color: #920d2c !important;
+  font-weight: 800 !important;
+}
+
+.invoice-sheet.nkj-reference-layout .billing-summary .billing-gst-row span {
+  white-space: nowrap !important;
+}
+
+.invoice-sheet.nkj-reference-layout .billing-summary .gst-percent-input {
+  width: 36px !important;
+  min-width: 36px !important;
+  height: 24px !important;
+  padding: 1px 3px !important;
+  border: 1px solid #d5b16e !important;
+  border-radius: 4px !important;
+  background: #fff !important;
+  color: #222 !important;
+  font: 700 14px Georgia, "Times New Roman", serif !important;
+  text-align: center !important;
+}
+
+.invoice-sheet.nkj-reference-layout .billing-summary .billing-discount-row b input {
+  width: 88px !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  padding: 2px 4px !important;
+  border: 1px solid #d8d8d8 !important;
+  border-radius: 4px !important;
+  outline: none !important;
+  background: #fff !important;
+  color: #171717 !important;
+  font: 700 17px Georgia, "Times New Roman", serif !important;
+  text-align: right !important;
+}
+
+.invoice-sheet.nkj-reference-layout .billing-summary .amount-payable-row {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  align-items: center !important;
+  gap: 7px !important;
+  min-height: 53px !important;
+  margin: 7px 5px 5px !important;
+  padding: 6px 8px 6px 12px !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: linear-gradient(100deg, #a70c31 0%, #78091f 100%) !important;
+  color: #fff !important;
+  font: 800 22px Georgia, "Times New Roman", serif !important;
+  text-transform: none !important;
+  white-space: nowrap !important;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.invoice-sheet.nkj-reference-layout .billing-summary .amount-payable-row span {
+  color: #fff !important;
+}
+
+.invoice-sheet.nkj-reference-layout .billing-summary .amount-payable-row b {
+  display: inline-block !important;
+  padding: 5px 10px !important;
+  border: 1px solid #e2b548 !important;
+  border-radius: 8px !important;
+  background: linear-gradient(180deg, #fff4c5 0%, #f3d56b 100%) !important;
+  color: #79091f !important;
+  font: 800 22px Georgia, "Times New Roman", serif !important;
+  text-align: center !important;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.invoice-sheet.nkj-reference-layout .billing-summary .billing-paid-row,
+.invoice-sheet.nkj-reference-layout .billing-summary .billing-due-row {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  align-items: center !important;
+  gap: 6px !important;
+  min-height: 47px !important;
+  margin: 4px 5px !important;
+  padding: 6px 9px !important;
+  border: 1px solid transparent !important;
+  border-radius: 10px !important;
+  font: 800 17px Georgia, "Times New Roman", serif !important;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.invoice-sheet.nkj-reference-layout .billing-summary .billing-paid-row {
+  border-color: #b8e2bd !important;
+  background: #e9f8eb !important;
+  color: #177b32 !important;
+}
+
+.invoice-sheet.nkj-reference-layout .billing-summary .billing-paid-row span,
+.invoice-sheet.nkj-reference-layout .billing-summary .billing-paid-row b {
+  color: #177b32 !important;
+}
+
+.invoice-sheet.nkj-reference-layout .billing-summary .billing-paid-row span,
+.invoice-sheet.nkj-reference-layout .billing-summary .billing-due-row span {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  white-space: nowrap !important;
+}
+
+.invoice-sheet.nkj-reference-layout .billing-summary .billing-paid-row b input {
+  width: 104px !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  padding: 4px 6px !important;
+  border: 1px solid #9ccba4 !important;
+  border-radius: 5px !important;
+  background: #fff !important;
+  color: #176b2d !important;
+  font: 800 17px Georgia, "Times New Roman", serif !important;
+  text-align: right !important;
+}
+
+.invoice-sheet.nkj-reference-layout .billing-summary .billing-due-row {
+  border-color: #efc1c7 !important;
+  background: #fff0f1 !important;
+  color: #a50d30 !important;
+}
+
+.invoice-sheet.nkj-reference-layout .billing-summary .billing-due-row span,
+.invoice-sheet.nkj-reference-layout .billing-summary .billing-due-row b {
+  color: #a50d30 !important;
+}
+
+.invoice-sheet.nkj-reference-layout .billing-summary .billing-paid-row {
+  border-bottom: 1px solid #b8e2bd !important;
+}
+
+.invoice-sheet.nkj-reference-layout .billing-summary .billing-due-row {
+  border-bottom: 1px solid #efc1c7 !important;
+}
+
+/* Fit the summary at the same proportion as the reference page beside
+   the existing ornament tables; keep the page responsive at smaller widths. */
+@media screen and (min-width: 1101px) {
+  .invoice-page-body-scale .invoice-sheet.nkj-reference-layout .inv-main {
+    grid-template-columns: minmax(0, 1fr) 410px !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+  }
+}
+
+@media screen and (min-width: 761px) and (max-width: 1100px) {
+  .invoice-page-body-scale .invoice-sheet.nkj-reference-layout .inv-main {
+    grid-template-columns: minmax(0, 1fr) 340px !important;
+    align-items: stretch !important;
+  }
+
+  .invoice-page-body-scale .invoice-sheet.nkj-reference-layout .billing-summary > h3 {
+    font-size: 21px !important;
+  }
+
+  .invoice-page-body-scale .invoice-sheet.nkj-reference-layout .billing-summary .total-row {
+    min-height: 36px !important;
+    padding: 5px 7px !important;
+  }
+
+  .invoice-page-body-scale .invoice-sheet.nkj-reference-layout .billing-summary .total-row span {
+    font-size: 14px !important;
+  }
+
+  .invoice-page-body-scale .invoice-sheet.nkj-reference-layout .billing-summary .total-row b {
+    font-size: 17px !important;
+  }
+}
+
+@media screen and (max-width: 760px) {
+  .invoice-page-body-scale .invoice-sheet.nkj-reference-layout .inv-main,
+  .invoice-page-body-scale .invoice-sheet.nkj-reference-layout .inv-bottom {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .invoice-page-body-scale .invoice-sheet.nkj-reference-layout .billing-summary {
+    margin: 0 0 9px !important;
+  }
+
+  .invoice-page-body-scale .invoice-sheet.nkj-reference-layout .billing-summary .total-row {
+    min-height: 38px !important;
+  }
+
+  .invoice-page-body-scale .invoice-sheet.nkj-reference-layout .billing-summary .total-row span {
+    font-size: 15px !important;
+  }
+
+  .invoice-page-body-scale .invoice-sheet.nkj-reference-layout .billing-summary .total-row b {
+    font-size: 17px !important;
+  }
+}
+
+/* Printed invoices use the same Billing Summary card and hierarchy as the
+   reference image, but retain the existing A4 landscape page sizing. */
+@media print {
+  .invoice-sheet.nkj-reference-layout .inv-two > .inv-panel,
+  .invoice-sheet.nkj-reference-layout .inv-left > .inv-panel,
+  .invoice-sheet.nkj-reference-layout .inv-bottom > .inv-panel {
+    border-color: #cda14d !important;
+  }
+
+  .invoice-sheet.nkj-reference-layout .billing-summary {
+    border-color: #d6a34b !important;
+    border-radius: 2mm !important;
+  }
+
+  .invoice-sheet.nkj-reference-layout .billing-summary > h3 {
+    display: flex !important;
+    margin: 0 !important;
+    padding: 1.5mm 2mm !important;
+    font-size: 11pt !important;
+    line-height: 1.1 !important;
+  }
+
+  .invoice-sheet.nkj-reference-layout .billing-summary .total-row {
+    min-height: 6.8mm !important;
+    padding: .8mm 1.5mm !important;
+    font-size: 7.5pt !important;
+  }
+
+  .invoice-sheet.nkj-reference-layout .billing-summary .total-row span {
+    font-size: 7.5pt !important;
+  }
+
+  .invoice-sheet.nkj-reference-layout .billing-summary .total-row b {
+    font-size: 9pt !important;
+  }
+
+  .invoice-sheet.nkj-reference-layout .billing-summary .gst-percent-input {
+    width: 7mm !important;
+    min-width: 7mm !important;
+    height: 5mm !important;
+    padding: 0 .5mm !important;
+    font-size: 7pt !important;
+  }
+
+  .invoice-sheet.nkj-reference-layout .billing-summary .amount-payable-row {
+    min-height: 9mm !important;
+    margin: 1.2mm .8mm !important;
+    padding: 1mm 1.2mm !important;
+    font-size: 10pt !important;
+  }
+
+  .invoice-sheet.nkj-reference-layout .billing-summary .amount-payable-row b {
+    padding: 1mm 1.5mm !important;
+    font-size: 10pt !important;
+  }
+
+  .invoice-sheet.nkj-reference-layout .billing-summary .billing-paid-row,
+  .invoice-sheet.nkj-reference-layout .billing-summary .billing-due-row {
+    min-height: 7.5mm !important;
+    margin: .8mm !important;
+    padding: .8mm 1.2mm !important;
+    font-size: 8pt !important;
+  }
+
+  .invoice-sheet.nkj-reference-layout .billing-summary .billing-paid-row b input {
+    width: 20mm !important;
+    padding: .5mm 1mm !important;
+    font-size: 8pt !important;
+  }
+
+  .invoice-sheet.nkj-reference-layout .inv-bottom {
+    grid-template-columns: 35% minmax(0, 1fr) !important;
+  }
+}
+
+
+/* The legacy print reset hides all totals headings. Restore only the
+   reference Billing Summary heading on the invoice print sheet. */
+@media print {
+  #invoice-print.nkj-reference-layout .billing-summary > h3 {
+    display: flex !important;
+  }
+}
