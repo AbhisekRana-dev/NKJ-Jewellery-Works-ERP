@@ -123,10 +123,10 @@ function countEnteredInvoiceRows(rows, fields) {
   return rows.filter((row) => rowHasAnyInput(row, fields)).length;
 }
 
-function isSeventhEnteredInvoiceRow(rows, index, fields, rowsBefore = 0) {
+function isEighthEnteredInvoiceRow(rows, index, fields, rowsBefore = 0) {
   if (!rowHasAnyInput(rows[index], fields)) return false;
   const enteredThroughThisRow = countEnteredInvoiceRows(rows.slice(0, index + 1), fields);
-  return rowsBefore + enteredThroughThisRow === 7;
+  return rowsBefore + enteredThroughThisRow === 8;
 }
 
 function hasInvoiceLineItems(invoice) {
@@ -586,7 +586,7 @@ export function InvoicePage() {
     ? diamondItems.reduce((sum, row) => sum + diamondAmt(row), 0)
     : 0;
   const taxableSubtotal = newTotal + diamondTotal;
-  // Only entered ornament lines count toward the six-row print limit.
+  // Only entered ornament lines count toward the seven-row print limit.
   const newPrintRowCount = countEnteredInvoiceRows(newItems, NEW_PRINT_FIELDS);
   const diamondPrintRowCount = showDiamondJewels
     ? countEnteredInvoiceRows(diamondItems, DIAMOND_PRINT_FIELDS)
@@ -613,9 +613,8 @@ export function InvoicePage() {
 
   const discountValue = Math.min(taxableSubtotal, Math.max(0, +discount || 0));
 
-  // GST is calculated on the combined new + diamond subtotal. GSTIN visibility
-  // controls only the GSTIN number on the invoice, not the tax calculation.
-  const tax = (taxableSubtotal * (+gst || 0)) / 100;
+  // The GST toggle controls both the GSTIN display and whether GST is charged.
+  const tax = showGstin ? (taxableSubtotal * (+gst || 0)) / 100 : 0;
 
   // Old/exchange value and discount are deducted after GST is calculated.
   const grand = Math.max(0, taxableSubtotal + tax - discountValue - oldTotal);
@@ -1142,9 +1141,9 @@ async function waitForInvoicePrintReady() {
             checked={showGstin}
             disabled={saving || saved}
             onChange={(event) => setShowGstin(event.target.checked)}
-            aria-label="Show GSTIN on Invoice"
+            aria-label="GST on Invoice"
           />
-          <span>Show GSTIN on Invoice</span>
+          <span>GST on Invoice</span>
           <strong>{showGstin ? "ON" : "OFF"}</strong>
         </label>
         {isEditingSavedInvoice && invoiceNo && (
@@ -1153,7 +1152,7 @@ async function waitForInvoicePrintReady() {
       </div>
 
       <div
-        className={`invoice-sheet ${invoicePrintRowCount <= 6 ? "nkj-print-single-page" : "nkj-print-multi-page"}`}
+        className={`invoice-sheet ${invoicePrintRowCount <= 7 ? "nkj-print-single-page" : "nkj-print-multi-page"}`}
         id="invoice-print"
         data-print-row-count={invoicePrintRowCount}
       >
@@ -1388,7 +1387,7 @@ async function waitForInvoicePrintReady() {
                         key={i}
                         className={[
                           rowHasAnyInput(x, NEW_PRINT_FIELDS) ? "" : "nkj-print-empty-row",
-                          isSeventhEnteredInvoiceRow(newItems, i, NEW_PRINT_FIELDS) ? "nkj-print-page-break-before" : "",
+                          isEighthEnteredInvoiceRow(newItems, i, NEW_PRINT_FIELDS) ? "nkj-print-page-break-before" : "",
                         ].filter(Boolean).join(" ")}
                       >
                         <td>{i + 1}</td>
@@ -1642,7 +1641,7 @@ async function waitForInvoicePrintReady() {
                           key={row.id ?? index}
                           className={[
                             rowHasAnyInput(row, DIAMOND_PRINT_FIELDS) ? "" : "nkj-print-empty-row",
-                            newPrintRowCount === 6 ? "" : isSeventhEnteredInvoiceRow(diamondItems, index, DIAMOND_PRINT_FIELDS, newPrintRowCount) ? "nkj-print-page-break-before" : "",
+                            newPrintRowCount === 7 ? "" : isEighthEnteredInvoiceRow(diamondItems, index, DIAMOND_PRINT_FIELDS, newPrintRowCount) ? "nkj-print-page-break-before" : "",
                           ].filter(Boolean).join(" ")}
                         >
                           <td>{index + 1}</td>
@@ -1779,7 +1778,7 @@ async function waitForInvoicePrintReady() {
                         key={i}
                         className={[
                           rowHasAnyInput(x, OLD_PRINT_FIELDS) ? "" : "nkj-print-empty-row",
-                          newPrintRowCount + diamondPrintRowCount === 6 ? "" : isSeventhEnteredInvoiceRow(oldItems, i, OLD_PRINT_FIELDS, newPrintRowCount + diamondPrintRowCount) ? "nkj-print-page-break-before" : "",
+                          newPrintRowCount + diamondPrintRowCount === 7 ? "" : isEighthEnteredInvoiceRow(oldItems, i, OLD_PRINT_FIELDS, newPrintRowCount + diamondPrintRowCount) ? "nkj-print-page-break-before" : "",
                         ].filter(Boolean).join(" ")}
                       >
                         <td>{i + 1}</td>
@@ -1908,27 +1907,28 @@ async function waitForInvoicePrintReady() {
               <b>{money(taxableSubtotal)}</b>
             </div>
 
-            {/* 2. GST AMOUNT */}
-
-            <div className="total-row">
-              <span>
-                GST AMOUNT (₹){" "}
-                <small>
-                  GST %{" "}
-                  <input
-                    className="gst-percent-input"
-                    aria-label="GST percentage"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    onWheel={(e) => e.currentTarget.blur()}
-                    value={gst}
-                    onChange={(e) => setGst(e.target.value)}
-                  />
-                </small>
-              </span>
-              <b>{money(tax)}</b>
-            </div>
+            {/* 2. GST AMOUNT — shown only when GST is ON */}
+            {showGstin && (
+              <div className="total-row">
+                <span>
+                  GST AMOUNT (₹){" "}
+                  <small>
+                    GST %{" "}
+                    <input
+                      className="gst-percent-input"
+                      aria-label="GST percentage"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      onWheel={(e) => e.currentTarget.blur()}
+                      value={gst}
+                      onChange={(e) => setGst(e.target.value)}
+                    />
+                  </small>
+                </span>
+                <b>{money(tax)}</b>
+              </div>
+            )}
 
             {/* 3. DISCOUNT */}
 
@@ -2140,7 +2140,7 @@ function SavedInvoicePrintSheet({ invoice }) {
   const diamondTotal = showDiamondJewels
     ? diamondRows.reduce((sum, row) => sum + diamondAmt(row), 0)
     : 0;
-  // Ignore empty input placeholders when deciding where the seventh item prints.
+  // Ignore empty input placeholders when deciding where the eighth item prints.
   const newPrintRowCount = countEnteredInvoiceRows(newRows, NEW_PRINT_FIELDS);
   const diamondPrintRowCount = showDiamondJewels
     ? countEnteredInvoiceRows(diamondRows, DIAMOND_PRINT_FIELDS)
@@ -2151,9 +2151,13 @@ function SavedInvoicePrintSheet({ invoice }) {
   const oldTotal = Number(data.oldTotal ?? calculatedOldTotal) || 0;
   const subTotal = newTotal + diamondTotal;
   const gstPercent = Number(data.gstPercent ?? 3) || 0;
-  const gstAmount = Number(data.gstAmount ?? (subTotal * gstPercent) / 100) || 0;
+  const gstAmount = showGstin
+    ? Number(data.gstAmount ?? (subTotal * gstPercent) / 100) || 0
+    : 0;
   const discount = Number(data.discount) || 0;
-  const grandTotal = Number(data.grandTotal ?? (subTotal + gstAmount - discount - oldTotal)) || 0;
+  const grandTotal = showGstin
+    ? Number(data.grandTotal ?? (subTotal + gstAmount - discount - oldTotal)) || 0
+    : Math.max(0, subTotal - discount - oldTotal);
   const totalPaid = Math.max(0, Number(data.totalPaid ?? data.paymentAmount ?? 0) || 0);
   const dueAmount = Math.max(0, grandTotal - totalPaid);
   const invoiceDate = displaySavedInvoiceDate(data.invoiceDate || data.date);
@@ -2161,7 +2165,7 @@ function SavedInvoicePrintSheet({ invoice }) {
 
   return (
     <div
-      className={`invoice-sheet nkj-saved-invoice-sheet ${invoicePrintRowCount <= 6 ? "nkj-print-single-page" : "nkj-print-multi-page"}`}
+      className={`invoice-sheet nkj-saved-invoice-sheet ${invoicePrintRowCount <= 7 ? "nkj-print-single-page" : "nkj-print-multi-page"}`}
       id="invoice-print"
       data-print-row-count={invoicePrintRowCount}
     >
@@ -2248,7 +2252,7 @@ function SavedInvoicePrintSheet({ invoice }) {
                         key={row.id ?? index}
                         className={[
                           rowHasAnyInput(row, NEW_PRINT_FIELDS) ? "" : "nkj-print-empty-row",
-                          isSeventhEnteredInvoiceRow(newRows, index, NEW_PRINT_FIELDS) ? "nkj-print-page-break-before" : "",
+                          isEighthEnteredInvoiceRow(newRows, index, NEW_PRINT_FIELDS) ? "nkj-print-page-break-before" : "",
                         ].filter(Boolean).join(" ")}
                       >
                       <td>{index + 1}</td>
@@ -2297,7 +2301,7 @@ function SavedInvoicePrintSheet({ invoice }) {
                         key={row.id ?? index}
                         className={[
                           rowHasAnyInput(row, DIAMOND_PRINT_FIELDS) ? "" : "nkj-print-empty-row",
-                          newPrintRowCount === 6 ? "" : isSeventhEnteredInvoiceRow(diamondRows, index, DIAMOND_PRINT_FIELDS, newPrintRowCount) ? "nkj-print-page-break-before" : "",
+                          newPrintRowCount === 7 ? "" : isEighthEnteredInvoiceRow(diamondRows, index, DIAMOND_PRINT_FIELDS, newPrintRowCount) ? "nkj-print-page-break-before" : "",
                         ].filter(Boolean).join(" ")}
                       >
                         <td>{index + 1}</td>
@@ -2344,7 +2348,7 @@ function SavedInvoicePrintSheet({ invoice }) {
                       key={row.id ?? index}
                       className={[
                         rowHasAnyInput(row, OLD_PRINT_FIELDS) ? "" : "nkj-print-empty-row",
-                        newPrintRowCount + diamondPrintRowCount === 6 ? "" : isSeventhEnteredInvoiceRow(oldRows, index, OLD_PRINT_FIELDS, newPrintRowCount + diamondPrintRowCount) ? "nkj-print-page-break-before" : "",
+                        newPrintRowCount + diamondPrintRowCount === 7 ? "" : isEighthEnteredInvoiceRow(oldRows, index, OLD_PRINT_FIELDS, newPrintRowCount + diamondPrintRowCount) ? "nkj-print-page-break-before" : "",
                       ].filter(Boolean).join(" ")}
                     >
                       <td>{index + 1}</td>
@@ -2370,12 +2374,14 @@ function SavedInvoicePrintSheet({ invoice }) {
             <span>SUB TOTAL (₹)</span>
             <b>{money(subTotal)}</b>
           </div>
-          <div className="total-row">
-            <span>
-              GST AMOUNT (₹) <small>GST % <input className="gst-percent-input" aria-label="GST percentage" value={gstPercent} readOnly /></small>
-            </span>
-            <b>{money(gstAmount)}</b>
-          </div>
+          {showGstin && (
+            <div className="total-row">
+              <span>
+                GST AMOUNT (₹) <small>GST % <input className="gst-percent-input" aria-label="GST percentage" value={gstPercent} readOnly /></small>
+              </span>
+              <b>{money(gstAmount)}</b>
+            </div>
+          )}
           <div className="total-row">
             <span>DISCOUNT (₹)</span>
             <b><input aria-label="Discount" value={discount > 0 ? discount.toFixed(2) : ""} placeholder="0.00" readOnly /></b>
