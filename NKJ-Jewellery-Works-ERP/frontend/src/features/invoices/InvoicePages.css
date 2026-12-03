@@ -3177,3 +3177,301 @@ body.nkj-owner-layout .nkj-saved-panel .nkj-saved-table .empty {
     max-width: 100% !important;
   }
 }
+
+
+/* Diamond Jewels section only — all other invoice styles remain unchanged. */
+.invoice-page-body-scale .diamond-panel {
+  border-color: #e78d8d;
+  padding: 6px 7px;
+  margin-bottom: 8px;
+}
+.invoice-page-body-scale .diamond-panel h3 { color:#a5092d; font-size:20px; }
+.invoice-page-body-scale .diamond-items-table th {
+  padding:6px 3px; font-size:11px; line-height:1.12; overflow-wrap:anywhere;
+}
+.invoice-page-body-scale .diamond-items-table td { padding:4px 2px; font-size:11px; }
+.invoice-page-body-scale .diamond-items-table input { min-width:0; padding:4px 2px; font-size:10px; }
+.invoice-page-body-scale .diamond-items-table th:nth-child(1), .invoice-page-body-scale .diamond-items-table td:nth-child(1) { width:4%; }
+.invoice-page-body-scale .diamond-items-table th:nth-child(2), .invoice-page-body-scale .diamond-items-table td:nth-child(2) { width:14%; }
+.invoice-page-body-scale .diamond-items-table th:nth-child(3), .invoice-page-body-scale .diamond-items-table td:nth-child(3) { width:8%; }
+.invoice-page-body-scale .diamond-items-table th:nth-child(4), .invoice-page-body-scale .diamond-items-table td:nth-child(4),
+.invoice-page-body-scale .diamond-items-table th:nth-child(5), .invoice-page-body-scale .diamond-items-table td:nth-child(5),
+.invoice-page-body-scale .diamond-items-table th:nth-child(6), .invoice-page-body-scale .diamond-items-table td:nth-child(6),
+.invoice-page-body-scale .diamond-items-table th:nth-child(7), .invoice-page-body-scale .diamond-items-table td:nth-child(7) { width:7%; }
+.invoice-page-body-scale .diamond-items-table th:nth-child(8), .invoice-page-body-scale .diamond-items-table td:nth-child(8) { width:16%; }
+.invoice-page-body-scale .diamond-items-table th:nth-child(9), .invoice-page-body-scale .diamond-items-table td:nth-child(9) { width:9%; }
+.invoice-page-body-scale .diamond-items-table th:nth-child(10), .invoice-page-body-scale .diamond-items-table td:nth-child(10) { width:7%; }
+.invoice-page-body-scale .diamond-items-table th:nth-child(11), .invoice-page-body-scale .diamond-items-table td:nth-child(11) { width:10%; }
+.invoice-page-body-scale .diamond-items-table th:nth-child(12), .invoice-page-body-scale .diamond-items-table td:nth-child(12) { width:3%; }
+@media screen and (min-width:761px) and (max-width:1100px) {
+  /* At tablet widths, keep the diamond table inside its invoice column.
+     The wider desktop table is not allowed to increase document width. */
+  .invoice-page-body-scale .diamond-panel,
+  .invoice-page-body-scale .diamond-panel .table-wrap {
+    width:100% !important;
+    min-width:0 !important;
+    max-width:100% !important;
+  }
+  .invoice-page-body-scale .diamond-panel .table-wrap {
+    display:block !important;
+    overflow-x:auto !important;
+    overflow-y:hidden !important;
+  }
+  .invoice-page-body-scale .diamond-items-table {
+    width:100% !important;
+    min-width:0 !important;
+    max-width:100% !important;
+    table-layout:fixed !important;
+  }
+  .invoice-page-body-scale .diamond-items-table th {
+    padding:3px 1px !important;
+    font-size:8px !important;
+    line-height:1.05 !important;
+    white-space:normal !important;
+    overflow-wrap:anywhere !important;
+  }
+  .invoice-page-body-scale .diamond-items-table td {
+    padding:2px 1px !important;
+    font-size:8px !important;
+  }
+  .invoice-page-body-scale .diamond-items-table input {
+    min-width:0 !important;
+    padding:2px 1px !important;
+    font-size:8px !important;
+  }
+  .invoice-page-body-scale .diamond-items-table th:nth-child(8),
+  .invoice-page-body-scale .diamond-items-table td:nth-child(8) {
+    width:16% !important;
+    min-width:0 !important;
+  }
+  .invoice-page-body-scale .diamond-items-table .making-charge-mode-picker {
+    gap:2px !important;
+    justify-content:center !important;
+  }
+  .invoice-page-body-scale .diamond-items-table .making-charge-mode-option {
+    gap:1px !important;
+    font-size:8px !important;
+  }
+  .invoice-page-body-scale .diamond-items-table .making-charge-mode-option input {
+    width:10px !important;
+    min-width:10px !important;
+    height:10px !important;
+  }
+  .invoice-page-body-scale .diamond-items-table .making-charge-percent-row {
+    grid-template-columns:minmax(0,1fr) 8px minmax(0,1fr) !important;
+    gap:1px !important;
+  }
+  .invoice-page-body-scale .diamond-items-table .making-charge-entry,
+  .invoice-page-body-scale .diamond-items-table .making-charge-result {
+    min-height:24px !important;
+    padding:1px !important;
+    font-size:8px !important;
+  }
+}
+@media print {
+  #invoice-print .diamond-panel { break-inside:avoid !important; page-break-inside:avoid !important; }
+  #invoice-print .diamond-items-table { width:100% !important; min-width:0 !important; table-layout:fixed !important; }
+  #invoice-print .diamond-items-table th { padding:1mm .35mm !important; font-size:6.1pt !important; line-height:1.05 !important; white-space:normal !important; overflow-wrap:anywhere !important; }
+  #invoice-print .diamond-items-table td { padding:.7mm .25mm !important; height:6mm !important; font-size:6.5pt !important; }
+  #invoice-print .diamond-items-table input { padding:.25mm !important; font-size:6pt !important; min-width:0 !important; }
+  #invoice-print .diamond-items-table .making-charge-mode-picker,
+  #invoice-print .diamond-items-table .making-charge-entry { display:none !important; }
+  #invoice-print .diamond-items-table .making-charge-print-value { display:inline !important; font-size:6pt !important; }
+  #invoice-print .diamond-panel .row-end button { display:none !important; }
+  #invoice-print .diamond-panel .row-end { justify-content:flex-end !important; }
+}
+
+
+/* Match Diamond Making Charge to the existing New Ornaments MC control. */
+.invoice-page-body-scale .diamond-items-table th:nth-child(8),
+.invoice-page-body-scale .diamond-items-table td:nth-child(8) {
+  width: 16% !important;
+  min-width: 170px !important;
+}
+.invoice-page-body-scale .diamond-items-table td.making-charge-cell .making-charge-editor {
+  display: grid !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  gap: 5px !important;
+}
+.invoice-page-body-scale .diamond-items-table .making-charge-mode-picker {
+  display: flex !important;
+  justify-content: center !important;
+  gap: 13px !important;
+  min-height: 18px !important;
+}
+.invoice-page-body-scale .diamond-items-table .making-charge-percent-row {
+  display: grid !important;
+  grid-template-columns: minmax(54px, .78fr) 15px minmax(82px, 1.22fr) !important;
+  align-items: center !important;
+  gap: 5px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+
+
+/* Tablet width correction for the invoice body only.
+   The 80% zoom + 125% width compensation is for desktop screens; at tablet
+   widths it makes the invoice body wider than the available app-content area.
+   Reset that scale from 761px through 1100px so the existing tablet grid rules
+   can size the invoice to the actual content column. */
+@media screen and (min-width:761px) and (max-width:1100px) {
+  .invoice-page-body-scale {
+    zoom:1 !important;
+    width:100% !important;
+    max-width:100% !important;
+    min-width:0 !important;
+    box-sizing:border-box !important;
+  }
+  .invoice-page-body-scale .invoice-sheet,
+  .invoice-page-body-scale .inv-head,
+  .invoice-page-body-scale .inv-two,
+  .invoice-page-body-scale .inv-main,
+  .invoice-page-body-scale .inv-bottom {
+    width:100% !important;
+    max-width:100% !important;
+    min-width:0 !important;
+    box-sizing:border-box !important;
+  }
+  .invoice-page-body-scale .inv-head {
+    grid-template-columns:90px minmax(0,1fr) 220px !important;
+    gap:6px !important;
+  }
+  .invoice-page-body-scale .inv-meta {
+    display:block !important;
+    width:100% !important;
+    grid-column:3 !important;
+  }
+  .invoice-page-body-scale .inv-shop,
+  .invoice-page-body-scale .inv-meta,
+  .invoice-page-body-scale .inv-left,
+  .invoice-page-body-scale .totals {
+    min-width:0 !important;
+    max-width:100% !important;
+  }
+  .invoice-page-body-scale .inv-shop h1 {
+    white-space:normal !important;
+    overflow-wrap:anywhere !important;
+    font-size:24px !important;
+  }
+  .invoice-page-body-scale .inv-two {
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important;
+    gap:6px !important;
+  }
+  .invoice-page-body-scale .inv-main {
+    grid-template-columns:minmax(0,1fr) 240px !important;
+    gap:6px !important;
+  }
+  .invoice-page-body-scale .inv-bottom {
+    grid-template-columns:minmax(0,40%) minmax(0,1fr) !important;
+    gap:6px !important;
+  }
+  .invoice-page-body-scale .words-sign {
+    grid-template-columns:minmax(0,1fr) !important;
+  }
+  .invoice-page-body-scale .nkj-invoice-toolbar {
+    width:100% !important;
+    max-width:100% !important;
+    min-width:0 !important;
+    box-sizing:border-box !important;
+    flex-wrap:wrap !important;
+  }
+  .invoice-page-body-scale .invoice-actions {
+    width:100% !important;
+    max-width:100% !important;
+    flex-wrap:wrap !important;
+    box-sizing:border-box !important;
+  }
+  .invoice-page-body-scale .invoice-sheet .table-wrap {
+    width:100% !important;
+    max-width:100% !important;
+    min-width:0 !important;
+    overflow-x:auto !important;
+    overflow-y:hidden !important;
+  }
+  .invoice-page-body-scale .diamond-panel .table-wrap {
+    overflow-x:auto !important;
+  }
+}
+
+
+/* Keep invoice metadata and totals visible when the 12-column diamond table
+   is present. Grid children default to min-width:auto; without this reset the
+   diamond table's intrinsic width can push the invoice's right column offscreen. */
+@media screen and (min-width:1101px) {
+  .invoice-page-body-scale .invoice-sheet {
+    width:100% !important;
+    max-width:100% !important;
+    min-width:0 !important;
+    box-sizing:border-box !important;
+  }
+  .invoice-page-body-scale .inv-head {
+    display:grid !important;
+    width:100% !important;
+    max-width:100% !important;
+    min-width:0 !important;
+    grid-template-columns:185px minmax(0,1fr) 365px !important;
+    box-sizing:border-box !important;
+  }
+  .invoice-page-body-scale .inv-logo-wrap,
+  .invoice-page-body-scale .inv-shop,
+  .invoice-page-body-scale .inv-meta {
+    min-width:0 !important;
+    max-width:100% !important;
+  }
+  .invoice-page-body-scale .inv-meta {
+    display:block !important;
+    width:100% !important;
+    grid-column:auto !important;
+  }
+  .invoice-page-body-scale .inv-shop h1 {
+    white-space:normal !important;
+    overflow-wrap:normal !important;
+    word-break:normal !important;
+  }
+  .invoice-page-body-scale .inv-main {
+    display:grid !important;
+    width:100% !important;
+    max-width:100% !important;
+    min-width:0 !important;
+    grid-template-columns:minmax(0,1fr) 370px !important;
+    gap:10px !important;
+    box-sizing:border-box !important;
+  }
+  .invoice-page-body-scale .inv-left {
+    display:block !important;
+    width:100% !important;
+    max-width:100% !important;
+    min-width:0 !important;
+    grid-column:1 !important;
+    box-sizing:border-box !important;
+  }
+  .invoice-page-body-scale .totals {
+    display:block !important;
+    width:100% !important;
+    max-width:100% !important;
+    min-width:0 !important;
+    grid-column:2 !important;
+    grid-row:1 !important;
+    box-sizing:border-box !important;
+  }
+  .invoice-page-body-scale .inv-left > .inv-panel,
+  .invoice-page-body-scale .diamond-panel,
+  .invoice-page-body-scale .diamond-panel .table-wrap {
+    width:100% !important;
+    max-width:100% !important;
+    min-width:0 !important;
+    box-sizing:border-box !important;
+  }
+  .invoice-page-body-scale .diamond-panel .table-wrap {
+    display:block !important;
+    overflow-x:auto !important;
+    overflow-y:hidden !important;
+  }
+  .invoice-page-body-scale .diamond-items-table {
+    width:100% !important;
+    max-width:100% !important;
+    min-width:0 !important;
+    table-layout:fixed !important;
+  }
+}
