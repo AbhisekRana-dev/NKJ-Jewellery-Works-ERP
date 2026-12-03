@@ -252,7 +252,7 @@ const oldAmt = (x) => (+x.pureWeight || 0) * (+x.rate || 0);
 function decimalParts(value) {
   const raw = String(value ?? "0").trim();
   if (!raw) return { coefficient: BigInt(0), scale: 0 };
-  const match = raw.match(/^([+-]?)(\\d+)(?:\\.(\\d*))?(?:[eE]([+-]?\\d+))?$/);
+  const match = raw.match(/^([+-]?)(\d+)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/);
   if (!match) return { coefficient: BigInt(0), scale: 0 };
   const sign = match[1] === "-" ? "-" : "";
   const fraction = match[3] || "";
