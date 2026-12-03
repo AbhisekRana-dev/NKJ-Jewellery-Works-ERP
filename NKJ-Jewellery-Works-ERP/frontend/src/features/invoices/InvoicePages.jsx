@@ -428,7 +428,7 @@ export function InvoicePage() {
     Boolean(invoiceSeed?.showGstin ?? true)
   );
   const [showDiamondJewels, setShowDiamondJewels] = useState(() =>
-    Boolean(invoiceSeed?.showDiamondJewels ?? true)
+    Boolean(invoiceSeed?.showDiamondJewels ?? false)
   );
   const maxInvoiceDate = getTodayIndiaDate();
 
@@ -748,7 +748,7 @@ export function InvoicePage() {
 
     setInvoiceDate(getTodayIndiaDate());
     setShowGstin(true);
-    setShowDiamondJewels(true);
+    setShowDiamondJewels(false);
     setCustomer({ name: "", mobile: "", address: "" });
     setPaymentMode("Cash");
     setReferenceNo("");
