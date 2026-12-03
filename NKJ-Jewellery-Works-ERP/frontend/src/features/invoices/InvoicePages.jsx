@@ -1624,7 +1624,7 @@ async function waitForInvoicePrintReady() {
 
             {showDiamondJewels && (
               <section
-                className={`inv-panel ornament-panel diamond-panel ${invoicePrintRowCount > 6 && newItems.length === 6 ? "nkj-print-page-break-before" : ""}`}
+                className={`inv-panel ornament-panel diamond-panel ${invoicePrintRowCount > 6 && newPrintRowCount === 6 && diamondPrintRowCount > 0 ? "nkj-print-page-break-before" : ""}`}
               >
                 <h3><Gem size={18} /> Diamond Ornaments Details</h3>
                 <div className="table-wrap">
@@ -1642,7 +1642,7 @@ async function waitForInvoicePrintReady() {
                           key={row.id ?? index}
                           className={[
                             rowHasAnyInput(row, DIAMOND_PRINT_FIELDS) ? "" : "nkj-print-empty-row",
-                            isSeventhEnteredInvoiceRow(diamondItems, index, DIAMOND_PRINT_FIELDS, newPrintRowCount) ? "nkj-print-page-break-before" : "",
+                            newPrintRowCount === 6 ? "" : isSeventhEnteredInvoiceRow(diamondItems, index, DIAMOND_PRINT_FIELDS, newPrintRowCount) ? "nkj-print-page-break-before" : "",
                           ].filter(Boolean).join(" ")}
                         >
                           <td>{index + 1}</td>
@@ -1743,7 +1743,7 @@ async function waitForInvoicePrintReady() {
               </section>
             )}
             <section
-              className={`inv-panel ornament-panel old-panel ${invoicePrintRowCount > 6 && newItems.length + (showDiamondJewels ? diamondItems.length : 0) === 6 ? "nkj-print-page-break-before" : ""}`}
+              className={`inv-panel ornament-panel old-panel ${invoicePrintRowCount > 6 && newPrintRowCount + diamondPrintRowCount === 6 && oldPrintRowCount > 0 ? "nkj-print-page-break-before" : ""}`}
             >
               <h3>
                 <ArrowLeftRight size={18} /> Old / Exchange Ornaments Details
@@ -1779,7 +1779,7 @@ async function waitForInvoicePrintReady() {
                         key={i}
                         className={[
                           rowHasAnyInput(x, OLD_PRINT_FIELDS) ? "" : "nkj-print-empty-row",
-                          isSeventhEnteredInvoiceRow(oldItems, i, OLD_PRINT_FIELDS, newPrintRowCount + diamondPrintRowCount) ? "nkj-print-page-break-before" : "",
+                          newPrintRowCount + diamondPrintRowCount === 6 ? "" : isSeventhEnteredInvoiceRow(oldItems, i, OLD_PRINT_FIELDS, newPrintRowCount + diamondPrintRowCount) ? "nkj-print-page-break-before" : "",
                         ].filter(Boolean).join(" ")}
                       >
                         <td>{i + 1}</td>
@@ -2279,7 +2279,7 @@ function SavedInvoicePrintSheet({ invoice }) {
 
           {showDiamondJewels && (
             <section
-              className={`inv-panel ornament-panel diamond-panel ${invoicePrintRowCount > 6 && newRows.length === 6 ? "nkj-print-page-break-before" : ""}`}
+              className={`inv-panel ornament-panel diamond-panel ${invoicePrintRowCount > 6 && newPrintRowCount === 6 && diamondPrintRowCount > 0 ? "nkj-print-page-break-before" : ""}`}
             >
               <h3><Gem size={18} /> Diamond Ornaments Details</h3>
               <div className="table-wrap">
@@ -2297,7 +2297,7 @@ function SavedInvoicePrintSheet({ invoice }) {
                         key={row.id ?? index}
                         className={[
                           rowHasAnyInput(row, DIAMOND_PRINT_FIELDS) ? "" : "nkj-print-empty-row",
-                          isSeventhEnteredInvoiceRow(diamondRows, index, DIAMOND_PRINT_FIELDS, newPrintRowCount) ? "nkj-print-page-break-before" : "",
+                          newPrintRowCount === 6 ? "" : isSeventhEnteredInvoiceRow(diamondRows, index, DIAMOND_PRINT_FIELDS, newPrintRowCount) ? "nkj-print-page-break-before" : "",
                         ].filter(Boolean).join(" ")}
                       >
                         <td>{index + 1}</td>
@@ -2326,7 +2326,7 @@ function SavedInvoicePrintSheet({ invoice }) {
             </section>
           )}
           <section
-            className={`inv-panel ornament-panel old-panel ${invoicePrintRowCount > 6 && newRows.length + (showDiamondJewels ? diamondRows.length : 0) === 6 ? "nkj-print-page-break-before" : ""}`}
+            className={`inv-panel ornament-panel old-panel ${invoicePrintRowCount > 6 && newPrintRowCount + diamondPrintRowCount === 6 && oldPrintRowCount > 0 ? "nkj-print-page-break-before" : ""}`}
           >
             <h3><ArrowLeftRight size={18} /> Old / Exchange Ornaments Details</h3>
             <div className="table-wrap">
@@ -2344,7 +2344,7 @@ function SavedInvoicePrintSheet({ invoice }) {
                       key={row.id ?? index}
                       className={[
                         rowHasAnyInput(row, OLD_PRINT_FIELDS) ? "" : "nkj-print-empty-row",
-                        isSeventhEnteredInvoiceRow(oldRows, index, OLD_PRINT_FIELDS, newPrintRowCount + diamondPrintRowCount) ? "nkj-print-page-break-before" : "",
+                        newPrintRowCount + diamondPrintRowCount === 6 ? "" : isSeventhEnteredInvoiceRow(oldRows, index, OLD_PRINT_FIELDS, newPrintRowCount + diamondPrintRowCount) ? "nkj-print-page-break-before" : "",
                       ].filter(Boolean).join(" ")}
                     >
                       <td>{index + 1}</td>
