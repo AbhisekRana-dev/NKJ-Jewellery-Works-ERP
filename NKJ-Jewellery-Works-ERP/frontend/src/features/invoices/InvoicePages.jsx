@@ -1921,7 +1921,7 @@ async function waitForInvoicePrintReady() {
                 </button>
 
                 <b>
-                  Total Old Value (₹) : <strong>₹ {money(oldTotal)}</strong>
+                  Total Old Ornaments Value (₹) : <strong>₹ {money(oldTotal)}</strong>
                 </b>
               </div>
               </section>
@@ -1935,6 +1935,7 @@ async function waitForInvoicePrintReady() {
             netItemValue={taxableSubtotal - oldTotal}
             showDiamondSection={diamondPrintRowCount > 0}
             showOldSection={oldPrintRowCount > 0}
+            showGoldSilverSection={newPrintRowCount > 0}
             showGstin={showGstin}
             gstPercent={gst}
             gstAmount={tax}
@@ -2096,6 +2097,7 @@ function BillingSummary({
   netItemValue,
   showDiamondSection = false,
   showOldSection = false,
+  showGoldSilverSection = true,
   showGstin,
   gstPercent,
   gstAmount,
@@ -2113,10 +2115,12 @@ function BillingSummary({
     <aside className="totals second-reference-totals billing-summary">
       <h3><CalculatorIcon size={19} strokeWidth={2.5} /> Billing Summary</h3>
 
-      <div className="total-row billing-summary-row">
-        <span>Gold & Silver Ornaments Total</span>
-        <b>₹ {money(newTotal)}</b>
-      </div>
+      {showGoldSilverSection && (
+        <div className="total-row billing-summary-row billing-gold-silver-total-row">
+          <span>Gold & Silver Ornaments Total</span>
+          <b>₹ {money(newTotal)}</b>
+        </div>
+      )}
 
       {showDiamondSection && (
         <div className="total-row billing-summary-row billing-diamond-total-row">
@@ -2467,7 +2471,7 @@ function SavedInvoicePrintSheet({ invoice }) {
               </table>
             </div>
             <div className="row-end">
-              <b>Total Old Value (₹) : <strong>₹ {money(oldTotal)}</strong></b>
+              <b>Total Old Ornaments Value (₹) : <strong>₹ {money(oldTotal)}</strong></b>
             </div>
             </section>
           )}
@@ -2481,6 +2485,7 @@ function SavedInvoicePrintSheet({ invoice }) {
           netItemValue={subTotal - oldTotal}
           showDiamondSection={diamondPrintRowCount > 0}
           showOldSection={oldPrintRowCount > 0}
+          showGoldSilverSection={newPrintRowCount > 0}
           showGstin={showGstin}
           gstPercent={gstPercent}
           gstAmount={gstAmount}
