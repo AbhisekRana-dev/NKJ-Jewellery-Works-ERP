@@ -2028,7 +2028,7 @@ async function waitForInvoicePrintReady() {
           className="secondary"
           onClick={requestPrintPin}
           disabled={saving || isPrintPreparing || showInvoicePin || showSavePin}
-          title="Verify the invoice security PIN before opening the A4 landscape print dialog"
+          title="Verify the invoice security PIN, then choose Save as PDF in the browser print dialog to download it"
         >
           <Printer /> {isPrintPreparing ? "Opening Print..." : saving ? "Saving..." : "Download / Print Invoice PDF"}
         </button>
