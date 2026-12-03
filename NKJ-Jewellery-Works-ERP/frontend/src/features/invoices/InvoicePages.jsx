@@ -122,7 +122,7 @@ function hasInvoiceLineItems(invoice) {
   return (
     newItems.some((row) => rowHasAnyInput(row, ["description", "purity", "netWeight", "rate", "makingCharge", "makingChargeFlatAmount", "makingChargePercent", "stampCharge", "extraCharge"])) ||
     oldItems.some((row) => rowHasAnyInput(row, ["description", "purity", "pureWeight", "rate"])) ||
-    (data.showDiamondJewels === true && invoiceRows(data.diamondItems).some((row) =>
+    (data.showDiamondJewels !== false && invoiceRows(data.diamondItems).some((row) =>
       rowHasAnyInput(row, ["description", "purity", "goldWeight", "goldRate", "diamondWeight", "diamondRate", "makingCharge", "makingChargeFixedAmount", "makingChargePercent", "diamondSettingCharge", "stampCharge"])
     ))
   );
@@ -158,29 +158,25 @@ const blankOld = () => ({
 });
 
 const blankDiamond = () => ({
-  description: "", purity: "", goldWeight: "", goldRate: "",
-  diamondWeight: "", diamondRate: "", makingChargeMode: "percent",
-  makingChargeFixedAmount: "", makingChargePercent: "",
-  diamondSettingCharge: "", stampCharge: "",
+  description: "",
+  purity: "",
+  goldWeight: "",
+  goldRate: "",
+  diamondWeight: "",
+  diamondRate: "",
+  makingChargeMode: "percent",
+  makingChargeFixedAmount: "",
+  makingChargePercent: "",
+  diamondSettingCharge: "",
+  stampCharge: "",
 });
-
-const normalizeDiamondItemRow = (row) => {
-  const merged = { ...blankDiamond(), ...(row || {}) };
-  return {
-    ...merged,
-    makingChargeMode: merged.makingChargeMode === "amount" ? "amount" : "percent",
-    makingChargeFixedAmount: row?.makingChargeFixedAmount ?? row?.makingCharge ?? "",
-  };
-};
 
 const diamondMakingChargeAmount = (row) => {
   if (row?.makingChargeMode === "percent") {
-    // Percentage making charge is calculated on the gold value; the
-    // diamond value and setting fee remain separately itemized.
-    const baseAmount = (Number(row?.goldWeight) || 0) * (Number(row?.goldRate) || 0);
-    return Math.round((baseAmount * (Number(row?.makingChargePercent) || 0) / 100 + Number.EPSILON) * 100) / 100;
+    const goldAmount = (Number(row?.goldWeight) || 0) * (Number(row?.goldRate) || 0);
+    return Math.round((goldAmount * (Number(row?.makingChargePercent) || 0) / 100 + Number.EPSILON) * 100) / 100;
   }
-  return Math.round(((Number(row?.makingChargeFixedAmount ?? row?.makingCharge) || 0) + Number.EPSILON) * 100) / 100;
+  return Math.round(((Number(row?.makingChargeFixedAmount) || 0) + Number.EPSILON) * 100) / 100;
 };
 
 const diamondAmt = (row) => Math.max(
@@ -477,7 +473,7 @@ export function InvoicePage() {
     return [...enteredRows, blankOld()];
   });
   const [diamondItems, setDiamondItems] = useState(() =>
-    copiedRows(invoiceSeed?.diamondItems, [blankDiamond()]).map(normalizeDiamondItemRow)
+    copiedRows(invoiceSeed?.diamondItems, [blankDiamond()]).map((row) => ({ ...blankDiamond(), ...row }))
   );
   const [discount, setDiscount] = useState(() => String(invoiceSeed?.discount ?? ""));
   const [gst, setGst] = useState(() => String(invoiceSeed?.gstPercent ?? 0));
@@ -567,17 +563,26 @@ export function InvoicePage() {
     idempotencyKey, saved, draftStorageKey,
   ]);
 
-  const newOrnamentsTotal = newItems.reduce((sum, item) => sum + newAmt(item), 0);
-  const diamondTotal = showDiamondJewels ? diamondItems.reduce((sum, item) => sum + diamondAmt(item), 0) : 0;
-  const newTotal = newOrnamentsTotal + diamondTotal;
+  const newTotal = newItems.reduce((sum, item) => sum + newAmt(item), 0);
+
   const oldTotal = oldItems.reduce((sum, item) => sum + oldAmt(item), 0);
 
-  const makingTotal = newItems.reduce((sum, item) => sum + makingChargeAmount(item), 0) +
-    (showDiamondJewels ? diamondItems.reduce((sum, item) => sum + diamondMakingChargeAmount(item), 0) : 0);
-  const stampTotal = newItems.reduce((sum, item) => sum + (+item.stampCharge || 0), 0) +
-    (showDiamondJewels ? diamondItems.reduce((sum, item) => sum + (+item.stampCharge || 0), 0) : 0);
-  const extraTotal = newItems.reduce((sum, item) => sum + (+item.extraCharge || 0), 0) +
-    (showDiamondJewels ? diamondItems.reduce((sum, item) => sum + (+item.diamondSettingCharge || 0), 0) : 0);
+  const makingTotal = newItems.reduce(
+    (sum, item) => sum + makingChargeAmount(item),
+    0,
+  );
+
+  const stampTotal = newItems.reduce(
+    (sum, item) => sum + (+item.stampCharge || 0),
+
+    0,
+  );
+
+  const extraTotal = newItems.reduce(
+    (sum, item) => sum + (+item.extraCharge || 0),
+
+    0,
+  );
 
   const discountValue = Math.min(newTotal, Math.max(0, +discount || 0));
 
@@ -619,9 +624,7 @@ export function InvoicePage() {
   const hasOldItemDetails = oldItems.some((row) =>
     rowHasAnyInput(row, ["description", "purity", "pureWeight", "rate"]),
   );
-  const hasDiamondItemDetails = showDiamondJewels && diamondItems.some((row) =>
-    rowHasAnyInput(row, ["description", "purity", "goldWeight", "goldRate", "diamondWeight", "diamondRate", "makingChargeFixedAmount", "makingChargePercent", "diamondSettingCharge", "stampCharge"]),
-  );
+  const diamondTotal = diamondItems.reduce((sum, row) => sum + diamondAmt(row), 0);
 
   // Add the next row only after the current last row has at least one detail.
   const addNewOrnamentRow = (event) => {
@@ -718,8 +721,6 @@ export function InvoicePage() {
         makingCharge: diamondMakingChargeAmount(row),
         amount: diamondAmt(row),
       })),
-      newOrnamentsTotal,
-      diamondTotal,
       newTotal,
       oldTotal,
       makingCharge: makingTotal,
@@ -789,7 +790,7 @@ export function InvoicePage() {
     if (customer.mobile && !/^[0-9]{10}$/.test(customer.mobile)) {
       return "Please enter a valid 10-digit Indian mobile number using digits 0-9 only.";
     }
-    if (!hasNewItemDetails && !hasOldItemDetails && !hasDiamondItemDetails) {
+    if (!hasNewItemDetails && !hasOldItemDetails) {
       return "Enter at least one ornament detail before saving the invoice.";
     }
 
@@ -1100,7 +1101,7 @@ async function waitForInvoicePrintReady() {
       </div>
 
       <div className="nkj-invoice-toolbar no-print">
-        <label className="nkj-gstin-toggle nkj-diamond-toggle">
+        <label className="nkj-gstin-toggle">
           <input
             type="checkbox"
             checked={showDiamondJewels}
@@ -1581,7 +1582,7 @@ async function waitForInvoicePrintReady() {
 
                 <b>
                   Total New Ornaments Amount :{" "}
-                  <strong>₹ {money(newOrnamentsTotal)}</strong>
+                  <strong>₹ {money(newTotal)}</strong>
                 </b>
               </div>
             </section>
@@ -1592,9 +1593,13 @@ async function waitForInvoicePrintReady() {
                 <h3><Gem size={18} /> Diamond Ornaments Details</h3>
                 <div className="table-wrap">
                   <table className="items-table diamond-items-table">
-                    <thead><tr>
-                      {["Sl. No.", "Description", "Purity", "Gold Wt. (gm)", "Gold Rate (₹/gm)", "Diamond Wt. (ct)", "Diamond Rate (₹/ct)", "Making Charge (MC)", "Diamond Setting Charge (₹)", "Stamp (₹)", "Amount (₹)", ""].map((label, index) => <th key={`diamond-${index}`}>{label}</th>)}
-                    </tr></thead>
+                    <thead>
+                      <tr>
+                        {["Sl. No.", "Description", "Purity", "Gold Wt. (gm)", "Gold Rate (₹/gm)", "Diamond Wt. (ct)", "Diamond Rate (₹/ct)", "Making Charge (MC)", "Diamond Setting Charge (₹)", "Stamp (₹)", "Amount (₹)", ""].map((label, index) => (
+                          <th key={`diamond-${label}-${index}`}>{label}</th>
+                        ))}
+                      </tr>
+                    </thead>
                     <tbody>
                       {diamondItems.map((row, index) => (
                         <tr key={row.id ?? index}>
@@ -1609,19 +1614,21 @@ async function waitForInvoicePrintReady() {
                             <div className="making-charge-editor">
                               <div className="making-charge-mode-picker" role="radiogroup" aria-label={`Diamond making charge mode for row ${index + 1}`}>
                                 <label className={`making-charge-mode-option ${row.makingChargeMode === "percent" ? "is-active" : ""}`}>
-                                  <input type="radio" name={`diamond-making-charge-mode-${index}`} value="percent" checked={row.makingChargeMode === "percent"} onChange={() => update(setDiamondItems, diamondItems, index, "makingChargeMode", "percent")} /><span>%</span>
+                                  <input type="radio" name={`diamond-making-charge-mode-${index}`} checked={row.makingChargeMode === "percent"} onChange={() => update(setDiamondItems, diamondItems, index, "makingChargeMode", "percent")} /><span>%</span>
                                 </label>
                                 <label className={`making-charge-mode-option ${row.makingChargeMode === "amount" ? "is-active" : ""}`}>
-                                  <input type="radio" name={`diamond-making-charge-mode-${index}`} value="amount" checked={row.makingChargeMode === "amount"} onChange={() => update(setDiamondItems, diamondItems, index, "makingChargeMode", "amount")} /><span>Fixed</span>
+                                  <input type="radio" name={`diamond-making-charge-mode-${index}`} checked={row.makingChargeMode === "amount"} onChange={() => update(setDiamondItems, diamondItems, index, "makingChargeMode", "amount")} /><span>Fixed</span>
                                 </label>
                               </div>
                               {row.makingChargeMode === "percent" ? (
                                 <label className="making-charge-entry making-charge-percent-entry">
-                                  <input {...numberProps} step="0.01" value={row.makingChargePercent} onChange={(event) => update(setDiamondItems, diamondItems, index, "makingChargePercent", event.target.value)} placeholder="Enter MC %" aria-label={`Diamond making charge percentage row ${index + 1}`} /><span className="making-charge-suffix">%</span>
+                                  <input {...numberProps} step="0.01" value={row.makingChargePercent} onChange={(event) => update(setDiamondItems, diamondItems, index, "makingChargePercent", event.target.value)} placeholder="Enter MC %" />
+                                  <span className="making-charge-suffix">%</span>
                                 </label>
                               ) : (
                                 <label className="making-charge-entry making-charge-flat-entry">
-                                  <span className="making-charge-prefix">₹</span><input {...numberProps} step="0.01" value={row.makingChargeFixedAmount} onChange={(event) => update(setDiamondItems, diamondItems, index, "makingChargeFixedAmount", event.target.value)} placeholder="Enter MC" aria-label={`Diamond fixed making charge row ${index + 1}`} />
+                                  <span className="making-charge-prefix">₹</span>
+                                  <input {...numberProps} step="0.01" value={row.makingChargeFixedAmount} onChange={(event) => update(setDiamondItems, diamondItems, index, "makingChargeFixedAmount", event.target.value)} placeholder="Enter MC" />
                                 </label>
                               )}
                             </div>
@@ -1630,7 +1637,11 @@ async function waitForInvoicePrintReady() {
                           <td><input {...numberProps} step="0.01" value={row.diamondSettingCharge} onChange={(event) => update(setDiamondItems, diamondItems, index, "diamondSettingCharge", event.target.value)} placeholder="Enter Charge" /></td>
                           <td><input {...numberProps} step="0.01" value={row.stampCharge} onChange={(event) => update(setDiamondItems, diamondItems, index, "stampCharge", event.target.value)} placeholder="Enter Stamp" /></td>
                           <td>{money(diamondAmt(row))}</td>
-                          <td className="no-print"><button type="button" className="icon-btn" aria-label={`Remove diamond ornament row ${index + 1}`} onClick={() => removeDiamondOrnamentRow(index)}><Trash2 size={14} /></button></td>
+                          <td className="no-print">
+                            <button type="button" className="icon-btn" aria-label={`Remove diamond ornament row ${index + 1}`} onClick={() => removeDiamondOrnamentRow(index)}>
+                              <Trash2 size={14} />
+                            </button>
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -2030,13 +2041,11 @@ function SavedInvoicePrintSheet({ invoice }) {
   const oldRows = invoiceRows(data.oldItems);
   const diamondRows = invoiceRows(data.diamondItems);
   const calculatedNewTotal = newRows.reduce((sum, row) => sum + newAmt(row), 0);
-  const calculatedDiamondTotal = diamondRows.reduce((sum, row) => sum + diamondAmt(row), 0);
   const calculatedOldTotal = oldRows.reduce((sum, row) => sum + oldAmt(row), 0);
   const showGstin = data.showGstin !== false;
-  const showDiamondJewels = data.showDiamondJewels === true;
-  const newOrnamentsTotal = Number(data.newOrnamentsTotal ?? calculatedNewTotal) || 0;
-  const diamondTotal = showDiamondJewels ? (Number(data.diamondTotal ?? calculatedDiamondTotal) || calculatedDiamondTotal) : 0;
-  const newTotal = Number(data.newTotal ?? data.subTotal ?? (calculatedNewTotal + diamondTotal)) || 0;
+  const showDiamondJewels = data.showDiamondJewels !== false;
+  const diamondTotal = diamondRows.reduce((sum, row) => sum + diamondAmt(row), 0);
+  const newTotal = Number(data.newTotal ?? data.subTotal ?? calculatedNewTotal) || 0;
   const oldTotal = Number(data.oldTotal ?? calculatedOldTotal) || 0;
   const gstPercent = Number(data.gstPercent) || 0;
   const gstAmount = showGstin
@@ -2152,7 +2161,7 @@ function SavedInvoicePrintSheet({ invoice }) {
               </table>
             </div>
             <div className="row-end">
-              <b>Total New Ornaments Amount : <strong>₹ {money(newOrnamentsTotal)}</strong></b>
+              <b>Total New Ornaments Amount : <strong>₹ {money(newTotal)}</strong></b>
             </div>
           </section>
 
@@ -2162,25 +2171,39 @@ function SavedInvoicePrintSheet({ invoice }) {
               <h3><Gem size={18} /> Diamond Ornaments Details</h3>
               <div className="table-wrap">
                 <table className="items-table diamond-items-table">
-                  <thead><tr>
-                    {["Sl. No.", "Description", "Purity", "Gold Wt. (gm)", "Gold Rate (₹/gm)", "Diamond Wt. (ct)", "Diamond Rate (₹/ct)", "Making Charge (MC)", "Diamond Setting Charge (₹)", "Stamp (₹)", "Amount (₹)", ""].map((label,index)=><th key={`saved-diamond-${index}`}>{label}</th>)}
-                  </tr></thead>
+                  <thead>
+                    <tr>
+                      {["Sl. No.", "Description", "Purity", "Gold Wt. (gm)", "Gold Rate (₹/gm)", "Diamond Wt. (ct)", "Diamond Rate (₹/ct)", "Making Charge (MC)", "Diamond Setting Charge (₹)", "Stamp (₹)", "Amount (₹)", ""].map((label, index) => (
+                        <th key={`saved-diamond-${label}-${index}`}>{label}</th>
+                      ))}
+                    </tr>
+                  </thead>
                   <tbody>
-                    {diamondRows.map((row,index)=>(
+                    {diamondRows.map((row, index) => (
                       <tr key={row.id ?? index}>
-                        <td>{index+1}</td><td><input value={row.description || ""} readOnly /></td>
-                        <td><input value={row.purity || ""} readOnly /></td><td><input value={row.goldWeight ?? ""} readOnly /></td>
-                        <td><input value={row.goldRate ?? ""} readOnly /></td><td><input value={row.diamondWeight ?? ""} readOnly /></td>
+                        <td>{index + 1}</td>
+                        <td><input value={row.description || ""} readOnly /></td>
+                        <td><input value={row.purity || ""} readOnly /></td>
+                        <td><input value={row.goldWeight ?? ""} readOnly /></td>
+                        <td><input value={row.goldRate ?? ""} readOnly /></td>
+                        <td><input value={row.diamondWeight ?? ""} readOnly /></td>
                         <td><input value={row.diamondRate ?? ""} readOnly /></td>
-                        <td><span className="making-charge-saved-value">{row.makingChargeMode === "percent" && Number(row.makingChargePercent)>0 ? `${row.makingChargePercent}% · ` : ""}₹ {money(row.makingCharge ?? diamondMakingChargeAmount(row))}</span></td>
-                        <td><input value={row.diamondSettingCharge ?? ""} readOnly /></td><td><input value={row.stampCharge ?? ""} readOnly /></td>
-                        <td>{money(row.amount ?? diamondAmt(row))}</td><td className="no-print saved-invoice-empty-action" />
+                        <td><span className="making-charge-saved-value">
+                          {row.makingChargeMode === "percent" && Number(row.makingChargePercent) > 0 ? `${row.makingChargePercent}% · ` : ""}
+                          ₹ {money(row.makingCharge ?? diamondMakingChargeAmount(row))}
+                        </span></td>
+                        <td><input value={row.diamondSettingCharge ?? ""} readOnly /></td>
+                        <td><input value={row.stampCharge ?? ""} readOnly /></td>
+                        <td>{money(row.amount ?? diamondAmt(row))}</td>
+                        <td className="no-print saved-invoice-empty-action" />
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-              <div className="row-end"><b>Total Diamond Ornaments Amount : <strong>₹ {money(diamondTotal)}</strong></b></div>
+              <div className="row-end">
+                <b>Total Diamond Ornaments Amount : <strong>₹ {money(diamondTotal)}</strong></b>
+              </div>
             </section>
           )}
           <section className="inv-panel ornament-panel old-panel">
