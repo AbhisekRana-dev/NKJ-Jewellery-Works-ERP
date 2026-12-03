@@ -3203,9 +3203,70 @@ body.nkj-owner-layout .nkj-saved-panel .nkj-saved-table .empty {
 .invoice-page-body-scale .diamond-items-table th:nth-child(10), .invoice-page-body-scale .diamond-items-table td:nth-child(10) { width:7%; }
 .invoice-page-body-scale .diamond-items-table th:nth-child(11), .invoice-page-body-scale .diamond-items-table td:nth-child(11) { width:10%; }
 .invoice-page-body-scale .diamond-items-table th:nth-child(12), .invoice-page-body-scale .diamond-items-table td:nth-child(12) { width:3%; }
-@media (max-width:1100px) {
-  .invoice-page-body-scale .diamond-panel .table-wrap { overflow-x:auto; }
-  .invoice-page-body-scale .diamond-items-table { min-width:1120px; }
+@media screen and (min-width:761px) and (max-width:1100px) {
+  /* At tablet widths, keep the diamond table inside its invoice column.
+     The wider desktop table is not allowed to increase document width. */
+  .invoice-page-body-scale .diamond-panel,
+  .invoice-page-body-scale .diamond-panel .table-wrap {
+    width:100% !important;
+    min-width:0 !important;
+    max-width:100% !important;
+  }
+  .invoice-page-body-scale .diamond-panel .table-wrap {
+    display:block !important;
+    overflow-x:auto !important;
+    overflow-y:hidden !important;
+  }
+  .invoice-page-body-scale .diamond-items-table {
+    width:100% !important;
+    min-width:0 !important;
+    max-width:100% !important;
+    table-layout:fixed !important;
+  }
+  .invoice-page-body-scale .diamond-items-table th {
+    padding:3px 1px !important;
+    font-size:8px !important;
+    line-height:1.05 !important;
+    white-space:normal !important;
+    overflow-wrap:anywhere !important;
+  }
+  .invoice-page-body-scale .diamond-items-table td {
+    padding:2px 1px !important;
+    font-size:8px !important;
+  }
+  .invoice-page-body-scale .diamond-items-table input {
+    min-width:0 !important;
+    padding:2px 1px !important;
+    font-size:8px !important;
+  }
+  .invoice-page-body-scale .diamond-items-table th:nth-child(8),
+  .invoice-page-body-scale .diamond-items-table td:nth-child(8) {
+    width:16% !important;
+    min-width:0 !important;
+  }
+  .invoice-page-body-scale .diamond-items-table .making-charge-mode-picker {
+    gap:2px !important;
+    justify-content:center !important;
+  }
+  .invoice-page-body-scale .diamond-items-table .making-charge-mode-option {
+    gap:1px !important;
+    font-size:8px !important;
+  }
+  .invoice-page-body-scale .diamond-items-table .making-charge-mode-option input {
+    width:10px !important;
+    min-width:10px !important;
+    height:10px !important;
+  }
+  .invoice-page-body-scale .diamond-items-table .making-charge-percent-row {
+    grid-template-columns:minmax(0,1fr) 8px minmax(0,1fr) !important;
+    gap:1px !important;
+  }
+  .invoice-page-body-scale .diamond-items-table .making-charge-entry,
+  .invoice-page-body-scale .diamond-items-table .making-charge-result {
+    min-height:24px !important;
+    padding:1px !important;
+    font-size:8px !important;
+  }
 }
 @media print {
   #invoice-print .diamond-panel { break-inside:avoid !important; page-break-inside:avoid !important; }
