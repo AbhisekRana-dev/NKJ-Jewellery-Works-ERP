@@ -3475,3 +3475,25 @@ body.nkj-owner-layout .nkj-saved-panel .nkj-saved-table .empty {
     table-layout:fixed !important;
   }
 }
+
+
+/* Preserve the reference invoice width and keep the right-side panels visible.
+   The 125% compensation made the invoice wrapper overflow its available width.
+   Also let the left grid item shrink beside the fixed totals column. */
+@media screen and (min-width:761px) {
+  .invoice-page-body-scale {
+    width:100% !important;
+    max-width:100% !important;
+    min-width:0 !important;
+  }
+  .invoice-page-body-scale .inv-left {
+    width:auto !important;
+    min-width:0 !important;
+    max-width:100% !important;
+  }
+  .invoice-page-body-scale .inv-left .table-wrap {
+    max-width:100% !important;
+    min-width:0 !important;
+    overflow-x:auto !important;
+  }
+}
