@@ -114,7 +114,13 @@ function invoiceRows(value) {
 }
 
 function rowHasAnyInput(row, fields) {
-  return fields.some((field) => String(row?.[field] ?? "").trim() !== "");
+  return fields.some((field) => {
+    const value = row?.[field];
+    if (value === null || value === undefined || String(value).trim() === "") return false;
+    if (typeof value === "number" && value === 0) return false;
+    if (typeof value === "string" && Number.isFinite(Number(value)) && Number(value) === 0) return false;
+    return true;
+  });
 }
 
 const NEW_PRINT_FIELDS = ["description", "purity", "netWeight", "rate", "makingCharge", "makingChargeFlatAmount", "makingChargePercent", "stampCharge", "extraCharge"];
@@ -488,9 +494,6 @@ export function InvoicePage() {
     );
     return [...enteredRows, blankOld()];
   });
-  const [oldSectionOpen, setOldSectionOpen] = useState(() =>
-    countEnteredInvoiceRows(copiedRows(invoiceSeed?.oldItems, []), OLD_PRINT_FIELDS) > 0
-  );
   const [diamondItems, setDiamondItems] = useState(() =>
     copiedRows(invoiceSeed?.diamondItems, [blankDiamond()]).map((row) => ({ ...blankDiamond(), ...row }))
   );
@@ -783,7 +786,6 @@ export function InvoicePage() {
     setTotalPaid(null);
     setNewItems([blankNew()]);
     setOldItems([blankOld()]);
-    setOldSectionOpen(false);
     setDiamondItems([blankDiamond()]);
     setDiscount("");
     setGst("3");
@@ -1154,19 +1156,6 @@ async function waitForInvoicePrintReady() {
           <span>GST on Invoice</span>
           <strong>{showGstin ? "ON" : "OFF"}</strong>
         </label>
-        {oldPrintRowCount === 0 && !oldSectionOpen && !saved && (
-          <button
-            type="button"
-            className="small-action no-print nkj-optional-section-action"
-            disabled={saving}
-            onClick={() => {
-              setOldSectionOpen(true);
-              setError("");
-            }}
-          >
-            + Add Old / Exchange
-          </button>
-        )}
         {isEditingSavedInvoice && invoiceNo && (
           <span className="nkj-editing-invoice-note">Editing {invoiceNo}</span>
         )}
@@ -1779,17 +1768,9 @@ async function waitForInvoicePrintReady() {
                 </div>
               </section>
             )}
-            {(oldPrintRowCount > 0 || (oldSectionOpen && !saved)) && (
+            {(!saved || oldPrintRowCount > 0) && (
               <section
                 className={`inv-panel ornament-panel old-panel ${invoicePrintRowCount > 7 && newPrintRowCount + diamondPrintRowCount === 7 && oldPrintRowCount > 0 ? "nkj-print-page-break-before" : ""} ${oldPrintRowCount === 0 ? "nkj-empty-invoice-section" : ""}`}
-                onBlurCapture={(event) => {
-                  if (
-                    oldPrintRowCount === 0 &&
-                    !event.currentTarget.contains(event.relatedTarget)
-                  ) {
-                    setOldSectionOpen(false);
-                  }
-                }}
               >
                 <h3>
                   <ArrowLeftRight size={18} /> Old / Exchange Ornaments Details
