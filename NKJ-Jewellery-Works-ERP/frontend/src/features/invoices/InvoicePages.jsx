@@ -1614,21 +1614,63 @@ async function waitForInvoicePrintReady() {
                             <div className="making-charge-editor">
                               <div className="making-charge-mode-picker" role="radiogroup" aria-label={`Diamond making charge mode for row ${index + 1}`}>
                                 <label className={`making-charge-mode-option ${row.makingChargeMode === "percent" ? "is-active" : ""}`}>
-                                  <input type="radio" name={`diamond-making-charge-mode-${index}`} checked={row.makingChargeMode === "percent"} onChange={() => update(setDiamondItems, diamondItems, index, "makingChargeMode", "percent")} /><span>%</span>
+                                  <input
+                                    type="radio"
+                                    name={`diamond-making-charge-mode-${index}`}
+                                    value="percent"
+                                    checked={row.makingChargeMode === "percent"}
+                                    onChange={() => update(setDiamondItems, diamondItems, index, "makingChargeMode", "percent")}
+                                  />
+                                  <span>%</span>
                                 </label>
-                                <label className={`making-charge-mode-option ${row.makingChargeMode === "amount" ? "is-active" : ""}`}>
-                                  <input type="radio" name={`diamond-making-charge-mode-${index}`} checked={row.makingChargeMode === "amount"} onChange={() => update(setDiamondItems, diamondItems, index, "makingChargeMode", "amount")} /><span>Fixed</span>
+                                <label className={`making-charge-mode-option ${row.makingChargeMode !== "percent" ? "is-active" : ""}`}>
+                                  <input
+                                    type="radio"
+                                    name={`diamond-making-charge-mode-${index}`}
+                                    value="amount"
+                                    checked={row.makingChargeMode !== "percent"}
+                                    onChange={() => update(setDiamondItems, diamondItems, index, "makingChargeMode", "amount")}
+                                  />
+                                  <span>₹</span>
                                 </label>
                               </div>
                               {row.makingChargeMode === "percent" ? (
-                                <label className="making-charge-entry making-charge-percent-entry">
-                                  <input {...numberProps} step="0.01" value={row.makingChargePercent} onChange={(event) => update(setDiamondItems, diamondItems, index, "makingChargePercent", event.target.value)} placeholder="Enter MC %" />
-                                  <span className="making-charge-suffix">%</span>
-                                </label>
+                                <div className="making-charge-percent-row">
+                                  <label className="making-charge-entry making-charge-percent-entry">
+                                    <input
+                                      {...numberProps}
+                                      step="0.01"
+                                      min="0"
+                                      className="making-charge-percent-input"
+                                      aria-label={`Diamond making charge percentage for row ${index + 1}`}
+                                      value={row.makingChargePercent}
+                                      onChange={(event) => update(setDiamondItems, diamondItems, index, "makingChargePercent", event.target.value)}
+                                      placeholder="0.00"
+                                    />
+                                    <span className="making-charge-suffix">%</span>
+                                  </label>
+                                  <span className="making-charge-arrow" aria-hidden="true">⇒</span>
+                                  <output
+                                    className="making-charge-result"
+                                    aria-live="polite"
+                                    aria-label={`Calculated diamond making charge ${money(diamondMakingChargeAmount(row))} rupees`}
+                                  >
+                                    ₹ {money(diamondMakingChargeAmount(row))}
+                                  </output>
+                                </div>
                               ) : (
                                 <label className="making-charge-entry making-charge-flat-entry">
                                   <span className="making-charge-prefix">₹</span>
-                                  <input {...numberProps} step="0.01" value={row.makingChargeFixedAmount} onChange={(event) => update(setDiamondItems, diamondItems, index, "makingChargeFixedAmount", event.target.value)} placeholder="Enter MC" />
+                                  <input
+                                    {...numberProps}
+                                    step="0.01"
+                                    min="0"
+                                    className="making-charge-flat-input"
+                                    aria-label={`Diamond making charge rupees for row ${index + 1}`}
+                                    value={row.makingChargeFixedAmount}
+                                    onChange={(event) => update(setDiamondItems, diamondItems, index, "makingChargeFixedAmount", event.target.value)}
+                                    placeholder="0.00"
+                                  />
                                 </label>
                               )}
                             </div>
