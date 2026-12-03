@@ -2993,7 +2993,7 @@ async function createInvoiceSharePdfFile(invoice) {
     const printableWidth = 277 * 96 / 25.4;
     const printableHeight = 190 * 96 / 25.4;
     const printRows = Math.max(8, Number(clone.dataset.printRowCount) || 8);
-    const maxPdfPages = isMultiPageInvoice ? Math.max(2, Math.ceil(printRows / 7) + 1) : 1;
+    const maxPdfPages = isMultiPageInvoice ? Math.max(2, Math.ceil(printRows / 7)) : 1;
     if (
       invoiceRect.width < printableWidth - 24 ||
       invoiceRect.width > printableWidth + 24 ||
