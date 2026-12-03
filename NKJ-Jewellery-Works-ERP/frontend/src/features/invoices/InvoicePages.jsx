@@ -1925,7 +1925,6 @@ async function waitForInvoicePrintReady() {
         <div className="inv-bottom">
           <section className="inv-panel description-panel">
             <h3>✎ Additional Description :</h3>
-
             <textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
@@ -1934,15 +1933,14 @@ async function waitForInvoicePrintReady() {
 
           <section className="inv-panel words-panel">
             <h3>Amount in Words :</h3>
+            <div className="amount-words">{amountInWords(grand)}</div>
+          </section>
 
-            <div className="words-sign">
-              <div className="amount-words">{amountInWords(grand)}</div>
-
-              <div className="signatures">
-                <span>Customer Signature</span>
-
-                <span>Authorised Signature</span>
-              </div>
+          <section className="inv-panel signature-panel">
+            <h3>Signatures :</h3>
+            <div className="signatures">
+              <span>Customer Signature</span>
+              <span>Authorised Signature</span>
             </div>
           </section>
         </div>
@@ -2453,12 +2451,13 @@ function SavedInvoicePrintSheet({ invoice }) {
         </section>
         <section className="inv-panel words-panel">
           <h3>Amount in Words :</h3>
-          <div className="words-sign">
-            <div className="amount-words">{amountInWords(grandTotal)}</div>
-            <div className="signatures">
-              <span>Customer Signature</span>
-              <span>Authorised Signature</span>
-            </div>
+          <div className="amount-words">{amountInWords(grandTotal)}</div>
+        </section>
+        <section className="inv-panel signature-panel">
+          <h3>Signatures :</h3>
+          <div className="signatures">
+            <span>Customer Signature</span>
+            <span>Authorised Signature</span>
           </div>
         </section>
       </div>
