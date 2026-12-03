@@ -2288,15 +2288,15 @@ function BillingSummary({
         <span><CheckCircle2Icon size={18} aria-hidden="true" /> Amount Paid</span>
         <b>
           {readOnly ? (
-            <>₹ {money(amountPaid)}</>
+            <>₹ {moneyWhole(amountPaid)}</>
           ) : (
             <input
               aria-label="Total Paid"
               type="number"
               min="0"
               max={amountPayable}
-              step="0.01"
-              value={paidInputValue}
+              step="1"
+              value={Math.round(Number(paidInputValue) || 0).toString()}
               readOnly={paidReadOnly}
               onWheel={(event) => event.currentTarget.blur()}
               onChange={onPaidChange}
@@ -2307,7 +2307,7 @@ function BillingSummary({
 
       <div className="total-row due-amount-row billing-due-row">
         <span><Clock3 size={18} aria-hidden="true" /> Balance Due</span>
-        <b>₹ {money(dueAmount)}</b>
+        <b>₹ {moneyWhole(dueAmount)}</b>
       </div>
     </aside>
   );
