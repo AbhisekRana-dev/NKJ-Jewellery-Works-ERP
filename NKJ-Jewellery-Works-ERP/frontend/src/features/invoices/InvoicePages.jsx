@@ -476,7 +476,7 @@ export function InvoicePage() {
     copiedRows(invoiceSeed?.diamondItems, [blankDiamond()]).map((row) => ({ ...blankDiamond(), ...row }))
   );
   const [discount, setDiscount] = useState(() => String(invoiceSeed?.discount ?? ""));
-  const [gst, setGst] = useState(() => String(invoiceSeed?.gstPercent ?? 0));
+  const [gst, setGst] = useState(() => String(invoiceSeed?.gstPercent ?? 3));
   const [description, setDescription] = useState(() => invoiceSeed?.description || "");
   const [saved, setSaved] = useState(false);
   const [draftStorageError, setDraftStorageError] = useState(false);
@@ -567,6 +567,12 @@ export function InvoicePage() {
 
   const oldTotal = oldItems.reduce((sum, item) => sum + oldAmt(item), 0);
 
+  // Diamond ornaments are included in the subtotal only while Diamond Jewels is enabled.
+  const diamondTotal = showDiamondJewels
+    ? diamondItems.reduce((sum, row) => sum + diamondAmt(row), 0)
+    : 0;
+  const taxableSubtotal = newTotal + diamondTotal;
+
   const makingTotal = newItems.reduce(
     (sum, item) => sum + makingChargeAmount(item),
     0,
@@ -584,16 +590,14 @@ export function InvoicePage() {
     0,
   );
 
-  const discountValue = Math.min(newTotal, Math.max(0, +discount || 0));
+  const discountValue = Math.min(taxableSubtotal, Math.max(0, +discount || 0));
 
-  // GST applies only when the invoice's GSTIN/GST visibility option is ON.
-  // Keep the entered GST percentage in state so turning the option back ON
-  // immediately restores the correct calculation.
-  const tax = showGstin ? (newTotal * (+gst || 0)) / 100 : 0;
+  // GST is calculated on the combined new + diamond subtotal. GSTIN visibility
+  // controls only the GSTIN number on the invoice, not the tax calculation.
+  const tax = (taxableSubtotal * (+gst || 0)) / 100;
 
-  // Discount deducted after GST calculation
-
-  const grand = Math.max(0, newTotal + tax - discountValue - oldTotal);
+  // Old/exchange value and discount are deducted after GST is calculated.
+  const grand = Math.max(0, taxableSubtotal + tax - discountValue - oldTotal);
   const totalPaidValue = totalPaid === null
     ? grand
     : Math.max(0, Number(totalPaid) || 0);
@@ -624,8 +628,6 @@ export function InvoicePage() {
   const hasOldItemDetails = oldItems.some((row) =>
     rowHasAnyInput(row, ["description", "purity", "pureWeight", "rate"]),
   );
-  const diamondTotal = diamondItems.reduce((sum, row) => sum + diamondAmt(row), 0);
-
   // Add the next row only after the current last row has at least one detail.
   const addNewOrnamentRow = (event) => {
     event?.preventDefault();
@@ -722,11 +724,12 @@ export function InvoicePage() {
         amount: diamondAmt(row),
       })),
       newTotal,
+      diamondTotal,
       oldTotal,
       makingCharge: makingTotal,
       extraCharge: stampTotal + extraTotal,
       discount: discountValue,
-      subTotal: newTotal,
+      subTotal: taxableSubtotal,
       gstPercent: +gst || 0,
       gstAmount: tax,
       otherCharge: 0,
@@ -757,7 +760,7 @@ export function InvoicePage() {
     setOldItems([blankOld()]);
     setDiamondItems([blankDiamond()]);
     setDiscount("");
-    setGst("0");
+    setGst("3");
     setDescription("");
     setSaved(false);
     setDraftStorageError(false);
@@ -1847,37 +1850,33 @@ async function waitForInvoicePrintReady() {
           </div>
 
           <aside className="totals second-reference-totals">
-            {/* 1. SUB TOTAL */}
-
+            {/* 1. SUB TOTAL: New ornaments + enabled diamond ornaments */}
             <div className="total-row">
               <span>SUB TOTAL (₹)</span>
-
-              <b>{money(newTotal)}</b>
+              <b>{money(taxableSubtotal)}</b>
             </div>
 
             {/* 2. GST AMOUNT */}
 
-            {showGstin && (
-              <div className="total-row">
-                <span>
-                  GST AMOUNT (₹){" "}
-                  <small>
-                    GST %{" "}
-                    <input
-                      className="gst-percent-input"
-                      aria-label="GST percentage"
-                      type="number"
-                      min="0"
-                      onWheel={(e) => e.currentTarget.blur()}
-                      value={gst}
-                      onChange={(e) => setGst(e.target.value)}
-                    />
-                  </small>
-                </span>
-
-                <b>{money(tax)}</b>
-              </div>
-            )}
+            <div className="total-row">
+              <span>
+                GST AMOUNT (₹){" "}
+                <small>
+                  GST %{" "}
+                  <input
+                    className="gst-percent-input"
+                    aria-label="GST percentage"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    onWheel={(e) => e.currentTarget.blur()}
+                    value={gst}
+                    onChange={(e) => setGst(e.target.value)}
+                  />
+                </small>
+              </span>
+              <b>{money(tax)}</b>
+            </div>
 
             {/* 3. DISCOUNT */}
 
@@ -2086,15 +2085,16 @@ function SavedInvoicePrintSheet({ invoice }) {
   const calculatedOldTotal = oldRows.reduce((sum, row) => sum + oldAmt(row), 0);
   const showGstin = data.showGstin !== false;
   const showDiamondJewels = data.showDiamondJewels !== false;
-  const diamondTotal = diamondRows.reduce((sum, row) => sum + diamondAmt(row), 0);
+  const diamondTotal = showDiamondJewels
+    ? diamondRows.reduce((sum, row) => sum + diamondAmt(row), 0)
+    : 0;
   const newTotal = Number(data.newTotal ?? data.subTotal ?? calculatedNewTotal) || 0;
   const oldTotal = Number(data.oldTotal ?? calculatedOldTotal) || 0;
-  const gstPercent = Number(data.gstPercent) || 0;
-  const gstAmount = showGstin
-    ? Number(data.gstAmount ?? (newTotal * gstPercent) / 100) || 0
-    : 0;
+  const subTotal = newTotal + diamondTotal;
+  const gstPercent = Number(data.gstPercent ?? 3) || 0;
+  const gstAmount = Number(data.gstAmount ?? (subTotal * gstPercent) / 100) || 0;
   const discount = Number(data.discount) || 0;
-  const grandTotal = Number(data.grandTotal ?? (newTotal + gstAmount - discount - oldTotal)) || 0;
+  const grandTotal = Number(data.grandTotal ?? (subTotal + gstAmount - discount - oldTotal)) || 0;
   const totalPaid = Math.max(0, Number(data.totalPaid ?? data.paymentAmount ?? 0) || 0);
   const dueAmount = Math.max(0, grandTotal - totalPaid);
   const invoiceDate = displaySavedInvoiceDate(data.invoiceDate || data.date);
@@ -2283,16 +2283,14 @@ function SavedInvoicePrintSheet({ invoice }) {
         <aside className="totals second-reference-totals">
           <div className="total-row">
             <span>SUB TOTAL (₹)</span>
-            <b>{money(newTotal)}</b>
+            <b>{money(subTotal)}</b>
           </div>
-          {showGstin && (
-            <div className="total-row">
-              <span>
-                GST AMOUNT (₹) <small>GST % <input className="gst-percent-input" aria-label="GST percentage" value={gstPercent} readOnly /></small>
-              </span>
-              <b>{money(gstAmount)}</b>
-            </div>
-          )}
+          <div className="total-row">
+            <span>
+              GST AMOUNT (₹) <small>GST % <input className="gst-percent-input" aria-label="GST percentage" value={gstPercent} readOnly /></small>
+            </span>
+            <b>{money(gstAmount)}</b>
+          </div>
           <div className="total-row">
             <span>DISCOUNT (₹)</span>
             <b><input aria-label="Discount" value={discount > 0 ? discount.toFixed(2) : ""} placeholder="0.00" readOnly /></b>
