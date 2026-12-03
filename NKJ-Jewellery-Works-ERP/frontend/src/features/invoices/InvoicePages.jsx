@@ -2553,7 +2553,7 @@ function downloadInvoicePdfFile(file) {
 /** Export the existing SavedInvoicePrintSheet as a PDF file. */
 function collectInvoicePrintStyles() {
   const collected = [];
-  const relevantSelector = /#invoice-print|\.invoice-sheet|\.inv-|\.form-grid|\.items-table|\.diamond-items-table|\.diamond-panel|\.totals|\.row-end|\.second-reference-totals|\.billing-summary|\.amount-payable-row|\.billing-paid-row|\.billing-due-row|\.net-item-value-row|\.signature-panel|\.new-items-table|\.old-items-table|\.invoice-logo-image|\.words-sign|\.amount-words|\.signatures|\.thankyou|\.description-panel|\.making-charge/;
+  const relevantSelector = /#invoice-print|\.invoice-sheet|\.inv-|\.form-grid|\.items-table|\.diamond-items-table|\.diamond-panel|\.old-panel|\.nkj-empty-invoice-section|\.nkj-print-page-break-before|\.nkj-print-single-page|\.nkj-print-multi-page|\.invoice-date-print-value|\.invoice-date-input|\.totals|\.row-end|\.second-reference-totals|\.billing-summary|\.amount-payable-row|\.billing-paid-row|\.billing-due-row|\.net-item-value-row|\.signature-panel|\.new-items-table|\.old-items-table|\.invoice-logo-image|\.words-sign|\.amount-words|\.signatures|\.thankyou|\.description-panel|\.making-charge/;
 
   const visit = (rules, insidePrint = false) => {
     Array.from(rules || []).forEach((rule) => {
@@ -2633,6 +2633,7 @@ async function createInvoiceSharePdfFile(invoice) {
   const clone = source.cloneNode(true);
   clone.id = originalId;
   clone.classList.add("nkj-pdf-export-root");
+  const isMultiPageInvoice = clone.classList.contains("nkj-print-multi-page");
   [
     ["display", "block"],
     ["position", "relative"],
@@ -2655,8 +2656,8 @@ async function createInvoiceSharePdfFile(invoice) {
     ["border-radius", "0"],
     ["overflow", "visible"],
     ["background", "#fff"],
-    ["break-inside", "avoid"],
-    ["page-break-inside", "avoid"],
+    ["break-inside", isMultiPageInvoice ? "auto" : "avoid"],
+    ["page-break-inside", isMultiPageInvoice ? "auto" : "avoid"],
   ].forEach(([property, value]) => clone.style.setProperty(property, value, "important"));
 
   const style = document.createElement("style");
@@ -2676,6 +2677,8 @@ async function createInvoiceSharePdfFile(invoice) {
       overflow: visible !important;
       visibility: visible !important;
       background: #fff !important;
+      break-inside: ${isMultiPageInvoice ? "auto" : "avoid"} !important;
+      page-break-inside: ${isMultiPageInvoice ? "auto" : "avoid"} !important;
     }
     #invoice-print.nkj-pdf-export-root,
     #invoice-print.nkj-pdf-export-root * {
@@ -2870,8 +2873,27 @@ async function createInvoiceSharePdfFile(invoice) {
     }
     #invoice-print.nkj-pdf-export-root.nkj-reference-layout .old-panel .items-table tr.nkj-print-empty-row,
     #invoice-print.nkj-pdf-export-root.nkj-reference-layout .old-panel .items-table tr.saved-invoice-empty-row {
-      display: table-row !important;
-      visibility: visible !important;
+      display: none !important;
+    }
+
+    #invoice-print.nkj-pdf-export-root.nkj-print-multi-page {
+      break-inside: auto !important;
+      page-break-inside: auto !important;
+    }
+    #invoice-print.nkj-pdf-export-root.nkj-print-multi-page .inv-main,
+    #invoice-print.nkj-pdf-export-root.nkj-print-multi-page .inv-left,
+    #invoice-print.nkj-pdf-export-root.nkj-print-multi-page .inv-left > .inv-panel,
+    #invoice-print.nkj-pdf-export-root.nkj-print-multi-page .diamond-panel,
+    #invoice-print.nkj-pdf-export-root.nkj-print-multi-page .old-panel,
+    #invoice-print.nkj-pdf-export-root.nkj-print-multi-page .items-table,
+    #invoice-print.nkj-pdf-export-root.nkj-print-multi-page .items-table tbody {
+      break-inside: auto !important;
+      page-break-inside: auto !important;
+    }
+    #invoice-print.nkj-pdf-export-root.nkj-print-multi-page .nkj-print-page-break-before,
+    #invoice-print.nkj-pdf-export-root.nkj-print-multi-page tr.nkj-print-page-break-before {
+      break-before: page !important;
+      page-break-before: always !important;
     }
     #invoice-print.nkj-pdf-export-root.nkj-reference-layout .billing-summary .amount-payable-row {
       min-height: 10.5mm !important;
@@ -2957,12 +2979,14 @@ async function createInvoiceSharePdfFile(invoice) {
     const invoiceRect = clone.getBoundingClientRect();
     const printableWidth = 277 * 96 / 25.4;
     const printableHeight = 190 * 96 / 25.4;
+    const printRows = Math.max(8, Number(clone.dataset.printRowCount) || 8);
+    const maxPdfPages = isMultiPageInvoice ? Math.max(2, Math.ceil(printRows / 7) + 1) : 1;
     if (
       invoiceRect.width < printableWidth - 24 ||
       invoiceRect.width > printableWidth + 24 ||
-      invoiceRect.height > printableHeight
+      invoiceRect.height > printableHeight * maxPdfPages
     ) {
-      throw new Error("The invoice does not fit on one A4 page with the website's print layout. PDF sharing was stopped.");
+      throw new Error("The invoice does not fit within the allowed A4 PDF page count. PDF sharing was stopped.");
     }
 
     const fileName = String(invoice.invoiceNo).replace(/[^a-zA-Z0-9_-]/g, "_") + ".pdf";
@@ -2991,7 +3015,9 @@ async function createInvoiceSharePdfFile(invoice) {
       jsPDF: { unit: "mm", format: [297, 210], orientation: "landscape", compress: true },
       pagebreak: {
         mode: ["css", "legacy"],
-        avoid: ["#invoice-print", ".inv-head", ".inv-two", ".inv-main", ".inv-bottom", ".thankyou", ".items-table tr"],
+        avoid: isMultiPageInvoice
+          ? [".inv-head", ".inv-two", ".billing-summary", ".inv-bottom", ".thankyou", ".items-table tr"]
+          : ["#invoice-print", ".inv-head", ".inv-two", ".inv-main", ".inv-bottom", ".thankyou", ".items-table tr"],
       },
     }).from(clone).outputPdf("blob");
 
