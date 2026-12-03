@@ -3530,10 +3530,12 @@ body.nkj-owner-layout .nkj-saved-panel .nkj-saved-table .empty {
      signature and Thank You footer stay with the invoice content. */
   body:has(#invoice-print.nkj-print-single-page:not(.nkj-saved-invoice-sheet))
     #invoice-print.nkj-print-single-page {
-    zoom: .94 !important;
-    width: 309.58mm !important;
-    min-width: 309.58mm !important;
-    max-width: 309.58mm !important;
+    /* The mixed 3 New + 2 Diamond + 2 Old layout needs slightly more room
+       for the Thank You footer than a single-section seven-row invoice. */
+    zoom: .92 !important;
+    width: 316.3mm !important;
+    min-width: 316.3mm !important;
+    max-width: 316.3mm !important;
     height: auto !important;
     min-height: 0 !important;
     max-height: none !important;
@@ -3541,7 +3543,7 @@ body.nkj-owner-layout .nkj-saved-panel .nkj-saved-table .empty {
   }
 
   /* Do not keep a whole ornament panel together: allow a long table
-     to continue on the next sheet after its sixth combined row. */
+     to continue on the next sheet after its seventh combined row. */
   #invoice-print.nkj-print-multi-page .inv-main,
   #invoice-print.nkj-print-multi-page .inv-left,
   #invoice-print.nkj-print-multi-page .inv-left > .inv-panel,
