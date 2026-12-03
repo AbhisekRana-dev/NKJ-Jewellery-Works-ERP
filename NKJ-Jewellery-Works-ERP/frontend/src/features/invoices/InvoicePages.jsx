@@ -115,6 +115,20 @@ function rowHasAnyInput(row, fields) {
   return fields.some((field) => String(row?.[field] ?? "").trim() !== "");
 }
 
+const NEW_PRINT_FIELDS = ["description", "purity", "netWeight", "rate", "makingCharge", "makingChargeFlatAmount", "makingChargePercent", "stampCharge", "extraCharge"];
+const DIAMOND_PRINT_FIELDS = ["description", "purity", "goldWeight", "goldRate", "diamondWeight", "diamondRate", "makingChargeFixedAmount", "makingChargePercent", "diamondSettingCharge", "stampCharge"];
+const OLD_PRINT_FIELDS = ["description", "purity", "pureWeight", "rate"];
+
+function countEnteredInvoiceRows(rows, fields) {
+  return rows.filter((row) => rowHasAnyInput(row, fields)).length;
+}
+
+function isSeventhEnteredInvoiceRow(rows, index, fields, rowsBefore = 0) {
+  if (!rowHasAnyInput(rows[index], fields)) return false;
+  const enteredThroughThisRow = countEnteredInvoiceRows(rows.slice(0, index + 1), fields);
+  return rowsBefore + enteredThroughThisRow === 7;
+}
+
 function hasInvoiceLineItems(invoice) {
   const data = parseInvoiceDetails(invoice);
   const newItems = invoiceRows(data.newItems);
@@ -572,6 +586,13 @@ export function InvoicePage() {
     ? diamondItems.reduce((sum, row) => sum + diamondAmt(row), 0)
     : 0;
   const taxableSubtotal = newTotal + diamondTotal;
+  // Only entered ornament lines count toward the six-row print limit.
+  const newPrintRowCount = countEnteredInvoiceRows(newItems, NEW_PRINT_FIELDS);
+  const diamondPrintRowCount = showDiamondJewels
+    ? countEnteredInvoiceRows(diamondItems, DIAMOND_PRINT_FIELDS)
+    : 0;
+  const oldPrintRowCount = countEnteredInvoiceRows(oldItems, OLD_PRINT_FIELDS);
+  const invoicePrintRowCount = newPrintRowCount + diamondPrintRowCount + oldPrintRowCount;
 
   const makingTotal = newItems.reduce(
     (sum, item) => sum + makingChargeAmount(item),
@@ -1131,7 +1152,11 @@ async function waitForInvoicePrintReady() {
         )}
       </div>
 
-      <div className="invoice-sheet" id="invoice-print">
+      <div
+        className={`invoice-sheet ${invoicePrintRowCount <= 6 ? "nkj-print-single-page" : "nkj-print-multi-page"}`}
+        id="invoice-print"
+        data-print-row-count={invoicePrintRowCount}
+      >
         <header className="inv-head">
           <div className="inv-logo-wrap">
             <img
@@ -1359,7 +1384,13 @@ async function waitForInvoicePrintReady() {
 
                   <tbody>
                     {newItems.map((x, i) => (
-                      <tr key={i}>
+                      <tr
+                        key={i}
+                        className={[
+                          rowHasAnyInput(x, NEW_PRINT_FIELDS) ? "" : "nkj-print-empty-row",
+                          isSeventhEnteredInvoiceRow(newItems, i, NEW_PRINT_FIELDS) ? "nkj-print-page-break-before" : "",
+                        ].filter(Boolean).join(" ")}
+                      >
                         <td>{i + 1}</td>
 
                         <td>
@@ -1592,20 +1623,28 @@ async function waitForInvoicePrintReady() {
 
 
             {showDiamondJewels && (
-              <section className="inv-panel ornament-panel diamond-panel">
+              <section
+                className={`inv-panel ornament-panel diamond-panel ${invoicePrintRowCount > 6 && newPrintRowCount === 6 && diamondPrintRowCount > 0 ? "nkj-print-page-break-before" : ""}`}
+              >
                 <h3><Gem size={18} /> Diamond Ornaments Details</h3>
                 <div className="table-wrap">
                   <table className="items-table diamond-items-table">
                     <thead>
                       <tr>
-                        {["Sl. No.", "Description", "Purity", "Gold Wt. (gm)", "Gold Rate (₹/gm)", "Diamond Wt. (ct)", "Diamond Rate (₹/ct)", "Making Charge (MC)", "Diamond Setting Charge (₹)", "Stamp (₹)", "Amount (₹)", ""].map((label, index) => (
+                        {["Sl. No.", "Description", "Purity", "Gold Wt. (gm)", "Gold Rate (₹/gm)", "Diamond Wt. (ct)", "Diamond Rate (₹/ct)", "Gold Making Charge (MC)", "Diamond Setting Charge (₹)", "Stamp (₹)", "Amount (₹)", ""].map((label, index) => (
                           <th key={`diamond-${label}-${index}`}>{label}</th>
                         ))}
                       </tr>
                     </thead>
                     <tbody>
                       {diamondItems.map((row, index) => (
-                        <tr key={row.id ?? index}>
+                        <tr
+                          key={row.id ?? index}
+                          className={[
+                            rowHasAnyInput(row, DIAMOND_PRINT_FIELDS) ? "" : "nkj-print-empty-row",
+                            newPrintRowCount === 6 ? "" : isSeventhEnteredInvoiceRow(diamondItems, index, DIAMOND_PRINT_FIELDS, newPrintRowCount) ? "nkj-print-page-break-before" : "",
+                          ].filter(Boolean).join(" ")}
+                        >
                           <td>{index + 1}</td>
                           <td><input value={row.description} onChange={(event) => update(setDiamondItems, diamondItems, index, "description", event.target.value)} placeholder="Enter Description" /></td>
                           <td><input value={row.purity} onChange={(event) => update(setDiamondItems, diamondItems, index, "purity", event.target.value)} placeholder="Enter Purity" /></td>
@@ -1677,7 +1716,12 @@ async function waitForInvoicePrintReady() {
                                 </label>
                               )}
                             </div>
-                            <span className="making-charge-print-value">₹ {money(diamondMakingChargeAmount(row))}</span>
+                            <span className="making-charge-print-value">
+                              {row.makingChargeMode === "percent" && Number(row.makingChargePercent) > 0
+                                ? `${row.makingChargePercent}% · `
+                                : ""}
+                              ₹ {money(diamondMakingChargeAmount(row))}
+                            </span>
                           </td>
                           <td><input {...numberProps} step="0.01" value={row.diamondSettingCharge} onChange={(event) => update(setDiamondItems, diamondItems, index, "diamondSettingCharge", event.target.value)} placeholder="Enter Charge" /></td>
                           <td><input {...numberProps} step="0.01" value={row.stampCharge} onChange={(event) => update(setDiamondItems, diamondItems, index, "stampCharge", event.target.value)} placeholder="Enter Stamp" /></td>
@@ -1698,7 +1742,9 @@ async function waitForInvoicePrintReady() {
                 </div>
               </section>
             )}
-            <section className="inv-panel ornament-panel old-panel">
+            <section
+              className={`inv-panel ornament-panel old-panel ${invoicePrintRowCount > 6 && newPrintRowCount + diamondPrintRowCount === 6 && oldPrintRowCount > 0 ? "nkj-print-page-break-before" : ""}`}
+            >
               <h3>
                 <ArrowLeftRight size={18} /> Old / Exchange Ornaments Details
               </h3>
@@ -1729,7 +1775,13 @@ async function waitForInvoicePrintReady() {
 
                   <tbody>
                     {oldItems.map((x, i) => (
-                      <tr key={i}>
+                      <tr
+                        key={i}
+                        className={[
+                          rowHasAnyInput(x, OLD_PRINT_FIELDS) ? "" : "nkj-print-empty-row",
+                          newPrintRowCount + diamondPrintRowCount === 6 ? "" : isSeventhEnteredInvoiceRow(oldItems, i, OLD_PRINT_FIELDS, newPrintRowCount + diamondPrintRowCount) ? "nkj-print-page-break-before" : "",
+                        ].filter(Boolean).join(" ")}
+                      >
                         <td>{i + 1}</td>
 
                         <td>
@@ -2012,7 +2064,7 @@ async function waitForInvoicePrintReady() {
           className="secondary"
           onClick={requestPrintPin}
           disabled={saving || isPrintPreparing || showInvoicePin || showSavePin}
-          title="Verify the invoice security PIN before opening the A4 landscape print dialog"
+          title="Verify the invoice security PIN, then choose Save as PDF in the browser print dialog to download it"
         >
           <Printer /> {isPrintPreparing ? "Opening Print..." : saving ? "Saving..." : "Download / Print Invoice PDF"}
         </button>
@@ -2088,6 +2140,13 @@ function SavedInvoicePrintSheet({ invoice }) {
   const diamondTotal = showDiamondJewels
     ? diamondRows.reduce((sum, row) => sum + diamondAmt(row), 0)
     : 0;
+  // Ignore empty input placeholders when deciding where the seventh item prints.
+  const newPrintRowCount = countEnteredInvoiceRows(newRows, NEW_PRINT_FIELDS);
+  const diamondPrintRowCount = showDiamondJewels
+    ? countEnteredInvoiceRows(diamondRows, DIAMOND_PRINT_FIELDS)
+    : 0;
+  const oldPrintRowCount = countEnteredInvoiceRows(oldRows, OLD_PRINT_FIELDS);
+  const invoicePrintRowCount = newPrintRowCount + diamondPrintRowCount + oldPrintRowCount;
   const newTotal = Number(data.newTotal ?? data.subTotal ?? calculatedNewTotal) || 0;
   const oldTotal = Number(data.oldTotal ?? calculatedOldTotal) || 0;
   const subTotal = newTotal + diamondTotal;
@@ -2101,7 +2160,11 @@ function SavedInvoicePrintSheet({ invoice }) {
   const invoiceTime = displaySavedInvoiceTime(data.invoiceTime || data.time);
 
   return (
-    <div className="invoice-sheet nkj-saved-invoice-sheet" id="invoice-print">
+    <div
+      className={`invoice-sheet nkj-saved-invoice-sheet ${invoicePrintRowCount <= 6 ? "nkj-print-single-page" : "nkj-print-multi-page"}`}
+      id="invoice-print"
+      data-print-row-count={invoicePrintRowCount}
+    >
       <header className="inv-head">
         <div className="inv-logo-wrap">
           <img
@@ -2181,7 +2244,13 @@ function SavedInvoicePrintSheet({ invoice }) {
                 </thead>
                 <tbody>
                   {newRows.map((row, index) => (
-                    <tr key={row.id ?? index}>
+                    <tr
+                        key={row.id ?? index}
+                        className={[
+                          rowHasAnyInput(row, NEW_PRINT_FIELDS) ? "" : "nkj-print-empty-row",
+                          isSeventhEnteredInvoiceRow(newRows, index, NEW_PRINT_FIELDS) ? "nkj-print-page-break-before" : "",
+                        ].filter(Boolean).join(" ")}
+                      >
                       <td>{index + 1}</td>
                       <td><input value={row.description || ""} readOnly /></td>
                       <td><input value={row.purity || ""} readOnly /></td>
@@ -2209,20 +2278,28 @@ function SavedInvoicePrintSheet({ invoice }) {
 
 
           {showDiamondJewels && (
-            <section className="inv-panel ornament-panel diamond-panel">
+            <section
+              className={`inv-panel ornament-panel diamond-panel ${invoicePrintRowCount > 6 && newPrintRowCount === 6 && diamondPrintRowCount > 0 ? "nkj-print-page-break-before" : ""}`}
+            >
               <h3><Gem size={18} /> Diamond Ornaments Details</h3>
               <div className="table-wrap">
                 <table className="items-table diamond-items-table">
                   <thead>
                     <tr>
-                      {["Sl. No.", "Description", "Purity", "Gold Wt. (gm)", "Gold Rate (₹/gm)", "Diamond Wt. (ct)", "Diamond Rate (₹/ct)", "Making Charge (MC)", "Diamond Setting Charge (₹)", "Stamp (₹)", "Amount (₹)", ""].map((label, index) => (
+                      {["Sl. No.", "Description", "Purity", "Gold Wt. (gm)", "Gold Rate (₹/gm)", "Diamond Wt. (ct)", "Diamond Rate (₹/ct)", "Gold Making Charge (MC)", "Diamond Setting Charge (₹)", "Stamp (₹)", "Amount (₹)", ""].map((label, index) => (
                         <th key={`saved-diamond-${label}-${index}`}>{label}</th>
                       ))}
                     </tr>
                   </thead>
                   <tbody>
                     {diamondRows.map((row, index) => (
-                      <tr key={row.id ?? index}>
+                      <tr
+                        key={row.id ?? index}
+                        className={[
+                          rowHasAnyInput(row, DIAMOND_PRINT_FIELDS) ? "" : "nkj-print-empty-row",
+                          newPrintRowCount === 6 ? "" : isSeventhEnteredInvoiceRow(diamondRows, index, DIAMOND_PRINT_FIELDS, newPrintRowCount) ? "nkj-print-page-break-before" : "",
+                        ].filter(Boolean).join(" ")}
+                      >
                         <td>{index + 1}</td>
                         <td><input value={row.description || ""} readOnly /></td>
                         <td><input value={row.purity || ""} readOnly /></td>
@@ -2248,7 +2325,9 @@ function SavedInvoicePrintSheet({ invoice }) {
               </div>
             </section>
           )}
-          <section className="inv-panel ornament-panel old-panel">
+          <section
+            className={`inv-panel ornament-panel old-panel ${invoicePrintRowCount > 6 && newPrintRowCount + diamondPrintRowCount === 6 && oldPrintRowCount > 0 ? "nkj-print-page-break-before" : ""}`}
+          >
             <h3><ArrowLeftRight size={18} /> Old / Exchange Ornaments Details</h3>
             <div className="table-wrap">
               <table className="items-table old-items-table">
@@ -2261,7 +2340,13 @@ function SavedInvoicePrintSheet({ invoice }) {
                 </thead>
                 <tbody>
                   {oldRows.map((row, index) => (
-                    <tr key={row.id ?? index}>
+                    <tr
+                      key={row.id ?? index}
+                      className={[
+                        rowHasAnyInput(row, OLD_PRINT_FIELDS) ? "" : "nkj-print-empty-row",
+                        newPrintRowCount + diamondPrintRowCount === 6 ? "" : isSeventhEnteredInvoiceRow(oldRows, index, OLD_PRINT_FIELDS, newPrintRowCount + diamondPrintRowCount) ? "nkj-print-page-break-before" : "",
+                      ].filter(Boolean).join(" ")}
+                    >
                       <td>{index + 1}</td>
                       <td><input value={row.description || ""} readOnly /></td>
                       <td><input value={row.purity || ""} readOnly /></td>

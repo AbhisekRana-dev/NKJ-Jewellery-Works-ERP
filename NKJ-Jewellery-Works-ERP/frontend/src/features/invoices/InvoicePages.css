@@ -3518,3 +3518,61 @@ body.nkj-owner-layout .nkj-saved-panel .nkj-saved-table .empty {
     overflow-x:auto !important;
   }
 }
+
+
+/* ---------------------------------------------------------------
+   A4 landscape invoice pagination.
+   Count rows across New + enabled Diamond + Old/Exchange tables:
+   rows 1–6 stay on page one; row 7 and later continue on page two.
+---------------------------------------------------------------- */
+@media print {
+  /* A short invoice is gently scaled as one complete page so the
+     signature and Thank You footer stay with the invoice content. */
+  body:has(#invoice-print.nkj-print-single-page:not(.nkj-saved-invoice-sheet))
+    #invoice-print.nkj-print-single-page {
+    zoom: .94 !important;
+    width: 309.58mm !important;
+    min-width: 309.58mm !important;
+    max-width: 309.58mm !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  /* Do not keep a whole ornament panel together: allow a long table
+     to continue on the next sheet after its sixth combined row. */
+  #invoice-print.nkj-print-multi-page .inv-main,
+  #invoice-print.nkj-print-multi-page .inv-left,
+  #invoice-print.nkj-print-multi-page .inv-left > .inv-panel,
+  #invoice-print.nkj-print-multi-page .diamond-panel,
+  #invoice-print.nkj-print-multi-page .diamond-panel .table-wrap,
+  #invoice-print.nkj-print-multi-page .items-table,
+  #invoice-print.nkj-print-multi-page .items-table tbody {
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+
+  #invoice-print.nkj-print-multi-page .nkj-print-page-break-before {
+    break-before: page !important;
+    page-break-before: always !important;
+  }
+
+  #invoice-print.nkj-print-multi-page .items-table thead {
+    display: table-header-group !important;
+  }
+
+  #invoice-print.nkj-print-multi-page .items-table tr {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+}
+
+
+/* Ignore empty input placeholders when counting/printing the six-row limit.
+   They remain available in the editable form, but are not invoice line items. */
+@media print {
+  #invoice-print .items-table tr.nkj-print-empty-row {
+    display: none !important;
+  }
+}
