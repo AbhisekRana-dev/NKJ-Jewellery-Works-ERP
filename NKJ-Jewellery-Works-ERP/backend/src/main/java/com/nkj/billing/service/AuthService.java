@@ -75,7 +75,7 @@ public class AuthService {
 
     private record SetupOtp(String codeHash, long expiresAt) {}
     private record ManagerGrant(String ownerSessionId, long expiresAt) {}
-    private record RateBoardEditGrant(String clientKey, long expiresAt) {}
+    private record RateBoardEditGrant(long expiresAt) {}
 
     private static final class SessionState {
         private final String id;
@@ -403,11 +403,19 @@ public class AuthService {
 
         rateBoardEditGrants.entrySet().removeIf(entry -> entry.getValue().expiresAt() < now);
         String editToken = randomToken();
+        // The token is a 256-bit, five-minute, endpoint-scoped capability.
+        // Do not bind it to the proxy's remote IP: Netlify/Render may route
+        // the unlock and save requests through different proxy addresses.
         rateBoardEditGrants.put(sha256(editToken),
-                new RateBoardEditGrant(clientKey, now + RATE_BOARD_EDIT_GRANT_TTL_MILLIS));
+                new RateBoardEditGrant(now + RATE_BOARD_EDIT_GRANT_TTL_MILLIS));
         return editToken;
     }
 
+    /**
+     * Consume a short-lived, single-use capability for the one manual-rate
+     * update endpoint. The random token is not bound to a proxy IP because
+     * reverse proxies can use different upstream addresses across requests.
+     */
     public boolean validRateBoardEditGrant(String token, String clientAddress) {
         if (!hasText(token)) return false;
         String tokenHash = sha256(token);
@@ -417,8 +425,9 @@ public class AuthService {
             rateBoardEditGrants.remove(tokenHash, grant);
             return false;
         }
-        String clientKey = hasText(clientAddress) ? clientAddress.trim() : "unknown-client";
-        return constantTimeEquals(grant.clientKey(), clientKey);
+        // Atomic removal makes the authorization single-use, even if two
+        // save requests arrive concurrently.
+        return rateBoardEditGrants.remove(tokenHash, grant);
     }
 
     public Map<String, Object> sessionSummary(String ownerToken) {
