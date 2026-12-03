@@ -3968,3 +3968,12 @@ body.nkj-owner-layout .nkj-saved-panel .nkj-saved-table .empty {
     grid-template-columns: 35% minmax(0, 1fr) !important;
   }
 }
+
+
+/* The legacy print reset hides all totals headings. Restore only the
+   reference Billing Summary heading on the invoice print sheet. */
+@media print {
+  #invoice-print.nkj-reference-layout .billing-summary > h3 {
+    display: flex !important;
+  }
+}
