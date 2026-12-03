@@ -572,6 +572,9 @@ export function InvoicePage() {
     ? diamondItems.reduce((sum, row) => sum + diamondAmt(row), 0)
     : 0;
   const taxableSubtotal = newTotal + diamondTotal;
+  // Six visible ornament rows fit on page one. The seventh row begins page two.
+  const invoicePrintRowCount =
+    newItems.length + (showDiamondJewels ? diamondItems.length : 0) + oldItems.length;
 
   const makingTotal = newItems.reduce(
     (sum, item) => sum + makingChargeAmount(item),
@@ -1131,7 +1134,11 @@ async function waitForInvoicePrintReady() {
         )}
       </div>
 
-      <div className="invoice-sheet" id="invoice-print">
+      <div
+        className={`invoice-sheet ${invoicePrintRowCount <= 6 ? "nkj-print-single-page" : "nkj-print-multi-page"}`}
+        id="invoice-print"
+        data-print-row-count={invoicePrintRowCount}
+      >
         <header className="inv-head">
           <div className="inv-logo-wrap">
             <img
@@ -1359,7 +1366,7 @@ async function waitForInvoicePrintReady() {
 
                   <tbody>
                     {newItems.map((x, i) => (
-                      <tr key={i}>
+                      <tr key={i} className={invoicePrintRowCount > 6 && i === 6 ? "nkj-print-page-break-before" : undefined}>
                         <td>{i + 1}</td>
 
                         <td>
@@ -1592,20 +1599,22 @@ async function waitForInvoicePrintReady() {
 
 
             {showDiamondJewels && (
-              <section className="inv-panel ornament-panel diamond-panel">
+              <section
+                className={`inv-panel ornament-panel diamond-panel ${invoicePrintRowCount > 6 && newItems.length === 6 ? "nkj-print-page-break-before" : ""}`}
+              >
                 <h3><Gem size={18} /> Diamond Ornaments Details</h3>
                 <div className="table-wrap">
                   <table className="items-table diamond-items-table">
                     <thead>
                       <tr>
-                        {["Sl. No.", "Description", "Purity", "Gold Wt. (gm)", "Gold Rate (₹/gm)", "Diamond Wt. (ct)", "Diamond Rate (₹/ct)", "Making Charge (MC)", "Diamond Setting Charge (₹)", "Stamp (₹)", "Amount (₹)", ""].map((label, index) => (
+                        {["Sl. No.", "Description", "Purity", "Gold Wt. (gm)", "Gold Rate (₹/gm)", "Diamond Wt. (ct)", "Diamond Rate (₹/ct)", "Gold Making Charge (MC)", "Diamond Setting Charge (₹)", "Stamp (₹)", "Amount (₹)", ""].map((label, index) => (
                           <th key={`diamond-${label}-${index}`}>{label}</th>
                         ))}
                       </tr>
                     </thead>
                     <tbody>
                       {diamondItems.map((row, index) => (
-                        <tr key={row.id ?? index}>
+                        <tr key={row.id ?? index} className={invoicePrintRowCount > 6 && newItems.length + index === 6 ? "nkj-print-page-break-before" : undefined}>
                           <td>{index + 1}</td>
                           <td><input value={row.description} onChange={(event) => update(setDiamondItems, diamondItems, index, "description", event.target.value)} placeholder="Enter Description" /></td>
                           <td><input value={row.purity} onChange={(event) => update(setDiamondItems, diamondItems, index, "purity", event.target.value)} placeholder="Enter Purity" /></td>
@@ -1677,7 +1686,12 @@ async function waitForInvoicePrintReady() {
                                 </label>
                               )}
                             </div>
-                            <span className="making-charge-print-value">₹ {money(diamondMakingChargeAmount(row))}</span>
+                            <span className="making-charge-print-value">
+                              {row.makingChargeMode === "percent" && Number(row.makingChargePercent) > 0
+                                ? `${row.makingChargePercent}% · `
+                                : ""}
+                              ₹ {money(diamondMakingChargeAmount(row))}
+                            </span>
                           </td>
                           <td><input {...numberProps} step="0.01" value={row.diamondSettingCharge} onChange={(event) => update(setDiamondItems, diamondItems, index, "diamondSettingCharge", event.target.value)} placeholder="Enter Charge" /></td>
                           <td><input {...numberProps} step="0.01" value={row.stampCharge} onChange={(event) => update(setDiamondItems, diamondItems, index, "stampCharge", event.target.value)} placeholder="Enter Stamp" /></td>
@@ -1698,7 +1712,9 @@ async function waitForInvoicePrintReady() {
                 </div>
               </section>
             )}
-            <section className="inv-panel ornament-panel old-panel">
+            <section
+              className={`inv-panel ornament-panel old-panel ${invoicePrintRowCount > 6 && newItems.length + (showDiamondJewels ? diamondItems.length : 0) === 6 ? "nkj-print-page-break-before" : ""}`}
+            >
               <h3>
                 <ArrowLeftRight size={18} /> Old / Exchange Ornaments Details
               </h3>
@@ -1729,7 +1745,7 @@ async function waitForInvoicePrintReady() {
 
                   <tbody>
                     {oldItems.map((x, i) => (
-                      <tr key={i}>
+                      <tr key={i} className={invoicePrintRowCount > 6 && newItems.length + (showDiamondJewels ? diamondItems.length : 0) + i === 6 ? "nkj-print-page-break-before" : undefined}>
                         <td>{i + 1}</td>
 
                         <td>
@@ -2088,6 +2104,8 @@ function SavedInvoicePrintSheet({ invoice }) {
   const diamondTotal = showDiamondJewels
     ? diamondRows.reduce((sum, row) => sum + diamondAmt(row), 0)
     : 0;
+  const invoicePrintRowCount =
+    newRows.length + (showDiamondJewels ? diamondRows.length : 0) + oldRows.length;
   const newTotal = Number(data.newTotal ?? data.subTotal ?? calculatedNewTotal) || 0;
   const oldTotal = Number(data.oldTotal ?? calculatedOldTotal) || 0;
   const subTotal = newTotal + diamondTotal;
@@ -2101,7 +2119,11 @@ function SavedInvoicePrintSheet({ invoice }) {
   const invoiceTime = displaySavedInvoiceTime(data.invoiceTime || data.time);
 
   return (
-    <div className="invoice-sheet nkj-saved-invoice-sheet" id="invoice-print">
+    <div
+      className={`invoice-sheet nkj-saved-invoice-sheet ${invoicePrintRowCount <= 6 ? "nkj-print-single-page" : "nkj-print-multi-page"}`}
+      id="invoice-print"
+      data-print-row-count={invoicePrintRowCount}
+    >
       <header className="inv-head">
         <div className="inv-logo-wrap">
           <img
@@ -2181,7 +2203,7 @@ function SavedInvoicePrintSheet({ invoice }) {
                 </thead>
                 <tbody>
                   {newRows.map((row, index) => (
-                    <tr key={row.id ?? index}>
+                    <tr key={row.id ?? index} className={invoicePrintRowCount > 6 && index === 6 ? "nkj-print-page-break-before" : undefined}>
                       <td>{index + 1}</td>
                       <td><input value={row.description || ""} readOnly /></td>
                       <td><input value={row.purity || ""} readOnly /></td>
@@ -2209,20 +2231,22 @@ function SavedInvoicePrintSheet({ invoice }) {
 
 
           {showDiamondJewels && (
-            <section className="inv-panel ornament-panel diamond-panel">
+            <section
+              className={`inv-panel ornament-panel diamond-panel ${invoicePrintRowCount > 6 && newRows.length === 6 ? "nkj-print-page-break-before" : ""}`}
+            >
               <h3><Gem size={18} /> Diamond Ornaments Details</h3>
               <div className="table-wrap">
                 <table className="items-table diamond-items-table">
                   <thead>
                     <tr>
-                      {["Sl. No.", "Description", "Purity", "Gold Wt. (gm)", "Gold Rate (₹/gm)", "Diamond Wt. (ct)", "Diamond Rate (₹/ct)", "Making Charge (MC)", "Diamond Setting Charge (₹)", "Stamp (₹)", "Amount (₹)", ""].map((label, index) => (
+                      {["Sl. No.", "Description", "Purity", "Gold Wt. (gm)", "Gold Rate (₹/gm)", "Diamond Wt. (ct)", "Diamond Rate (₹/ct)", "Gold Making Charge (MC)", "Diamond Setting Charge (₹)", "Stamp (₹)", "Amount (₹)", ""].map((label, index) => (
                         <th key={`saved-diamond-${label}-${index}`}>{label}</th>
                       ))}
                     </tr>
                   </thead>
                   <tbody>
                     {diamondRows.map((row, index) => (
-                      <tr key={row.id ?? index}>
+                      <tr key={row.id ?? index} className={invoicePrintRowCount > 6 && newRows.length + index === 6 ? "nkj-print-page-break-before" : undefined}>
                         <td>{index + 1}</td>
                         <td><input value={row.description || ""} readOnly /></td>
                         <td><input value={row.purity || ""} readOnly /></td>
@@ -2248,7 +2272,9 @@ function SavedInvoicePrintSheet({ invoice }) {
               </div>
             </section>
           )}
-          <section className="inv-panel ornament-panel old-panel">
+          <section
+            className={`inv-panel ornament-panel old-panel ${invoicePrintRowCount > 6 && newRows.length + (showDiamondJewels ? diamondRows.length : 0) === 6 ? "nkj-print-page-break-before" : ""}`}
+          >
             <h3><ArrowLeftRight size={18} /> Old / Exchange Ornaments Details</h3>
             <div className="table-wrap">
               <table className="items-table old-items-table">
@@ -2261,7 +2287,7 @@ function SavedInvoicePrintSheet({ invoice }) {
                 </thead>
                 <tbody>
                   {oldRows.map((row, index) => (
-                    <tr key={row.id ?? index}>
+                    <tr key={row.id ?? index} className={invoicePrintRowCount > 6 && newRows.length + (showDiamondJewels ? diamondRows.length : 0) + index === 6 ? "nkj-print-page-break-before" : undefined}>
                       <td>{index + 1}</td>
                       <td><input value={row.description || ""} readOnly /></td>
                       <td><input value={row.purity || ""} readOnly /></td>
