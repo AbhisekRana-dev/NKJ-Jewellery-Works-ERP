@@ -388,7 +388,7 @@ function getTodayIndiaDate() {
 }
 
 function formatInvoiceDateForDisplay(value) {
-  const match = String(value || "").match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);
+  const match = String(value || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
   return match ? `${match[3]}-${match[2]}-${match[1]}` : String(value || "—");
 }
 
@@ -488,6 +488,9 @@ export function InvoicePage() {
     );
     return [...enteredRows, blankOld()];
   });
+  const [oldSectionOpen, setOldSectionOpen] = useState(() =>
+    countEnteredInvoiceRows(copiedRows(invoiceSeed?.oldItems, []), OLD_PRINT_FIELDS) > 0
+  );
   const [diamondItems, setDiamondItems] = useState(() =>
     copiedRows(invoiceSeed?.diamondItems, [blankDiamond()]).map((row) => ({ ...blankDiamond(), ...row }))
   );
@@ -780,6 +783,7 @@ export function InvoicePage() {
     setTotalPaid(null);
     setNewItems([blankNew()]);
     setOldItems([blankOld()]);
+    setOldSectionOpen(false);
     setDiamondItems([blankDiamond()]);
     setDiscount("");
     setGst("3");
@@ -988,6 +992,7 @@ export function InvoicePage() {
   function requestPrintPin() {
     if (saving || isPrintPreparing || showSavePin || showInvoicePin) return;
 
+    if (oldPrintRowCount === 0) setOldSectionOpen(false);
     setCalculatorOpen(false);
     setError("");
     setSuccessMessage("");
@@ -1148,6 +1153,19 @@ async function waitForInvoicePrintReady() {
           <span>GST on Invoice</span>
           <strong>{showGstin ? "ON" : "OFF"}</strong>
         </label>
+        {oldPrintRowCount === 0 && !oldSectionOpen && !saved && (
+          <button
+            type="button"
+            className="small-action no-print nkj-optional-section-action"
+            disabled={saving}
+            onClick={() => {
+              setOldSectionOpen(true);
+              setError("");
+            }}
+          >
+            + Add Old / Exchange
+          </button>
+        )}
         {isEditingSavedInvoice && invoiceNo && (
           <span className="nkj-editing-invoice-note">Editing {invoiceNo}</span>
         )}
@@ -1202,18 +1220,23 @@ async function waitForInvoicePrintReady() {
                 {saved || isEditingSavedInvoice ? (
                   formatInvoiceDateForDisplay(invoiceDate)
                 ) : (
-                  <input
-                    className="invoice-date-input"
-                    type="date"
-                    value={invoiceDate}
-                    max={maxInvoiceDate}
-                    disabled={saving || isEditingSavedInvoice}
-                    onChange={(e) => {
-                      setInvoiceDate(e.target.value);
-                      setError("");
-                    }}
-                    aria-label="Invoice Date"
-                  />
+                  <>
+                    <span className="invoice-date-print-value">
+                      {formatInvoiceDateForDisplay(invoiceDate)}
+                    </span>
+                    <input
+                      className="invoice-date-input"
+                      type="date"
+                      value={invoiceDate}
+                      max={maxInvoiceDate}
+                      disabled={saving || isEditingSavedInvoice}
+                      onChange={(e) => {
+                        setInvoiceDate(e.target.value);
+                        setError("");
+                      }}
+                      aria-label="Invoice Date"
+                    />
+                  </>
                 )}
               </strong>
             </span>
@@ -1623,9 +1646,17 @@ async function waitForInvoicePrintReady() {
             </section>
 
 
-            {showDiamondJewels && (
+            {showDiamondJewels && (diamondPrintRowCount > 0 || !saved) && (
               <section
-                className={`inv-panel ornament-panel diamond-panel ${invoicePrintRowCount > 6 && newPrintRowCount === 6 && diamondPrintRowCount > 0 ? "nkj-print-page-break-before" : ""}`}
+                className={`inv-panel ornament-panel diamond-panel ${invoicePrintRowCount > 7 && newPrintRowCount === 7 && diamondPrintRowCount > 0 ? "nkj-print-page-break-before" : ""} ${diamondPrintRowCount === 0 ? "nkj-empty-invoice-section" : ""}`}
+                onBlurCapture={(event) => {
+                  if (
+                    diamondPrintRowCount === 0 &&
+                    !event.currentTarget.contains(event.relatedTarget)
+                  ) {
+                    setShowDiamondJewels(false);
+                  }
+                }}
               >
                 <h3><Gem size={18} /> Diamond Ornaments Details</h3>
                 <div className="table-wrap">
@@ -1643,7 +1674,7 @@ async function waitForInvoicePrintReady() {
                           key={row.id ?? index}
                           className={[
                             rowHasAnyInput(row, DIAMOND_PRINT_FIELDS) ? "" : "nkj-print-empty-row",
-                            newPrintRowCount === 7 ? "" : isEighthEnteredInvoiceRow(diamondItems, index, DIAMOND_PRINT_FIELDS, newPrintRowCount) ? "nkj-print-page-break-before" : "",
+                            isEighthEnteredInvoiceRow(diamondItems, index, DIAMOND_PRINT_FIELDS, newPrintRowCount) ? "nkj-print-page-break-before" : "",
                           ].filter(Boolean).join(" ")}
                         >
                           <td>{index + 1}</td>
@@ -1743,11 +1774,20 @@ async function waitForInvoicePrintReady() {
                 </div>
               </section>
             )}
-            <section
-              className={`inv-panel ornament-panel old-panel ${invoicePrintRowCount > 6 && newPrintRowCount + diamondPrintRowCount === 6 && oldPrintRowCount > 0 ? "nkj-print-page-break-before" : ""}`}
-            >
-              <h3>
-                <ArrowLeftRight size={18} /> Old / Exchange Ornaments Details
+            {(oldPrintRowCount > 0 || (oldSectionOpen && !saved)) && (
+              <section
+                className={`inv-panel ornament-panel old-panel ${invoicePrintRowCount > 7 && newPrintRowCount + diamondPrintRowCount === 7 && oldPrintRowCount > 0 ? "nkj-print-page-break-before" : ""} ${oldPrintRowCount === 0 ? "nkj-empty-invoice-section" : ""}`}
+                onBlurCapture={(event) => {
+                  if (
+                    oldPrintRowCount === 0 &&
+                    !event.currentTarget.contains(event.relatedTarget)
+                  ) {
+                    setOldSectionOpen(false);
+                  }
+                }}
+              >
+                <h3>
+                  <ArrowLeftRight size={18} /> Old / Exchange Ornaments Details
               </h3>
 
               <div className="table-wrap">
@@ -1780,7 +1820,7 @@ async function waitForInvoicePrintReady() {
                         key={i}
                         className={[
                           rowHasAnyInput(x, OLD_PRINT_FIELDS) ? "" : "nkj-print-empty-row",
-                          newPrintRowCount + diamondPrintRowCount === 7 ? "" : isEighthEnteredInvoiceRow(oldItems, i, OLD_PRINT_FIELDS, newPrintRowCount + diamondPrintRowCount) ? "nkj-print-page-break-before" : "",
+                          isEighthEnteredInvoiceRow(oldItems, i, OLD_PRINT_FIELDS, newPrintRowCount + diamondPrintRowCount) ? "nkj-print-page-break-before" : "",
                         ].filter(Boolean).join(" ")}
                       >
                         <td>{i + 1}</td>
@@ -1899,7 +1939,8 @@ async function waitForInvoicePrintReady() {
                   Total Old Value (₹) : <strong>₹ {money(oldTotal)}</strong>
                 </b>
               </div>
-            </section>
+              </section>
+            )}
           </div>
 
           <BillingSummary
@@ -2191,9 +2232,6 @@ function SavedInvoicePrintSheet({ invoice }) {
   const data = parseInvoiceDetails(invoice);
   const newRows = invoiceRows(data.newItems);
   const oldRows = invoiceRows(data.oldItems);
-  // Keep the Old / Exchange panel visible in saved invoices even when the
-  // saved record contains no old-ornament rows.
-  const savedOldRows = oldRows.length ? oldRows : [blankOld()];
   const diamondRows = invoiceRows(data.diamondItems);
   const calculatedNewTotal = newRows.reduce((sum, row) => sum + newAmt(row), 0);
   const calculatedOldTotal = oldRows.reduce((sum, row) => sum + oldAmt(row), 0);
@@ -2343,9 +2381,9 @@ function SavedInvoicePrintSheet({ invoice }) {
           </section>
 
 
-          {showDiamondJewels && (
+          {showDiamondJewels && diamondPrintRowCount > 0 && (
             <section
-              className={`inv-panel ornament-panel diamond-panel ${invoicePrintRowCount > 6 && newPrintRowCount === 6 && diamondPrintRowCount > 0 ? "nkj-print-page-break-before" : ""}`}
+              className={`inv-panel ornament-panel diamond-panel ${invoicePrintRowCount > 7 && newPrintRowCount === 7 && diamondPrintRowCount > 0 ? "nkj-print-page-break-before" : ""}`}
             >
               <h3><Gem size={18} /> Diamond Ornaments Details</h3>
               <div className="table-wrap">
@@ -2363,7 +2401,7 @@ function SavedInvoicePrintSheet({ invoice }) {
                         key={row.id ?? index}
                         className={[
                           rowHasAnyInput(row, DIAMOND_PRINT_FIELDS) ? "" : "nkj-print-empty-row",
-                          newPrintRowCount === 7 ? "" : isEighthEnteredInvoiceRow(diamondRows, index, DIAMOND_PRINT_FIELDS, newPrintRowCount) ? "nkj-print-page-break-before" : "",
+                          isEighthEnteredInvoiceRow(diamondRows, index, DIAMOND_PRINT_FIELDS, newPrintRowCount) ? "nkj-print-page-break-before" : "",
                         ].filter(Boolean).join(" ")}
                       >
                         <td>{index + 1}</td>
@@ -2391,10 +2429,11 @@ function SavedInvoicePrintSheet({ invoice }) {
               </div>
             </section>
           )}
-          <section
-            className={`inv-panel ornament-panel old-panel ${invoicePrintRowCount > 6 && newPrintRowCount + diamondPrintRowCount === 6 && oldPrintRowCount > 0 ? "nkj-print-page-break-before" : ""}`}
-          >
-            <h3><ArrowLeftRight size={18} /> Old / Exchange Ornaments Details</h3>
+          {oldPrintRowCount > 0 && (
+            <section
+              className={`inv-panel ornament-panel old-panel ${invoicePrintRowCount > 7 && newPrintRowCount + diamondPrintRowCount === 7 && oldPrintRowCount > 0 ? "nkj-print-page-break-before" : ""}`}
+            >
+              <h3><ArrowLeftRight size={18} /> Old / Exchange Ornaments Details</h3>
             <div className="table-wrap">
               <table className="items-table old-items-table">
                 <thead>
@@ -2405,12 +2444,12 @@ function SavedInvoicePrintSheet({ invoice }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {savedOldRows.map((row, index) => (
+                  {oldRows.map((row, index) => (
                     <tr
                       key={row.id ?? index}
                       className={[
                         rowHasAnyInput(row, OLD_PRINT_FIELDS) ? "" : "nkj-print-empty-row",
-                        newPrintRowCount + diamondPrintRowCount === 7 ? "" : isEighthEnteredInvoiceRow(oldRows, index, OLD_PRINT_FIELDS, newPrintRowCount + diamondPrintRowCount) ? "nkj-print-page-break-before" : "",
+                        isEighthEnteredInvoiceRow(oldRows, index, OLD_PRINT_FIELDS, newPrintRowCount + diamondPrintRowCount) ? "nkj-print-page-break-before" : "",
                       ].filter(Boolean).join(" ")}
                     >
                       <td>{index + 1}</td>
@@ -2428,7 +2467,8 @@ function SavedInvoicePrintSheet({ invoice }) {
             <div className="row-end">
               <b>Total Old Value (₹) : <strong>₹ {money(oldTotal)}</strong></b>
             </div>
-          </section>
+            </section>
+          )}
         </div>
 
         <BillingSummary
