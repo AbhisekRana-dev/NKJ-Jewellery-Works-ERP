@@ -3219,3 +3219,31 @@ body.nkj-owner-layout .nkj-saved-panel .nkj-saved-table .empty {
   #invoice-print .diamond-panel .row-end button { display:none !important; }
   #invoice-print .diamond-panel .row-end { justify-content:flex-end !important; }
 }
+
+
+/* Match Diamond Making Charge to the existing New Ornaments MC control. */
+.invoice-page-body-scale .diamond-items-table th:nth-child(8),
+.invoice-page-body-scale .diamond-items-table td:nth-child(8) {
+  width: 16% !important;
+  min-width: 170px !important;
+}
+.invoice-page-body-scale .diamond-items-table td.making-charge-cell .making-charge-editor {
+  display: grid !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  gap: 5px !important;
+}
+.invoice-page-body-scale .diamond-items-table .making-charge-mode-picker {
+  display: flex !important;
+  justify-content: center !important;
+  gap: 13px !important;
+  min-height: 18px !important;
+}
+.invoice-page-body-scale .diamond-items-table .making-charge-percent-row {
+  display: grid !important;
+  grid-template-columns: minmax(54px, .78fr) 15px minmax(82px, 1.22fr) !important;
+  align-items: center !important;
+  gap: 5px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
