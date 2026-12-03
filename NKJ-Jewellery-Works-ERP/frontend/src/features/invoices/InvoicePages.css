@@ -3088,10 +3088,31 @@ body.nkj-owner-layout .nkj-saved-panel .nkj-saved-table .empty {
     display: none !important;
   }
 
-  /* Hide the page heading, GST toolbar and action/status siblings so they
-     cannot reserve space before the invoice or push it off the first page. */
-  body:has(#invoice-print:not(.nkj-saved-invoice-sheet)) main.invoice-container > :not(#invoice-print) {
+  /* The live invoice is nested inside .invoice-page-body-scale.
+     Keep that wrapper in the print tree, but hide its heading and toolbar
+     siblings so only the invoice sheet is sent to the printer. */
+  body:has(#invoice-print:not(.nkj-saved-invoice-sheet)) main.invoice-container > :not(.invoice-page-body-scale) {
     display: none !important;
+  }
+
+  body:has(#invoice-print:not(.nkj-saved-invoice-sheet)) .invoice-page-body-scale > :not(#invoice-print) {
+    display: none !important;
+  }
+
+  body:has(#invoice-print:not(.nkj-saved-invoice-sheet)) .invoice-page-body-scale {
+    display: block !important;
+    position: static !important;
+    width: 291mm !important;
+    min-width: 0 !important;
+    max-width: 291mm !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    zoom: 1 !important;
+    transform: none !important;
   }
 
   body:has(#invoice-print:not(.nkj-saved-invoice-sheet)) #invoice-print {
