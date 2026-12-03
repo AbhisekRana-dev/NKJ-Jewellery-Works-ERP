@@ -4874,3 +4874,117 @@ body.nkj-owner-layout .nkj-saved-panel .nkj-saved-table .empty {
     box-sizing: border-box !important;
   }
 }
+
+/* ================================================================
+   COMPACT THREE-SECTION ORNAMENT LAYOUT
+   Keep the three ornament tables stacked and content-sized. The old
+   exchange editor is always available on screen; it is omitted from
+   print when it contains no actual entered detail.
+================================================================ */
+
+.invoice-sheet.nkj-reference-layout .inv-main {
+  align-items: start !important;
+  grid-auto-rows: min-content !important;
+}
+
+.invoice-sheet.nkj-reference-layout .inv-left {
+  display: flex !important;
+  flex-direction: column !important;
+  align-self: start !important;
+  align-items: stretch !important;
+  height: auto !important;
+  min-height: 0 !important;
+  gap: 6px !important;
+}
+
+.invoice-sheet.nkj-reference-layout .inv-left > .ornament-panel {
+  flex: 0 0 auto !important;
+  align-self: stretch !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+}
+
+.invoice-sheet.nkj-reference-layout .diamond-panel,
+.invoice-sheet.nkj-reference-layout .old-panel {
+  display: block !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+}
+
+.invoice-sheet.nkj-reference-layout .inv-main > .billing-summary {
+  align-self: start !important;
+  height: fit-content !important;
+  min-height: 0 !important;
+}
+
+.invoice-sheet.nkj-reference-layout .items-table {
+  height: auto !important;
+}
+
+.invoice-sheet.nkj-reference-layout .items-table tbody tr {
+  height: auto !important;
+}
+
+.invoice-sheet.nkj-reference-layout .items-table td {
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 3px 3px !important;
+  line-height: 1.12 !important;
+}
+
+.invoice-sheet.nkj-reference-layout .ornament-panel h3 {
+  margin: 0 0 4px !important;
+  padding: 0 !important;
+}
+
+.invoice-sheet.nkj-reference-layout .row-end {
+  margin-top: 4px !important;
+  padding-top: 3px !important;
+}
+
+/* Empty old section stays available for entry on screen, but does not
+   occupy space in the printed/PDF invoice. */
+.invoice-sheet.nkj-reference-layout .old-panel.nkj-empty-invoice-section {
+  display: block !important;
+}
+
+@media print {
+  #invoice-print.nkj-reference-layout .inv-main {
+    align-items: start !important;
+    grid-auto-rows: min-content !important;
+  }
+
+  #invoice-print.nkj-reference-layout .inv-left {
+    display: flex !important;
+    flex-direction: column !important;
+    align-self: start !important;
+    height: auto !important;
+    min-height: 0 !important;
+    gap: 1.4mm !important;
+  }
+
+  #invoice-print.nkj-reference-layout .inv-left > .ornament-panel {
+    flex: 0 0 auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+  }
+
+  #invoice-print.nkj-reference-layout .inv-main > .billing-summary {
+    align-self: start !important;
+    height: fit-content !important;
+  }
+
+  #invoice-print.nkj-reference-layout .old-panel.nkj-empty-invoice-section,
+  #invoice-print.nkj-reference-layout .diamond-panel.nkj-empty-invoice-section {
+    display: none !important;
+  }
+
+  #invoice-print.nkj-reference-layout .items-table td {
+    height: auto !important;
+    min-height: 0 !important;
+    padding: .55mm .35mm !important;
+  }
+}
