@@ -576,6 +576,9 @@ export function InvoicePage() {
   const [showPrintReady, setShowPrintReady] = useState(false);
   const saveInProgressRef = useRef(false);
   const skipNextDraftPersistRef = useRef(false);
+  // Ref keeps the print-after-save intent stable across the asynchronous
+  // PIN verification and invoice POST, independent of React render timing.
+  const printAfterSaveRef = useRef(false);
 
   useEffect(() => {
     if (location.state?.copyInvoice || location.state?.editInvoice || location.state?.startNewInvoice) {
@@ -1051,12 +1054,13 @@ export function InvoicePage() {
       setSuccessMessage("");
       return;
     }
+    printAfterSaveRef.current = false;
     setPendingPrintAfterSave(false);
     setShowSavePin(true);
   }
 
   async function saveInvoiceWithPin(ticket) {
-    const shouldPrintAfterSave = pendingPrintAfterSave;
+    const shouldPrintAfterSave = printAfterSaveRef.current || pendingPrintAfterSave;
     const result = await persistInvoice(ticket);
     if (!result?.id || !result?.invoiceNo) {
       throw new Error("The server did not confirm that the invoice was saved. Printing has been stopped; your draft is still available.");
@@ -1064,8 +1068,10 @@ export function InvoicePage() {
 
     setShowSavePin(false);
     setPendingPrintAfterSave(false);
+    printAfterSaveRef.current = false;
 
     if (shouldPrintAfterSave) {
+      setError("");
       setSuccessMessage(`Invoice ${result.invoiceNo} saved successfully. Step 2 of 2: verify the PRINT PIN to open the print preview.`);
       setShowInvoicePin(true);
     }
@@ -1088,12 +1094,14 @@ export function InvoicePage() {
       // One click starts the two-stage secure flow:
       // 1) SAVE PIN -> persist the invoice to PostgreSQL.
       // 2) PRINT PIN -> authorize the native A4 landscape print preview.
+      printAfterSaveRef.current = true;
       setPendingPrintAfterSave(true);
       setSuccessMessage("Step 1 of 2: verify the SAVE PIN. The invoice will be saved before printing.");
       setShowSavePin(true);
       return;
     }
 
+    printAfterSaveRef.current = false;
     setPendingPrintAfterSave(false);
     setSuccessMessage(`Invoice ${invoiceNo} is already saved. Verify the PRINT PIN to open the print preview.`);
     setShowInvoicePin(true);
@@ -2173,6 +2181,7 @@ async function waitForInvoicePrintReady() {
           onClose={() => {
             setShowSavePin(false);
             setPendingPrintAfterSave(false);
+            printAfterSaveRef.current = false;
           }}
           onVerified={saveInvoiceWithPin}
           title={pendingPrintAfterSave ? "Step 1 of 2: Save Invoice" : isEditingSavedInvoice ? "Authorize invoice update" : "Authorize invoice saving"}
