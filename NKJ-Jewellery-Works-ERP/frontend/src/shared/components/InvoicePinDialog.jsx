@@ -28,8 +28,8 @@ export default function InvoicePinDialog({
     event.preventDefault();
     setError("");
 
-    if (purpose === "PRINT" && !invoiceId) {
-      setError("A saved invoice is required before PIN verification.");
+    if (purpose === "PRINT" && !invoiceId && !idempotencyKey) {
+      setError("The invoice print request is missing. Close this dialog and try again.");
       return;
     }
     if (purpose === "SAVE" && !invoiceId && !idempotencyKey) {

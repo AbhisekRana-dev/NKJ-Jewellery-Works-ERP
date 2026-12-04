@@ -2,6 +2,8 @@ package com.nkj.billing.service;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -49,7 +51,7 @@ class InvoicePinServiceTest {
     void newInvoiceSaveTicketIsBoundToItsIdempotencyKeyAndSingleUse() {
         String ticket = service.verify(TEST_PIN, CLIENT_IP, null, "SAVE", IDEMPOTENCY_KEY);
 
-        assertDoesNotThrow(() -> service.consumeForSave(ticket, CLIENT_IP, null, IDEMPOTENCY_KEY));
+        assertFalse(service.consumeForSave(ticket, CLIENT_IP, null, IDEMPOTENCY_KEY));
         assertThrows(IllegalArgumentException.class,
                 () -> service.consumeForSave(ticket, CLIENT_IP, null, IDEMPOTENCY_KEY));
     }
@@ -100,11 +102,23 @@ class InvoicePinServiceTest {
     }
 
     @Test
-    void printTicketCannotBeUsedToSaveAnInvoice() {
-        String ticket = service.verify(TEST_PIN, CLIENT_IP, EXISTING_INVOICE_ID);
+    void printPinCanAuthorizeSaveAndThenIssueOneTimePrintTicket() {
+        String saveAndPrintTicket = service.verify(TEST_PIN, CLIENT_IP, null, "PRINT", IDEMPOTENCY_KEY, CLIENT_ID);
+        assertThrows(IllegalArgumentException.class, () -> service.consumeForSave(
+                saveAndPrintTicket, CLIENT_IP, null, "different-request-key", CLIENT_ID));
+        assertTrue(service.consumeForSave(saveAndPrintTicket, CLIENT_IP, null, IDEMPOTENCY_KEY, CLIENT_ID));
+        assertThrows(IllegalArgumentException.class, () -> service.consumeForSave(saveAndPrintTicket, CLIENT_IP, null, IDEMPOTENCY_KEY, CLIENT_ID));
+        String printTicket = service.issuePrintTicketAfterSave(EXISTING_INVOICE_ID, CLIENT_IP, CLIENT_ID);
+        assertDoesNotThrow(() -> service.consume(printTicket, CLIENT_IP, EXISTING_INVOICE_ID, CLIENT_ID));
+        assertThrows(IllegalArgumentException.class, () -> service.consume(printTicket, CLIENT_IP, EXISTING_INVOICE_ID, CLIENT_ID));
+    }
 
-        assertThrows(IllegalArgumentException.class,
-                () -> service.consumeForSave(ticket, CLIENT_IP, EXISTING_INVOICE_ID, null));
+    @Test
+    void printPinCanAuthorizeAnExistingInvoiceEditAndThenPrinting() {
+        String ticket = service.verify(TEST_PIN, CLIENT_IP, EXISTING_INVOICE_ID, "PRINT", null, CLIENT_ID);
+        assertTrue(service.consumeForSave(ticket, CLIENT_IP, EXISTING_INVOICE_ID, null, CLIENT_ID));
+        String printTicket = service.issuePrintTicketAfterSave(EXISTING_INVOICE_ID, CLIENT_IP, CLIENT_ID);
+        assertDoesNotThrow(() -> service.consume(printTicket, CLIENT_IP, EXISTING_INVOICE_ID, CLIENT_ID));
     }
 
     @Test
@@ -123,9 +137,11 @@ class InvoicePinServiceTest {
     }
 
     @Test
-    void savePurposeRequiresIdempotencyKeyForNewInvoice() {
+    void pinPurposeRequiresIdempotencyKeyForNewInvoice() {
         assertThrows(IllegalArgumentException.class,
                 () -> service.verify(TEST_PIN, CLIENT_IP, null, "SAVE", null));
+        assertThrows(IllegalArgumentException.class,
+                () -> service.verify(TEST_PIN, CLIENT_IP, null, "PRINT", null));
     }
 
     private static byte[] deriveHash(String pin, byte[] salt) throws Exception {

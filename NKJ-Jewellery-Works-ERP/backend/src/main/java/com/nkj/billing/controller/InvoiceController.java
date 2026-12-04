@@ -101,10 +101,10 @@ public class InvoiceController {
                 requestKey
         );
 
-        // Consume the verified SAVE ticket before handling either a new insert
-        // or an idempotent retry. Bind the ticket to this exact request key so
-        // an unused/replayed ticket cannot authorize a different invoice.
-        invoicePins.consumeForSave(invoicePinTicket, servletRequest.getRemoteAddr(), null, requestKey, clientId);
+        // A SAVE ticket authorizes persistence only. A PRINT ticket authorizes
+        // this same persistence plus one immediate print of the resulting invoice.
+        boolean printAfterSave = invoicePins.consumeForSave(
+                invoicePinTicket, servletRequest.getRemoteAddr(), null, requestKey, clientId);
 
         Invoice existingInvoice = repo.findByIdempotencyKey(requestKey).orElse(null);
         if (existingInvoice != null) {
@@ -158,7 +158,12 @@ public class InvoiceController {
                         servletRequest.getRemoteAddr());
             }
             syncInvoiceCustomer(existingInvoice);
-            return view(existingInvoice);
+            Map<String, Object> response = new LinkedHashMap<>(view(existingInvoice));
+            if (printAfterSave) {
+                response.put("printTicket", invoicePins.issuePrintTicketAfterSave(
+                        existingInvoice.getId(), servletRequest.getRemoteAddr(), clientId));
+            }
+            return response;
         }
 
         validateMobileNumber(body);
@@ -237,7 +242,12 @@ public class InvoiceController {
                 )),
                 servletRequest.getRemoteAddr());
 
-        return view(invoice);
+        Map<String, Object> response = new LinkedHashMap<>(view(invoice));
+        if (printAfterSave) {
+            response.put("printTicket", invoicePins.issuePrintTicketAfterSave(
+                    invoice.getId(), servletRequest.getRemoteAddr(), clientId));
+        }
+        return response;
     }
 
     /**
@@ -280,8 +290,10 @@ public class InvoiceController {
             );
         }
 
-        // Bind the PIN authorization to the exact invoice being edited.
-        invoicePins.consumeForSave(invoicePinTicket, servletRequest.getRemoteAddr(), id, null, clientId);
+        // A PRINT PIN can authorize this edit and the immediate print; a SAVE
+        // PIN authorizes the edit only. Both tickets remain bound to this invoice.
+        boolean printAfterSave = invoicePins.consumeForSave(
+                invoicePinTicket, servletRequest.getRemoteAddr(), id, null, clientId);
 
         invoice.setShowGstin(booleanValue(body.get("showGstin"), true));
         invoice.setCustomerName(customerName);
@@ -324,7 +336,12 @@ public class InvoiceController {
                 servletRequest.getRemoteAddr()
         );
 
-        return view(invoice);
+        Map<String, Object> response = new LinkedHashMap<>(view(invoice));
+        if (printAfterSave) {
+            response.put("printTicket", invoicePins.issuePrintTicketAfterSave(
+                    invoice.getId(), servletRequest.getRemoteAddr(), clientId));
+        }
+        return response;
     }
 
     /**

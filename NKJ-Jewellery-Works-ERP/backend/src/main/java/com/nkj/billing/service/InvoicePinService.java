@@ -29,9 +29,9 @@ public class InvoicePinService {
     public InvoicePinService(JdbcTemplate jdbc) { this.jdbc = jdbc; }
 
     /**
-     * Issue a one-time ticket for either saving/updating or printing an invoice.
-     * SAVE tickets may be unbound for a new invoice or bound to an existing
-     * invoice ID for an edit. PRINT tickets must always target a saved invoice.
+     * Issue a one-time ticket for saving/updating or printing an invoice.
+     * PRINT tickets can target a saved invoice or a new invoice's idempotency
+     * key when one PIN authorizes save-and-print together.
      */
     public synchronized String verify(String pin, String ip, Long invoiceId) {
         return verify(pin, ip, invoiceId, "PRINT");
@@ -60,22 +60,17 @@ public class InvoicePinService {
         if (!"PRINT".equals(purpose) && !"SAVE".equals(purpose)) {
             throw new IllegalArgumentException("Unsupported invoice PIN purpose.");
         }
-        if ("PRINT".equals(purpose) && invoiceId == null) {
-            throw new IllegalArgumentException("A saved invoice is required before printing or downloading a PDF.");
-        }
         if (invoiceId != null) requireSavedInvoice(invoiceId);
 
         final String binding;
-        if ("SAVE".equals(purpose) && invoiceId == null) {
+        if (invoiceId == null) {
             String key = idempotencyKey == null ? "" : idempotencyKey.trim();
             if (!key.matches("[A-Za-z0-9._:-]{1,120}")) {
-                throw new IllegalArgumentException("A valid invoice save request key is required for PIN verification.");
+                throw new IllegalArgumentException("A valid invoice request key is required for PIN verification.");
             }
             binding = "IDEMPOTENCY:" + key;
-        } else if (invoiceId != null) {
-            binding = "INVOICE:" + invoiceId;
         } else {
-            binding = "";
+            binding = "INVOICE:" + invoiceId;
         }
         String key = (ip == null || ip.isBlank()) ? "unknown" : ip;
         String ticketClientBinding = clientBinding(clientId, ip);
@@ -141,13 +136,15 @@ public class InvoicePinService {
      * Consume the one-time PIN ticket immediately before a new invoice is
      * inserted or a saved invoice is updated. The ticket is bound to the
      * intended existing invoice ID for edits, or null for a new invoice.
+     * Returns true when a PRINT ticket authorized saving and another one-time
+     * PRINT ticket must be issued after persistence completes.
      */
-    public synchronized void consumeForSave(String token, String ip, Long invoiceId, String idempotencyKey) {
-        consumeForSave(token, ip, invoiceId, idempotencyKey, null);
+    public synchronized boolean consumeForSave(String token, String ip, Long invoiceId, String idempotencyKey) {
+        return consumeForSave(token, ip, invoiceId, idempotencyKey, null);
     }
 
-    public synchronized void consumeForSave(String token, String ip, Long invoiceId,
-                                            String idempotencyKey, String clientId) {
+    public synchronized boolean consumeForSave(String token, String ip, Long invoiceId,
+                                               String idempotencyKey, String clientId) {
         if (token == null || token.isBlank()) {
             throw new IllegalArgumentException("Verify the invoice security PIN before saving this invoice.");
         }
@@ -161,7 +158,8 @@ public class InvoicePinService {
             expectedBinding = "INVOICE:" + invoiceId;
         }
         if (ticket == null || ticket.expiresAt() < System.currentTimeMillis() ||
-                !"SAVE".equals(ticket.purpose()) || !ticket.clientBinding().equals(expectedClientBinding) ||
+                !("SAVE".equals(ticket.purpose()) || "PRINT".equals(ticket.purpose())) ||
+                !ticket.clientBinding().equals(expectedClientBinding) ||
                 !java.util.Objects.equals(ticket.invoiceId(), invoiceId) ||
                 !expectedBinding.equals(ticket.binding())) {
             throw new IllegalArgumentException("Invoice PIN verification expired or does not match this save request. Verify the PIN again.");
@@ -170,7 +168,25 @@ public class InvoicePinService {
         // Preserve the one-time guarantee while avoiding premature ticket
         // consumption on a mismatched proxy source IP or browser client ID.
         tickets.remove(token, ticket);
-        audit("PIN_SAVE_TICKET_CONSUMED", invoiceId, ip, Map.of("purpose", "SAVE"));
+        boolean printAfterSave = "PRINT".equals(ticket.purpose());
+        audit(printAfterSave ? "PIN_PRINT_SAVE_TICKET_CONSUMED" : "PIN_SAVE_TICKET_CONSUMED",
+                invoiceId, ip, Map.of("purpose", ticket.purpose()));
+        return printAfterSave;
+    }
+
+    public synchronized String issuePrintTicketAfterSave(Long invoiceId, String ip, String clientId) {
+        requireSavedInvoice(invoiceId);
+        long now = System.currentTimeMillis();
+        byte[] bytes = new byte[32];
+        random.nextBytes(bytes);
+        String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        long expiresAt = now + TICKET_TTL_MS;
+        tickets.put(token, new Ticket(clientBinding(clientId, ip), expiresAt,
+                invoiceId, "PRINT", "INVOICE:" + invoiceId));
+        audit("PIN_PRINT_TICKET_ISSUED_AFTER_SAVE", invoiceId,
+                (ip == null || ip.isBlank()) ? "unknown" : ip,
+                Map.of("purpose", "PRINT", "expiresAt", Instant.ofEpochMilli(expiresAt).toString()));
+        return token;
     }
 
     private void requireSavedInvoice(Long invoiceId) {
