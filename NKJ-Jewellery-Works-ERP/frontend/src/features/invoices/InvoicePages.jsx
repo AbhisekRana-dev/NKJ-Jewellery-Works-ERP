@@ -150,7 +150,7 @@ function hasInvoiceLineItems(invoice) {
     newItems.some((row) => rowHasAnyInput(row, NEW_PRINT_FIELDS)) ||
     oldItems.some((row) => rowHasAnyInput(row, ["description", "purity", "pureWeight", "rate"])) ||
     (data.showDiamondJewels !== false && invoiceRows(data.diamondItems).some((row) =>
-      rowHasAnyInput(row, ["description", "purity", "goldWeight", "goldRate", "diamondWeight", "diamondRate", "makingCharge", "makingChargeFixedAmount", "makingChargePercent", "diamondSettingCharge", "stampCharge"])
+      rowHasAnyInput(row, DIAMOND_PRINT_FIELDS)
     ))
   );
 }
@@ -725,10 +725,10 @@ export function InvoicePage() {
   };
 
   const hasNewItemDetails = newItems.some((row) =>
-    rowHasAnyInput(row, ["description", "purity", "netWeight", "rate", "makingCharge", "makingChargeFlatAmount", "makingChargePercent", "stampCharge", "extraCharge"]),
+    rowHasAnyInput(row, NEW_PRINT_FIELDS),
   );
   const hasOldItemDetails = oldItems.some((row) =>
-    rowHasAnyInput(row, ["description", "purity", "pureWeight", "rate"]),
+    rowHasAnyInput(row, OLD_PRINT_FIELDS),
   );
   const hasDiamondItemDetails = showDiamondJewels && diamondItems.some((row) =>
     rowHasAnyInput(row, DIAMOND_PRINT_FIELDS),
