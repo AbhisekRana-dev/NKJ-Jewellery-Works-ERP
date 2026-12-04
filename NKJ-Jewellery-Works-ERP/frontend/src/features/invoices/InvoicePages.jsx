@@ -122,14 +122,13 @@ function invoiceRows(value) {
 function rowHasAnyInput(row, fields) {
   return fields.some((field) => {
     const value = row?.[field];
-    if (value === null || value === undefined || String(value).trim() === "") return false;
-    if (typeof value === "number" && value === 0) return false;
-    if (typeof value === "string" && Number.isFinite(Number(value)) && Number(value) === 0) return false;
-    return true;
+    return value !== null && value !== undefined && String(value).trim() !== "";
   });
 }
 
-const NEW_PRINT_FIELDS = ["description", "purity", "netWeight", "rate", "makingCharge", "makingChargeFlatAmount", "makingChargePercent", "stampCharge", "extraCharge"];
+// makingCharge is a calculated payload value, often 0 even for an untouched row.
+// It must not make an otherwise blank row appear as an entered row.
+const NEW_PRINT_FIELDS = ["description", "purity", "netWeight", "rate", "makingChargeFlatAmount", "makingChargePercent", "stampCharge", "extraCharge"];
 const DIAMOND_PRINT_FIELDS = ["description", "purity", "goldWeight", "goldRate", "diamondWeight", "diamondRate", "makingChargeFixedAmount", "makingChargePercent", "diamondSettingCharge", "stampCharge"];
 const OLD_PRINT_FIELDS = ["description", "purity", "pureWeight", "rate"];
 
@@ -148,7 +147,7 @@ function hasInvoiceLineItems(invoice) {
   const newItems = invoiceRows(data.newItems);
   const oldItems = invoiceRows(data.oldItems);
   return (
-    newItems.some((row) => rowHasAnyInput(row, ["description", "purity", "netWeight", "rate", "makingCharge", "makingChargeFlatAmount", "makingChargePercent", "stampCharge", "extraCharge"])) ||
+    newItems.some((row) => rowHasAnyInput(row, NEW_PRINT_FIELDS)) ||
     oldItems.some((row) => rowHasAnyInput(row, ["description", "purity", "pureWeight", "rate"])) ||
     (data.showDiamondJewels !== false && invoiceRows(data.diamondItems).some((row) =>
       rowHasAnyInput(row, ["description", "purity", "goldWeight", "goldRate", "diamondWeight", "diamondRate", "makingCharge", "makingChargeFixedAmount", "makingChargePercent", "diamondSettingCharge", "stampCharge"])
@@ -481,6 +480,7 @@ export function InvoicePage() {
   // Capture the account namespace before inactivity logout clears nkj_user.
   // The key remains stable for this form instance and never contains a token.
   const invoiceOwnerRef = useRef(null);
+  const printShortcutActionRef = useRef(null);
   if (invoiceOwnerRef.current === null) {
     try {
       invoiceOwnerRef.current = localStorage.getItem("nkj_user") || "guest";
@@ -739,17 +739,7 @@ export function InvoicePage() {
     event?.stopPropagation();
 
     const previousRow = newItems[newItems.length - 1];
-    const hasPreviousRowDetail = rowHasAnyInput(previousRow, [
-      "description",
-      "purity",
-      "netWeight",
-      "rate",
-      "makingCharge",
-      "makingChargeFlatAmount",
-      "makingChargePercent",
-      "stampCharge",
-      "extraCharge",
-    ]);
+    const hasPreviousRowDetail = rowHasAnyInput(previousRow, NEW_PRINT_FIELDS);
 
     if (!hasPreviousRowDetail) {
       setError("Please enter details in the previous ornament row");
@@ -760,18 +750,13 @@ export function InvoicePage() {
     setNewItems((current) => [...current, blankNew()]);
   };
 
-  // Add an old/exchange row only when the current last row has at least
-  // one meaningful detail. Zero weight/rate values do not count as details.
+  // Add an old/exchange row once any field in the current row is entered.
   const addOldOrnamentRow = (event) => {
     event?.preventDefault();
     event?.stopPropagation();
 
     const previousRow = oldItems[oldItems.length - 1];
-    const hasPreviousRowDetail =
-      String(previousRow?.description ?? "").trim() !== "" ||
-      String(previousRow?.purity ?? "").trim() !== "" ||
-      Number(previousRow?.pureWeight) > 0 ||
-      Number(previousRow?.rate) > 0;
+    const hasPreviousRowDetail = rowHasAnyInput(previousRow, OLD_PRINT_FIELDS);
 
     if (!hasPreviousRowDetail) {
       setError("Please enter at least one detail in the previous old ornament row before adding another row.");
@@ -911,8 +896,8 @@ export function InvoicePage() {
       return raw !== "" && (!Number.isFinite(Number(raw)) || Number(raw) < 0);
     });
     const invalidNewItem = newItems.some((row) =>
-      rowHasAnyInput(row, ["description", "purity", "netWeight", "rate", "makingCharge", "makingChargeFlatAmount", "makingChargePercent", "stampCharge", "extraCharge"]) &&
-      hasInvalidNumber(row, ["netWeight", "rate", "makingCharge", "makingChargeFlatAmount", "makingChargePercent", "stampCharge", "extraCharge"]),
+      rowHasAnyInput(row, NEW_PRINT_FIELDS) &&
+      hasInvalidNumber(row, ["netWeight", "rate", "makingChargeFlatAmount", "makingChargePercent", "stampCharge", "extraCharge"]),
     );
     if (invalidNewItem) return "New ornament weights, rates, and charges must be valid non-negative numbers.";
 
@@ -1112,24 +1097,28 @@ export function InvoicePage() {
     setShowInvoicePin(true);
   }
 
+  // Keep the document shortcut connected to the latest render's print flow.
+  printShortcutActionRef.current = requestPrintPin;
+
   useEffect(() => {
     const handleInvoicePrintShortcut = (event) => {
       const isPrintShortcut =
         (event.ctrlKey || event.metaKey) &&
-        String(event.key || "").toLowerCase() === "p";
+        (String(event.key || "").toLowerCase() === "p" || event.code === "KeyP");
 
-      if (!isPrintShortcut) return;
+      if (!isPrintShortcut || !event.cancelable) return;
 
-      // Prevent the browser's native print command from bypassing invoice
-      // validation and the ERP's SAVE/PRINT PIN authorization flow.
+      // Route Ctrl+P/Cmd+P through the same validation and secure
+      // SAVE/PRINT PIN flow as the invoice's Download / Print button.
       event.preventDefault();
       event.stopPropagation();
-      requestPrintPin();
+      event.stopImmediatePropagation?.();
+      printShortcutActionRef.current?.();
     };
 
-    window.addEventListener("keydown", handleInvoicePrintShortcut, true);
-    return () => window.removeEventListener("keydown", handleInvoicePrintShortcut, true);
-  });
+    document.addEventListener("keydown", handleInvoicePrintShortcut, true);
+    return () => document.removeEventListener("keydown", handleInvoicePrintShortcut, true);
+  }, []);
 
 async function waitForInvoicePrintReady() {
   const invoice = document.getElementById("invoice-print");
