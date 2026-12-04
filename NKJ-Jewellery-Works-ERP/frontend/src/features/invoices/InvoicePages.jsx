@@ -104,13 +104,15 @@ async function openInvoicePrintPreview(onAfterPrint) {
   invoicePrintDialogActive = true;
   let released = false;
   let fallbackTimer = null;
-  const release = () => {
+  const release = (notifyAfterPrint = true) => {
     if (released) return;
     released = true;
     window.removeEventListener("afterprint", release);
     if (fallbackTimer !== null) window.clearTimeout(fallbackTimer);
     invoicePrintDialogActive = false;
-    try { onAfterPrint?.(); } catch (error) { console.error("Invoice after-print cleanup failed:", error); }
+    if (notifyAfterPrint) {
+      try { onAfterPrint?.(); } catch (error) { console.error("Invoice after-print cleanup failed:", error); }
+    }
   };
 
   try {
@@ -124,7 +126,7 @@ async function openInvoicePrintPreview(onAfterPrint) {
     window.print();
     return true;
   } catch (error) {
-    release();
+    release(false);
     throw error;
   }
 }
@@ -1179,15 +1181,15 @@ export function InvoicePage() {
         throw new Error("The server did not confirm the invoice save. PDF generation was stopped.");
       }
 
-      setShowSavePin(false);
-      setPendingPrintAfterSave(false);
-      setPendingPdfAfterSave(false);
       await waitForInvoicePrintReady();
       const file = await createInvoicePdfFile({
         id: result.id,
         invoiceNo: result.invoiceNo,
       });
       downloadInvoicePdfFile(file);
+      setShowSavePin(false);
+      setPendingPrintAfterSave(false);
+      setPendingPdfAfterSave(false);
       setSuccessMessage(`Invoice ${result.invoiceNo} was saved and its PDF was downloaded.`);
     } finally {
       pdfDownloadInProgressRef.current = false;
@@ -1240,10 +1242,10 @@ export function InvoicePage() {
         method: "POST",
         body: JSON.stringify({ ticket, invoiceId }),
       });
-      setShowInvoicePin(false);
       await waitForInvoicePrintReady();
       const file = await createInvoicePdfFile({ id: invoiceId, invoiceNo });
       downloadInvoicePdfFile(file);
+      setShowInvoicePin(false);
       setSuccessMessage(`Invoice ${invoiceNo} PDF downloaded successfully.`);
     } finally {
       pdfDownloadInProgressRef.current = false;
@@ -1261,6 +1263,7 @@ export function InvoicePage() {
   function requestPrintPin() {
     if (saving || isPrintPreparing || showSavePin || showInvoicePin) return;
 
+    printPinActionRef.current = "PRINT";
     setCalculatorOpen(false);
     setError("");
     setSuccessMessage("");
@@ -1297,6 +1300,7 @@ export function InvoicePage() {
     setError("");
 
     const printedInvoiceNo = invoiceNo;
+    let printTicketConsumed = false;
     try {
       if (!invoiceId || !invoiceNo) {
         throw new Error("Save the invoice successfully before printing.");
@@ -1306,6 +1310,7 @@ export function InvoicePage() {
         method: "POST",
         body: JSON.stringify({ ticket, invoiceId }),
       });
+      printTicketConsumed = true;
 
       setShowInvoicePin(false);
       await openInvoicePrintPreview(() => {
@@ -1318,7 +1323,7 @@ export function InvoicePage() {
         );
       });
     } catch (error) {
-      setShowInvoicePin(false);
+      if (printTicketConsumed) setShowInvoicePin(false);
       setIsPrintPreparing(false);
       setError(error.message || "Could not open the invoice print dialog.");
     }
@@ -3583,10 +3588,10 @@ export function SavedInvoices() {
         body: JSON.stringify({ ticket, invoiceId: selectedInvoice.id }),
       });
 
-      setShowPrintPin(false);
       await waitForInvoicePrintReady();
       const file = await createInvoicePdfFile(selectedInvoice);
       downloadInvoicePdfFile(file);
+      setShowPrintPin(false);
       setDetailSuccess(`Invoice ${selectedInvoice.invoiceNo} PDF downloaded successfully.`);
     } finally {
       setSavedPdfBusy(false);
