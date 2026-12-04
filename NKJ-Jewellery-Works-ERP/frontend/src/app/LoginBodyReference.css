@@ -1247,3 +1247,94 @@ html body:has(.app-layout.nkj-login-layout) .app-layout.nkj-login-layout > .jewe
   }
 }
 
+
+
+/* Exact left-side artwork from the user's second reference screenshot. */
+@media screen and (min-width:761px) {
+  html body .app-layout.nkj-login-layout > .app-content > .nkj-login-page::before,
+  html body .app-layout.nkj-login-layout > .app-content > .nkj-login-page::after {
+    content:none !important;
+    display:none !important;
+    background:none !important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-brand.nkj-login-reference-brand {
+    box-sizing:border-box !important;
+    position:relative !important;
+    z-index:3 !important;
+    display:flex !important;
+    flex-direction:row !important;
+    flex-wrap:nowrap !important;
+    align-items:stretch !important;
+    justify-content:stretch !important;
+    align-self:stretch !important;
+    justify-self:stretch !important;
+    gap:0 !important;
+    width:100% !important;
+    max-width:none !important;
+    min-width:0 !important;
+    min-height:0 !important;
+    height:100% !important;
+    margin:0 !important;
+    padding:0 !important;
+    overflow:hidden !important;
+    border:0 !important;
+    border-radius:0 !important;
+    background:transparent !important;
+    box-shadow:none !important;
+    text-shadow:none !important;
+    transform:none !important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-reference-strip {
+    display:block !important;
+    flex:1 1 12.5% !important;
+    width:12.5% !important;
+    min-width:0 !important;
+    max-width:12.5% !important;
+    height:100% !important;
+    margin:0 !important;
+    padding:0 !important;
+    border:0 !important;
+    border-radius:0 !important;
+    object-fit:fill !important;
+    object-position:center center !important;
+  }
+}
+
+@media screen and (max-width:760px) {
+  html body .app-layout.nkj-login-layout > .app-content > .nkj-login-page::before,
+  html body .app-layout.nkj-login-layout > .app-content > .nkj-login-page::after {
+    content:none !important;
+    display:none !important;
+    background:none !important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-brand.nkj-login-reference-brand {
+    box-sizing:border-box !important;
+    display:flex !important;
+    flex-flow:row nowrap !important;
+    align-items:stretch !important;
+    gap:0 !important;
+    width:100% !important;
+    max-width:none !important;
+    height:auto !important;
+    min-height:0 !important;
+    margin:0 !important;
+    padding:0 !important;
+    overflow:hidden !important;
+    background:transparent !important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-reference-strip {
+    display:block !important;
+    flex:1 1 12.5% !important;
+    width:12.5% !important;
+    max-width:12.5% !important;
+    min-width:0 !important;
+    height:auto !important;
+    margin:0 !important;
+    padding:0 !important;
+    object-fit:fill !important;
+  }
+}
