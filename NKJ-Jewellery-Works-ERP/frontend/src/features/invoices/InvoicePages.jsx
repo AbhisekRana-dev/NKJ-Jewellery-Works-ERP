@@ -1119,22 +1119,32 @@ export function InvoicePage() {
 
   useEffect(() => {
     const handleInvoicePrintShortcut = (event) => {
-      const isPrintShortcut =
-        (event.ctrlKey || event.metaKey) &&
-        (String(event.key || "").toLowerCase() === "p" || event.code === "KeyP");
+      const key = String(event.key || "").toLowerCase();
+      const keyCode = Number(event.keyCode || event.which || 0);
+      const isPKey = key === "p" || event.code === "KeyP" || keyCode === 80;
+      const hasPrintModifier = event.ctrlKey || event.metaKey;
 
-      if (!isPrintShortcut || !event.cancelable) return;
+      // Catch the shortcut even when focus is inside an invoice input,
+      // select, button, or modal. Do not intercept unrelated shortcuts.
+      if (!hasPrintModifier || !isPKey || !event.cancelable || event.repeat) return;
 
-      // Route Ctrl+P/Cmd+P through the same validation and secure
-      // SAVE/PRINT PIN flow as the invoice's Download / Print button.
       event.preventDefault();
       event.stopPropagation();
-      event.stopImmediatePropagation?.();
+      if (typeof event.stopImmediatePropagation === "function") {
+        event.stopImmediatePropagation();
+      }
+
+      // The ref always points to the latest React render, so the action is
+      // correct whether the invoice is new, already saved, PIN-authorized,
+      // or waiting at the final Print Now step.
       printShortcutActionRef.current?.();
     };
 
-    document.addEventListener("keydown", handleInvoicePrintShortcut, true);
-    return () => document.removeEventListener("keydown", handleInvoicePrintShortcut, true);
+    // Window capture runs before focused form controls and the document's
+    // bubble handlers. This is more reliable for keyboard shortcuts than a
+    // document-level listener alone.
+    window.addEventListener("keydown", handleInvoicePrintShortcut, true);
+    return () => window.removeEventListener("keydown", handleInvoicePrintShortcut, true);
   }, []);
 
 async function waitForInvoicePrintReady() {
