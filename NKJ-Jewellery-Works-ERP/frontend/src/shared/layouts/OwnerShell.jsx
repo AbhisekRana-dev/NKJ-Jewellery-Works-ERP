@@ -340,26 +340,14 @@ export function Nav({ active = "home", forcePublic = false }) {
     <header className="topbar nkj-public-topbar">
       <Link
         to="/"
-        className={`brand${active === "login" ? " nkj-login-navbar-brand" : ""}`}
+        className="brand"
         aria-label="Nandikishor Jewellery Works home"
         onClick={() => setPublicMenuOpen(false)}
       >
-        {active === "login" ? (
-          <>
-            <img
-              className="nkj-login-navbar-logo"
-              src="/nkj-sidebar-logo-ornate.png"
-              alt="NKJ"
-            />
-            <span className="nkj-login-navbar-divider" aria-hidden="true" />
-            <div className="nkj-login-navbar-copy">
-              <b>Nandikishor Jewellery Works</b>
-              <small><MapPin size={17} aria-hidden="true" /> Sasra, Gopiballavpur, Jhargram</small>
-            </div>
-          </>
-        ) : (
-          <div><b>Nandikishor Jewellery Works</b><small>Sasra, Gopiballavpur, Jhargram</small></div>
-        )}
+        <div>
+          <b>Nandikishor Jewellery Works</b>
+          <small>Sasra, Gopiballavpur, Jhargram</small>
+        </div>
       </Link>
       <button
         type="button"
