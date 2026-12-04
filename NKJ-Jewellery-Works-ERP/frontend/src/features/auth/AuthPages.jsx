@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import {
   ShieldCheck, LockKeyhole, User, EyeOff, Eye,
-  ReceiptText, Boxes, UsersRound, ChartNoAxesColumnIncreasing,
+  ReceiptText, Boxes, UsersRound, ChartNoAxesColumnIncreasing, CheckCircle2,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useAuth } from "../../core/auth/AuthProvider";
@@ -186,6 +186,22 @@ export function Login() {
             <li><UsersRound /><span>Customers</span></li>
             <li><ChartNoAxesColumnIncreasing /><span>Reports</span></li>
           </ul>
+
+          <section className="nkj-login-main-features" aria-label="Main ERP features">
+            <div className="nkj-login-main-features-title">
+              <span aria-hidden="true">◆</span>
+              <strong>Main Features</strong>
+              <span aria-hidden="true">◆</span>
+            </div>
+            <ul>
+              <li><CheckCircle2 aria-hidden="true" /><span>Jewellery Billing &amp; Invoicing</span></li>
+              <li><CheckCircle2 aria-hidden="true" /><span>Gold, Silver &amp; Diamond Rates</span></li>
+              <li><CheckCircle2 aria-hidden="true" /><span>Inventory &amp; Stock Management</span></li>
+              <li><CheckCircle2 aria-hidden="true" /><span>Reports &amp; Business Analytics</span></li>
+              <li><CheckCircle2 aria-hidden="true" /><span>Customer Management</span></li>
+              <li><CheckCircle2 aria-hidden="true" /><span>GST, Expense &amp; Payments</span></li>
+            </ul>
+          </section>
         </div>
 
         <section className="nkj-login-card">
