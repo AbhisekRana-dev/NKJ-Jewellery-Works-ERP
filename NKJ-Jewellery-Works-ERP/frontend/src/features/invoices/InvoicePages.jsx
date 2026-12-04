@@ -573,12 +573,8 @@ export function InvoicePage() {
   const [showSavePin, setShowSavePin] = useState(false);
   const [pendingPrintAfterSave, setPendingPrintAfterSave] = useState(false);
   const [isPrintPreparing, setIsPrintPreparing] = useState(false);
-  const [showPrintReady, setShowPrintReady] = useState(false);
   const saveInProgressRef = useRef(false);
   const skipNextDraftPersistRef = useRef(false);
-  // Ref keeps the print-after-save intent stable across the asynchronous
-  // PIN verification and invoice POST, independent of React render timing.
-  const printAfterSaveRef = useRef(false);
 
   useEffect(() => {
     if (location.state?.copyInvoice || location.state?.editInvoice || location.state?.startNewInvoice) {
@@ -871,7 +867,6 @@ export function InvoicePage() {
     setShowSavePin(false);
     setPendingPrintAfterSave(false);
     setIsPrintPreparing(false);
-    setShowPrintReady(false);
   }
 
   function handleResetInvoice() {
@@ -1054,27 +1049,35 @@ export function InvoicePage() {
       setSuccessMessage("");
       return;
     }
-    printAfterSaveRef.current = false;
     setPendingPrintAfterSave(false);
     setShowSavePin(true);
   }
 
   async function saveInvoiceWithPin(ticket) {
-    const shouldPrintAfterSave = printAfterSaveRef.current || pendingPrintAfterSave;
+    const result = await persistInvoice(ticket);
+    if (!result?.id || !result?.invoiceNo) {
+      throw new Error("The server did not confirm that the invoice was saved. Your draft is still available.");
+    }
+
+    setShowSavePin(false);
+    setPendingPrintAfterSave(false);
+    setError("");
+    setSuccessMessage(`Invoice ${result.invoiceNo} saved successfully. It is now available in Invoice History.`);
+  }
+
+  async function saveInvoiceForPrintingWithPin(ticket) {
     const result = await persistInvoice(ticket);
     if (!result?.id || !result?.invoiceNo) {
       throw new Error("The server did not confirm that the invoice was saved. Printing has been stopped; your draft is still available.");
     }
 
+    // This is a separate callback used only by a print-initiated SAVE PIN.
+    // It cannot lose the print intent while the save request is in flight.
     setShowSavePin(false);
     setPendingPrintAfterSave(false);
-    printAfterSaveRef.current = false;
-
-    if (shouldPrintAfterSave) {
-      setError("");
-      setSuccessMessage(`Invoice ${result.invoiceNo} saved successfully. Step 2 of 2: verify the PRINT PIN to open the print preview.`);
-      setShowInvoicePin(true);
-    }
+    setError("");
+    setSuccessMessage(`Invoice ${result.invoiceNo} saved successfully. Step 2 of 2: verify the PRINT PIN.`);
+    setShowInvoicePin(true);
   }
 
   function requestPrintPin() {
@@ -1094,28 +1097,19 @@ export function InvoicePage() {
       // One click starts the two-stage secure flow:
       // 1) SAVE PIN -> persist the invoice to PostgreSQL.
       // 2) PRINT PIN -> authorize the native A4 landscape print preview.
-      printAfterSaveRef.current = true;
       setPendingPrintAfterSave(true);
       setSuccessMessage("Step 1 of 2: verify the SAVE PIN. The invoice will be saved before printing.");
       setShowSavePin(true);
       return;
     }
 
-    printAfterSaveRef.current = false;
     setPendingPrintAfterSave(false);
     setSuccessMessage(`Invoice ${invoiceNo} is already saved. Verify the PRINT PIN to open the print preview.`);
     setShowInvoicePin(true);
   }
 
-  // Ctrl+P starts the secure flow, or opens Print Preview directly once both
-  // PIN checks and invoice preparation are complete.
-  printShortcutActionRef.current = () => {
-    if (showPrintReady) {
-      openInvoicePrintDialog();
-      return;
-    }
-    requestPrintPin();
-  };
+  // Ctrl+P always starts the same secure validation/save/print flow as the button.
+  printShortcutActionRef.current = requestPrintPin;
 
   useEffect(() => {
     const handleInvoicePrintShortcut = (event) => {
@@ -1176,20 +1170,16 @@ async function waitForInvoicePrintReady() {
   });
 }
 
-  function openInvoicePrintDialog() {
-    if (!showPrintReady || !isPrintPreparing) return;
+  async function printCurrentInvoice(ticket) {
+    setIsPrintPreparing(true);
+    setError("");
 
+    let printDialogOpened = false;
     const printedInvoiceNo = invoiceNo;
-    let printFinished = false;
 
     const finishAfterPrint = () => {
-      if (printFinished) return;
-      printFinished = true;
       window.removeEventListener("afterprint", finishAfterPrint);
-      window.removeEventListener("focus", finishAfterPrint);
-
-      // Both PIN checks passed and the invoice is saved. Clear the form only
-      // after the browser print dialog has closed.
+      setIsPrintPreparing(false);
       resetInvoiceFields({ allowSaved: true });
       setSuccessMessage(
         printedInvoiceNo
@@ -1197,32 +1187,6 @@ async function waitForInvoicePrintReady() {
           : "Print dialog closed. Ready for a new invoice.",
       );
     };
-
-    try {
-      if (typeof window.print !== "function") {
-        throw new Error("This browser does not support the invoice print dialog.");
-      }
-
-      // Some mobile browsers omit afterprint; focus is a fallback when the
-      // native print UI returns focus to this page.
-      window.addEventListener("afterprint", finishAfterPrint, { once: true });
-      window.addEventListener("focus", finishAfterPrint, { once: true });
-
-      // Called directly from the Print Now button or Ctrl+P in the ready
-      // state, so the browser receives a fresh user action.
-      window.print();
-    } catch (error) {
-      window.removeEventListener("afterprint", finishAfterPrint);
-      window.removeEventListener("focus", finishAfterPrint);
-      setShowPrintReady(false);
-      setIsPrintPreparing(false);
-      setError(error.message || "Could not open the invoice print dialog.");
-    }
-  }
-
-  async function printCurrentInvoice(ticket) {
-    setIsPrintPreparing(true);
-    setError("");
 
     try {
       if (!invoiceId || !invoiceNo) {
@@ -1235,14 +1199,25 @@ async function waitForInvoicePrintReady() {
       });
 
       setShowInvoicePin(false);
-      // Finish PIN authorization and rendering before the final direct click.
+
+      // Wait only for the invoice layout/assets and PIN overlay removal.
+      // Then open the native print preview directly—no extra confirmation step.
       await waitForInvoicePrintReady();
-      setShowPrintReady(true);
+
+      if (typeof window.print !== "function") {
+        throw new Error("This browser does not support the invoice print dialog.");
+      }
+
+      window.addEventListener("afterprint", finishAfterPrint, { once: true });
+      printDialogOpened = true;
+      window.print();
     } catch (error) {
+      if (printDialogOpened) {
+        window.removeEventListener("afterprint", finishAfterPrint);
+      }
       setShowInvoicePin(false);
-      setShowPrintReady(false);
       setIsPrintPreparing(false);
-      setError(error.message || "Could not prepare the invoice for printing.");
+      setError(error.message || "Could not open the invoice print dialog.");
     }
   }
 
@@ -2191,9 +2166,8 @@ async function waitForInvoicePrintReady() {
           onClose={() => {
             setShowSavePin(false);
             setPendingPrintAfterSave(false);
-            printAfterSaveRef.current = false;
           }}
-          onVerified={saveInvoiceWithPin}
+          onVerified={pendingPrintAfterSave ? saveInvoiceForPrintingWithPin : saveInvoiceWithPin}
           title={pendingPrintAfterSave ? "Step 1 of 2: Save Invoice" : isEditingSavedInvoice ? "Authorize invoice update" : "Authorize invoice saving"}
         />
       )}
@@ -2209,42 +2183,7 @@ async function waitForInvoicePrintReady() {
           title="Step 2 of 2: Authorize Invoice Printing"
         />
       )}
-      {showPrintReady && (
-        <div className="nkj-pin-overlay" role="presentation">
-          <section
-            className="nkj-pin-dialog nkj-print-ready-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="nkj-print-ready-title"
-          >
-            <div className="nkj-pin-icon"><Printer size={26} /></div>
-            <h2 id="nkj-print-ready-title">Invoice Ready to Print</h2>
-            <p>
-              Your invoice is saved and both security PIN checks are complete.
-              Select Print Now, then choose your printer or Save as PDF.
-            </p>
-            <button
-              type="button"
-              className="primary"
-              onClick={openInvoicePrintDialog}
-              disabled={!isPrintPreparing}
-            >
-              <Printer size={17} /> Print Now
-            </button>
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => {
-                setShowPrintReady(false);
-                setIsPrintPreparing(false);
-                setSuccessMessage("Invoice saved. Printing was cancelled.");
-              }}
-            >
-              Cancel
-            </button>
-          </section>
-        </div>
-      )}
+}
     </Page>
   );
 }
