@@ -897,11 +897,13 @@ export function InvoicePage() {
     if (!invoiceDate) return "Please select an invoice date.";
     if (invoiceDate > maxInvoiceDate) return "Invoice date cannot be in the future.";
     if (!customer.name.trim()) return "Please enter customer name.";
-    if (customer.mobile && !/^[0-9]{10}$/.test(customer.mobile)) {
+    if (!customer.mobile.trim()) return "Please enter customer mobile number.";
+    if (!/^[0-9]{10}$/.test(customer.mobile.trim())) {
       return "Please enter a valid 10-digit Indian mobile number using digits 0-9 only.";
     }
+    if (!customer.address.trim()) return "Please enter customer address.";
     if (!hasNewItemDetails && !hasOldItemDetails && !hasDiamondItemDetails) {
-      return "Enter at least one Gold & Silver, Diamond, or Old / Exchange ornament detail before saving the invoice.";
+      return "Enter at least one ornament row (Gold & Silver, Diamond, or Old / Exchange) before saving or printing.";
     }
 
     const hasInvalidNumber = (row, fields) => fields.some((field) => {
@@ -1056,6 +1058,12 @@ export function InvoicePage() {
 
   async function save() {
     if (saved && invoiceId) return;
+    const validationError = validateInvoiceForm();
+    if (validationError) {
+      setError(validationError);
+      setSuccessMessage("");
+      return;
+    }
     setPendingPrintAfterSave(false);
     setShowSavePin(true);
   }
@@ -1103,6 +1111,25 @@ export function InvoicePage() {
     setSuccessMessage(`Invoice ${invoiceNo} is already saved. Verify the PRINT PIN to open the print preview.`);
     setShowInvoicePin(true);
   }
+
+  useEffect(() => {
+    const handleInvoicePrintShortcut = (event) => {
+      const isPrintShortcut =
+        (event.ctrlKey || event.metaKey) &&
+        String(event.key || "").toLowerCase() === "p";
+
+      if (!isPrintShortcut) return;
+
+      // Prevent the browser's native print command from bypassing invoice
+      // validation and the ERP's SAVE/PRINT PIN authorization flow.
+      event.preventDefault();
+      event.stopPropagation();
+      requestPrintPin();
+    };
+
+    window.addEventListener("keydown", handleInvoicePrintShortcut, true);
+    return () => window.removeEventListener("keydown", handleInvoicePrintShortcut, true);
+  });
 
 async function waitForInvoicePrintReady() {
   const invoice = document.getElementById("invoice-print");
