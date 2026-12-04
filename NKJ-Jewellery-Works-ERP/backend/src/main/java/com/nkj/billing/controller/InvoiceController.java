@@ -569,16 +569,6 @@ public class InvoiceController {
         if (clean(body.get("customerName")).isEmpty()) {
             throw new IllegalArgumentException("Customer name is required.");
         }
-        String mobile = clean(body.get("mobile"));
-        if (mobile.isEmpty()) {
-            throw new IllegalArgumentException("Customer mobile number is required.");
-        }
-        if (!mobile.matches("[0-9]{10}")) {
-            throw new IllegalArgumentException("Customer mobile number must contain exactly 10 digits.");
-        }
-        if (clean(body.get("address")).isEmpty()) {
-            throw new IllegalArgumentException("Customer address is required.");
-        }
 
         boolean showDiamondJewels = booleanValue(body.get("showDiamondJewels"), false);
         boolean hasNewItems = validateInvoiceItemRows(body.get("newItems"), "NEW");
@@ -656,18 +646,23 @@ public class InvoiceController {
             case "OLD_EXCHANGE" -> List.of("pureWeight", "rate");
             case "DIAMOND" -> List.of(
                     "goldWeight", "goldRate", "diamondWeight", "diamondRate",
-                    "makingChargeFixedAmount", "makingChargePercent",
+                    "makingCharge", "makingChargeFixedAmount", "makingChargePercent",
                     "diamondSettingCharge", "stampCharge");
             default -> List.of(
-                    "netWeight", "rate", "makingChargeFlatAmount",
+                    "netWeight", "rate", "makingCharge", "makingChargeFlatAmount",
                     "makingChargePercent", "stampCharge", "extraCharge");
         };
 
-        // A present numeric value is user-entered detail, including 0 or 0.00.
-        // The calculated makingCharge output is omitted because React supplies
-        // it as a computed value even for untouched rows.
         for (String field : numericFields) {
-            if (!clean(row.get(field)).isEmpty()) return true;
+            String raw = clean(row.get(field));
+            if (raw.isEmpty()) continue;
+            try {
+                if (new BigDecimal(raw).compareTo(BigDecimal.ZERO) != 0) return true;
+            } catch (NumberFormatException ignored) {
+                // Invalid non-empty numeric input is treated as a row detail;
+                // validateInvoiceItemRows will return the appropriate error.
+                return true;
+            }
         }
         return false;
     }
