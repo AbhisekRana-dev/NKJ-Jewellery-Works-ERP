@@ -1080,7 +1080,6 @@ export function InvoicePage() {
   function requestPrintPin() {
     if (saving || isPrintPreparing || showSavePin || showInvoicePin) return;
 
-    setCalculatorOpen(false);
     setError("");
     setSuccessMessage("");
 
