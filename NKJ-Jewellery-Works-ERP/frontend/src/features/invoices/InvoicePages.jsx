@@ -69,7 +69,10 @@ const moneyWhole = (value) =>
 
 let invoicePrintDialogActive = false;
 
-async function waitForInvoicePrintReady(source = document.getElementById("invoice-print")) {
+async function waitForInvoicePrintReady(
+  source = document.getElementById("invoice-print"),
+  expectedInvoiceNo = null,
+) {
   if (!source) throw new Error("The selected invoice print sheet is not available.");
 
   if (document.fonts?.ready) {
@@ -94,6 +97,21 @@ async function waitForInvoicePrintReady(source = document.getElementById("invoic
   await new Promise((resolve) => {
     window.requestAnimationFrame(() => window.requestAnimationFrame(resolve));
   });
+
+  // A new invoice receives its permanent number from the save response.
+  // Wait until React has committed that number to the visible print sheet
+  // before cloning/exporting, otherwise the PDF could contain "Auto-generated on save".
+  if (expectedInvoiceNo) {
+    const startedAt = Date.now();
+    while (true) {
+      const renderedInvoiceNo = source.querySelector(".inv-meta span strong")?.textContent?.trim();
+      if (renderedInvoiceNo === String(expectedInvoiceNo).trim()) break;
+      if (Date.now() - startedAt > 5000) {
+        throw new Error("The saved invoice number did not finish rendering. PDF generation was stopped to avoid an incorrect invoice.");
+      }
+      await new Promise((resolve) => window.requestAnimationFrame(resolve));
+    }
+  }
 }
 
 async function openInvoicePrintPreview(onAfterPrint) {
@@ -1181,7 +1199,7 @@ export function InvoicePage() {
         throw new Error("The server did not confirm the invoice save. PDF generation was stopped.");
       }
 
-      await waitForInvoicePrintReady();
+      await waitForInvoicePrintReady(document.getElementById("invoice-print"), result.invoiceNo);
       const file = await createInvoicePdfFile({
         id: result.id,
         invoiceNo: result.invoiceNo,
@@ -1242,7 +1260,7 @@ export function InvoicePage() {
         method: "POST",
         body: JSON.stringify({ ticket, invoiceId }),
       });
-      await waitForInvoicePrintReady();
+      await waitForInvoicePrintReady(document.getElementById("invoice-print"), invoiceNo);
       const file = await createInvoicePdfFile({ id: invoiceId, invoiceNo });
       downloadInvoicePdfFile(file);
       setShowInvoicePin(false);
@@ -2806,6 +2824,9 @@ function loadHtml2PdfLibrary() {
 }
 
 function downloadInvoicePdfFile(file) {
+  if (!(file instanceof Blob) || file.type !== "application/pdf" || file.size < 1000) {
+    throw new Error("The invoice PDF is empty or invalid. Nothing was downloaded.");
+  }
   const url = URL.createObjectURL(file);
   const anchor = document.createElement("a");
   anchor.href = url;
@@ -3560,17 +3581,18 @@ export function SavedInvoices() {
 
     setSavedPdfBusy(true);
     setDetailError("");
-    await request("/invoices/consume-print-ticket", {
-      method: "POST",
-      body: JSON.stringify({ ticket, invoiceId: selectedInvoice.id }),
-    });
-
-    setShowPrintPin(false);
     try {
+      await request("/invoices/consume-print-ticket", {
+        method: "POST",
+        body: JSON.stringify({ ticket, invoiceId: selectedInvoice.id }),
+      });
+
+      setShowPrintPin(false);
       await openInvoicePrintPreview(() => setSavedPdfBusy(false));
       setDetailSuccess(`Invoice ${selectedInvoice.invoiceNo} print preview opened.`);
     } catch (error) {
       setSavedPdfBusy(false);
+      setDetailError(error.message || "Could not open the saved invoice print preview.");
       throw error;
     }
   }
