@@ -3327,7 +3327,14 @@ export function SavedInvoices() {
   const [sharePdfFile, setSharePdfFile] = useState(null);
   const [sharePreparing, setSharePreparing] = useState(false);
   const [sharingInvoice, setSharingInvoice] = useState(false);
+  const [savedPdfBusy, setSavedPdfBusy] = useState(false);
+  const [detailSuccess, setDetailSuccess] = useState("");
+  const savedInvoiceActionRef = useRef("PRINT");
+  const savedPrintShortcutActionRef = useRef(null);
   const shareInProgressRef = useRef(false);
+
+  // Ctrl+P/Cmd+P in Invoice History targets the currently opened invoice.
+  useInvoicePrintShortcut(() => savedPrintShortcutActionRef.current?.());
 
   const load = async () => {
     setLoading(true);
@@ -3376,6 +3383,7 @@ export function SavedInvoices() {
   const openInvoiceDetails = async (invoice) => {
     setDetailLoading(true);
     setDetailError("");
+    setDetailSuccess("");
     setSelectedInvoice(null);
     setVerifiedInvoiceId(null);
     setSharePdfFile(null);
@@ -3452,6 +3460,7 @@ export function SavedInvoices() {
     setVerifiedInvoiceId(null);
     setSharePdfFile(null);
     setDetailError("");
+    setDetailSuccess("");
     if (location.search) navigate("/saved-invoices", { replace: true });
   };
 
@@ -3507,28 +3516,91 @@ export function SavedInvoices() {
 
   if (!isAdmin) return null;
 
-  const printSavedInvoice = async (ticket) => {
+  function requestSavedInvoicePrint() {
+    if (savedPdfBusy || showPrintPin) return;
     if (!selectedInvoice?.id || !selectedInvoice?.invoiceNo) {
-      throw new Error("Open a saved invoice before downloading its PDF.");
+      setDetailError("Open a saved invoice before printing.");
+      return;
+    }
+    if (!hasInvoiceLineItems(selectedInvoice)) {
+      setDetailError("This saved invoice has no ornament rows and cannot be printed as a complete invoice.");
+      return;
+    }
+    savedInvoiceActionRef.current = "PRINT";
+    setDetailError("");
+    setDetailSuccess("");
+    setShowPrintPin(true);
+  }
+
+  function requestSavedInvoicePdfDownload() {
+    if (savedPdfBusy || showPrintPin) return;
+    if (!selectedInvoice?.id || !selectedInvoice?.invoiceNo) {
+      setDetailError("Open a saved invoice before downloading its PDF.");
+      return;
+    }
+    if (!hasInvoiceLineItems(selectedInvoice)) {
+      setDetailError("This saved invoice has no ornament rows and cannot be downloaded as a complete invoice.");
+      return;
+    }
+    savedInvoiceActionRef.current = "PDF";
+    setDetailError("");
+    setDetailSuccess("");
+    setShowPrintPin(true);
+  }
+
+  async function printSavedInvoice(ticket) {
+    if (!selectedInvoice?.id || !selectedInvoice?.invoiceNo) {
+      throw new Error("Open a saved invoice before printing.");
     }
 
+    setSavedPdfBusy(true);
     setDetailError("");
     await request("/invoices/consume-print-ticket", {
       method: "POST",
       body: JSON.stringify({ ticket, invoiceId: selectedInvoice.id }),
     });
 
-    // Close the PIN portal first. Wait for React to commit that change and
-    // for the saved invoice sheet, fonts and logo to finish rendering before
-    // taking the browser's print snapshot.
     setShowPrintPin(false);
-    await waitForInvoicePrintReady();
-
-    if (typeof window.print !== "function") {
-      throw new Error("This browser does not support the invoice print dialog.");
+    try {
+      await openInvoicePrintPreview(() => setSavedPdfBusy(false));
+      setDetailSuccess(`Invoice ${selectedInvoice.invoiceNo} print preview opened.`);
+    } catch (error) {
+      setSavedPdfBusy(false);
+      throw error;
     }
-    window.print();
-  };
+  }
+
+  async function downloadSavedInvoicePdf(ticket) {
+    if (!selectedInvoice?.id || !selectedInvoice?.invoiceNo) {
+      throw new Error("Open a saved invoice before downloading its PDF.");
+    }
+
+    setSavedPdfBusy(true);
+    setDetailError("");
+    try {
+      await request("/invoices/consume-print-ticket", {
+        method: "POST",
+        body: JSON.stringify({ ticket, invoiceId: selectedInvoice.id }),
+      });
+
+      setShowPrintPin(false);
+      await waitForInvoicePrintReady();
+      const file = await createInvoicePdfFile(selectedInvoice);
+      downloadInvoicePdfFile(file);
+      setDetailSuccess(`Invoice ${selectedInvoice.invoiceNo} PDF downloaded successfully.`);
+    } finally {
+      setSavedPdfBusy(false);
+    }
+  }
+
+  async function handleSavedInvoicePinVerified(ticket) {
+    if (savedInvoiceActionRef.current === "PDF") {
+      return downloadSavedInvoicePdf(ticket);
+    }
+    return printSavedInvoice(ticket);
+  }
+
+  savedPrintShortcutActionRef.current = requestSavedInvoicePrint;
 
   const shareInvoiceOnWhatsApp = async () => {
     if (
@@ -3701,8 +3773,21 @@ export function SavedInvoices() {
               <button type="button" className="secondary" onClick={editSelectedInvoice}>
                 <Pencil size={16} /> Edit Invoice
               </button>
-              <button type="button" className="secondary" onClick={() => setShowPrintPin(true)}>
-                <Printer size={16} /> Print / Save PDF
+              <button
+                type="button"
+                className="secondary"
+                onClick={requestSavedInvoicePrint}
+                disabled={savedPdfBusy}
+              >
+                <Printer size={16} /> Print Invoice
+              </button>
+              <button
+                type="button"
+                className="secondary"
+                onClick={requestSavedInvoicePdfDownload}
+                disabled={savedPdfBusy}
+              >
+                <FileText size={16} /> Download PDF
               </button>
               <button
                 type="button"
@@ -3727,7 +3812,9 @@ export function SavedInvoices() {
               </button>
             </div>
 
-            {detailError && <p className="error no-print">{detailError}</p>}
+            {detailError && <p className="error no-print" role="alert">{detailError}</p>}
+            {detailSuccess && <p className="success no-print" role="status">{detailSuccess}</p>}
+            {savedPdfBusy && <p className="draft-note no-print" role="status">Preparing the selected invoice document…</p>}
             {!hasInvoiceLineItems(selectedInvoice) && (
               <p className="nkj-detail-notice no-print">
                 This older saved record does not contain ornament line items. The available saved values are shown below; missing rows cannot be reconstructed from totals alone.
@@ -3737,7 +3824,18 @@ export function SavedInvoices() {
           </section>
         </div>
       )}
-      {showPrintPin && <InvoicePinDialog invoiceId={selectedInvoice?.id} onClose={() => setShowPrintPin(false)} onVerified={printSavedInvoice} title="Authorize saved invoice printing" />}
+      {showPrintPin && (
+        <InvoicePinDialog
+          invoiceId={selectedInvoice?.id}
+          purpose="PRINT"
+          onClose={() => {
+            setShowPrintPin(false);
+            savedInvoiceActionRef.current = "PRINT";
+          }}
+          onVerified={handleSavedInvoicePinVerified}
+          title={savedInvoiceActionRef.current === "PDF" ? "Authorize Invoice PDF Download" : "Authorize Saved Invoice Printing"}
+        />
+      )}
     </Page>
   );
 }
