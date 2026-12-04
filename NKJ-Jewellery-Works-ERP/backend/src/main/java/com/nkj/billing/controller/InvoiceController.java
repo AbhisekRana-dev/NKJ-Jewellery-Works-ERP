@@ -656,23 +656,18 @@ public class InvoiceController {
             case "OLD_EXCHANGE" -> List.of("pureWeight", "rate");
             case "DIAMOND" -> List.of(
                     "goldWeight", "goldRate", "diamondWeight", "diamondRate",
-                    "makingCharge", "makingChargeFixedAmount", "makingChargePercent",
+                    "makingChargeFixedAmount", "makingChargePercent",
                     "diamondSettingCharge", "stampCharge");
             default -> List.of(
-                    "netWeight", "rate", "makingCharge", "makingChargeFlatAmount",
+                    "netWeight", "rate", "makingChargeFlatAmount",
                     "makingChargePercent", "stampCharge", "extraCharge");
         };
 
+        // A present numeric value is user-entered detail, including 0 or 0.00.
+        // The calculated makingCharge output is omitted because React supplies
+        // it as a computed value even for untouched rows.
         for (String field : numericFields) {
-            String raw = clean(row.get(field));
-            if (raw.isEmpty()) continue;
-            try {
-                if (new BigDecimal(raw).compareTo(BigDecimal.ZERO) != 0) return true;
-            } catch (NumberFormatException ignored) {
-                // Invalid non-empty numeric input is treated as a row detail;
-                // validateInvoiceItemRows will return the appropriate error.
-                return true;
-            }
+            if (!clean(row.get(field)).isEmpty()) return true;
         }
         return false;
     }
