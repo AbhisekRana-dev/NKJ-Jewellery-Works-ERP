@@ -569,6 +569,16 @@ public class InvoiceController {
         if (clean(body.get("customerName")).isEmpty()) {
             throw new IllegalArgumentException("Customer name is required.");
         }
+        String mobile = clean(body.get("mobile"));
+        if (mobile.isEmpty()) {
+            throw new IllegalArgumentException("Customer mobile number is required.");
+        }
+        if (!mobile.matches("[0-9]{10}")) {
+            throw new IllegalArgumentException("Customer mobile number must contain exactly 10 digits.");
+        }
+        if (clean(body.get("address")).isEmpty()) {
+            throw new IllegalArgumentException("Customer address is required.");
+        }
 
         boolean showDiamondJewels = booleanValue(body.get("showDiamondJewels"), false);
         boolean hasNewItems = validateInvoiceItemRows(body.get("newItems"), "NEW");
