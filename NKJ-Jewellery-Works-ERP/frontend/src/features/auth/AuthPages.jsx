@@ -202,6 +202,13 @@ export function Login() {
               <li><CheckCircle2 aria-hidden="true" /><span>GST, Expense &amp; Payments</span></li>
             </ul>
           </section>
+
+          <div className="nkj-login-product-display" aria-hidden="true">
+            <img className="nkj-login-product-bangles" src="/collection-bangles.png" alt="" />
+            <img className="nkj-login-product-necklace" src="/collection-necklaces.png" alt="" />
+            <img className="nkj-login-product-earrings" src="/collection-earrings.png" alt="" />
+            <img className="nkj-login-product-floral" src="/nkj-login-hero-floral.svg" alt="" />
+          </div>
         </div>
 
         <section className="nkj-login-card">
