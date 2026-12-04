@@ -2183,7 +2183,6 @@ async function waitForInvoicePrintReady() {
           title="Step 2 of 2: Authorize Invoice Printing"
         />
       )}
-}
     </Page>
   );
 }
