@@ -2,8 +2,8 @@ import "./AuthPages.css";
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import {
-  MapPin, Diamond, ShieldCheck, Users, LockKeyhole, User,
-  EyeOff, Eye,
+  ShieldCheck, LockKeyhole, User, EyeOff, Eye,
+  ReceiptText, Boxes, UsersRound, ChartNoAxesColumnIncreasing,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useAuth } from "../../core/auth/AuthProvider";
@@ -155,40 +155,36 @@ export function Login() {
 
       <div className="nkj-login-page">
         <div className="nkj-login-brand">
-          <img
-            src="/nkj-logo-reference.png"
-            alt="NKJ logo"
-            className="nkj-login-logo"
-          />
+          <div className="nkj-login-emblem">
+            <img
+              src="/nkj-sidebar-logo-ornate.png"
+              alt="Nandikishor Jewellery Works NKJ emblem"
+              className="nkj-login-logo"
+            />
+          </div>
 
-          <h1>
-            Nandikishor
-            <br />
-            Jewellery Works
-          </h1>
+          <p className="nkj-login-welcome">Welcome to</p>
+          <h1>NKJ Jewellery</h1>
 
-          <div className="nkj-login-ornament" aria-hidden="true"><span>◆</span></div>
+          <div className="nkj-login-software-label">
+            <span aria-hidden="true">◇</span>
+            <strong>ERP Software</strong>
+            <span aria-hidden="true">◇</span>
+          </div>
 
-          <p className="nkj-login-location">
-            <MapPin /> Sasra, Gopiballavpur, Jhargram
+          <p className="nkj-login-tagline">
+            A Complete Jewellery Business Management Solution
           </p>
 
-          <ul>
-            <li>
-              <Diamond /> Pure Gold & Silver
-            </li>
+          <div className="nkj-login-feature-divider" aria-hidden="true">
+            <span></span><b>✧</b><span></span>
+          </div>
 
-            <li>
-              <span className="nkj-ring-icon">♧</span> Traditional Designs
-            </li>
-
-            <li>
-              <ShieldCheck /> Trusted Quality
-            </li>
-
-            <li>
-              <Users /> Customer Satisfaction
-            </li>
+          <ul className="nkj-login-feature-grid">
+            <li><ReceiptText /><span>Invoicing</span></li>
+            <li><Boxes /><span>Inventory</span></li>
+            <li><UsersRound /><span>Customers</span></li>
+            <li><ChartNoAxesColumnIncreasing /><span>Reports</span></li>
           </ul>
         </div>
 
@@ -203,9 +199,11 @@ export function Login() {
 
           <h2>Account Login</h2>
 
-          <p className="nkj-login-subtitle">
-            Login to Nandikishor Jewellery Works
-          </p>
+          <div className="nkj-login-dashboard-banner">
+            <span aria-hidden="true">◆</span>
+            <strong>Access Your Jewellery ERP Dashboard</strong>
+            <span aria-hidden="true">◆</span>
+          </div>
 
           <form onSubmit={submit}>
             <label className="nkj-login-field">
