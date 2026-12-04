@@ -67,6 +67,90 @@ const moneyWhole = (value) =>
   });
 
 
+let invoicePrintDialogActive = false;
+
+async function waitForInvoicePrintReady(source = document.getElementById("invoice-print")) {
+  if (!source) throw new Error("The selected invoice print sheet is not available.");
+
+  if (document.fonts?.ready) {
+    await Promise.race([
+      document.fonts.ready.catch(() => {}),
+      new Promise((resolve) => window.setTimeout(resolve, 3000)),
+    ]);
+  }
+
+  await Promise.all(Array.from(source.querySelectorAll("img")).map((image) => {
+    if (image.complete) {
+      if (image.naturalWidth > 0 || !image.getAttribute("src")) return Promise.resolve();
+      return Promise.reject(new Error("An invoice image could not be loaded. Printing was stopped."));
+    }
+    return new Promise((resolve, reject) => {
+      const timer = window.setTimeout(() => reject(new Error("An invoice image did not finish loading. Printing was stopped.")), 8000);
+      image.addEventListener("load", () => { window.clearTimeout(timer); resolve(); }, { once: true });
+      image.addEventListener("error", () => { window.clearTimeout(timer); reject(new Error("An invoice image could not be loaded. Printing was stopped.")); }, { once: true });
+    });
+  }));
+
+  await new Promise((resolve) => {
+    window.requestAnimationFrame(() => window.requestAnimationFrame(resolve));
+  });
+}
+
+async function openInvoicePrintPreview(onAfterPrint) {
+  if (invoicePrintDialogActive) {
+    throw new Error("An invoice print preview is already open. Close it before printing again.");
+  }
+
+  invoicePrintDialogActive = true;
+  let released = false;
+  let fallbackTimer = null;
+  const release = () => {
+    if (released) return;
+    released = true;
+    window.removeEventListener("afterprint", release);
+    if (fallbackTimer !== null) window.clearTimeout(fallbackTimer);
+    invoicePrintDialogActive = false;
+    try { onAfterPrint?.(); } catch (error) { console.error("Invoice after-print cleanup failed:", error); }
+  };
+
+  try {
+    await waitForInvoicePrintReady();
+    if (typeof window.print !== "function") {
+      throw new Error("This browser does not support invoice printing.");
+    }
+
+    window.addEventListener("afterprint", release, { once: true });
+    fallbackTimer = window.setTimeout(release, 120000);
+    window.print();
+    return true;
+  } catch (error) {
+    release();
+    throw error;
+  }
+}
+
+function useInvoicePrintShortcut(action) {
+  const actionRef = useRef(action);
+  actionRef.current = action;
+
+  useEffect(() => {
+    const handlePrintShortcut = (event) => {
+      const key = String(event.key || "").toLowerCase();
+      const keyCode = Number(event.keyCode || event.which || 0);
+      const isPKey = key === "p" || event.code === "KeyP" || keyCode === 80;
+      if (!(event.ctrlKey || event.metaKey) || !isPKey || !event.cancelable || event.repeat || event.isComposing) return;
+
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation?.();
+      actionRef.current?.();
+    };
+
+    window.addEventListener("keydown", handlePrintShortcut, true);
+    return () => window.removeEventListener("keydown", handlePrintShortcut, true);
+  }, []);
+}
+
 function normalizeCustomerName(value) {
   return String(value ?? "")
     .replace(/[^\p{L}\p{M}\s.'’-]/gu, "")
@@ -480,7 +564,6 @@ export function InvoicePage() {
   // Capture the account namespace before inactivity logout clears nkj_user.
   // The key remains stable for this form instance and never contains a token.
   const invoiceOwnerRef = useRef(null);
-  const printShortcutActionRef = useRef(null);
   if (invoiceOwnerRef.current === null) {
     try {
       invoiceOwnerRef.current = localStorage.getItem("nkj_user") || "guest";
@@ -572,7 +655,11 @@ export function InvoicePage() {
   const [showInvoicePin, setShowInvoicePin] = useState(false);
   const [showSavePin, setShowSavePin] = useState(false);
   const [pendingPrintAfterSave, setPendingPrintAfterSave] = useState(false);
+  const [pendingPdfAfterSave, setPendingPdfAfterSave] = useState(false);
   const [isPrintPreparing, setIsPrintPreparing] = useState(false);
+  const savePinActionRef = useRef("SAVE");
+  const printPinActionRef = useRef("PRINT");
+  const pdfDownloadInProgressRef = useRef(false);
   const saveInProgressRef = useRef(false);
   const skipNextDraftPersistRef = useRef(false);
 
@@ -1049,7 +1136,9 @@ export function InvoicePage() {
       setSuccessMessage("");
       return;
     }
+    savePinActionRef.current = "SAVE";
     setPendingPrintAfterSave(false);
+    setPendingPdfAfterSave(false);
     setShowSavePin(true);
   }
 
@@ -1080,6 +1169,95 @@ export function InvoicePage() {
     setShowInvoicePin(true);
   }
 
+  async function saveInvoiceForPdfWithPin(ticket) {
+    if (pdfDownloadInProgressRef.current) return;
+    pdfDownloadInProgressRef.current = true;
+    setIsPrintPreparing(true);
+    try {
+      const result = await persistInvoice(ticket);
+      if (!result?.id || !result?.invoiceNo) {
+        throw new Error("The server did not confirm the invoice save. PDF generation was stopped.");
+      }
+
+      setShowSavePin(false);
+      setPendingPrintAfterSave(false);
+      setPendingPdfAfterSave(false);
+      await waitForInvoicePrintReady();
+      const file = await createInvoicePdfFile({
+        id: result.id,
+        invoiceNo: result.invoiceNo,
+      });
+      downloadInvoicePdfFile(file);
+      setSuccessMessage(`Invoice ${result.invoiceNo} was saved and its PDF was downloaded.`);
+    } finally {
+      pdfDownloadInProgressRef.current = false;
+      setIsPrintPreparing(false);
+    }
+  }
+
+  async function handleSavePinVerified(ticket) {
+    const action = savePinActionRef.current;
+    if (action === "PRINT") return saveInvoiceForPrintingWithPin(ticket);
+    if (action === "PDF") return saveInvoiceForPdfWithPin(ticket);
+    return saveInvoiceWithPin(ticket);
+  }
+
+  function requestInvoicePdfDownload() {
+    if (saving || isPrintPreparing || showSavePin || showInvoicePin || pdfDownloadInProgressRef.current) return;
+
+    setCalculatorOpen(false);
+    setError("");
+    setSuccessMessage("");
+
+    if (!saved || !invoiceId) {
+      const validationError = validateInvoiceForm();
+      if (validationError) {
+        setError(validationError);
+        return;
+      }
+
+      savePinActionRef.current = "PDF";
+      setPendingPrintAfterSave(false);
+      setPendingPdfAfterSave(true);
+      setShowSavePin(true);
+      return;
+    }
+
+    printPinActionRef.current = "PDF";
+    setShowInvoicePin(true);
+  }
+
+  async function downloadInvoicePdfWithPrintPin(ticket) {
+    if (pdfDownloadInProgressRef.current) return;
+    pdfDownloadInProgressRef.current = true;
+    setIsPrintPreparing(true);
+    setError("");
+    try {
+      if (!invoiceId || !invoiceNo) {
+        throw new Error("Save the invoice before downloading its PDF.");
+      }
+      await request("/invoices/consume-print-ticket", {
+        method: "POST",
+        body: JSON.stringify({ ticket, invoiceId }),
+      });
+      setShowInvoicePin(false);
+      await waitForInvoicePrintReady();
+      const file = await createInvoicePdfFile({ id: invoiceId, invoiceNo });
+      downloadInvoicePdfFile(file);
+      setSuccessMessage(`Invoice ${invoiceNo} PDF downloaded successfully.`);
+    } finally {
+      pdfDownloadInProgressRef.current = false;
+      setIsPrintPreparing(false);
+    }
+  }
+
+  async function handlePrintPinVerified(ticket) {
+    if (printPinActionRef.current === "PDF") {
+      return downloadInvoicePdfWithPrintPin(ticket);
+    }
+    return printCurrentInvoice(ticket);
+  }
+
   function requestPrintPin() {
     if (saving || isPrintPreparing || showSavePin || showInvoicePin) return;
 
@@ -1097,97 +1275,28 @@ export function InvoicePage() {
       // One click starts the two-stage secure flow:
       // 1) SAVE PIN -> persist the invoice to PostgreSQL.
       // 2) PRINT PIN -> authorize the native A4 landscape print preview.
+      savePinActionRef.current = "PRINT";
+      setPendingPdfAfterSave(false);
       setPendingPrintAfterSave(true);
       setSuccessMessage("Step 1 of 2: verify the SAVE PIN. The invoice will be saved before printing.");
       setShowSavePin(true);
       return;
     }
 
+    printPinActionRef.current = "PRINT";
     setPendingPrintAfterSave(false);
+    setPendingPdfAfterSave(false);
     setSuccessMessage(`Invoice ${invoiceNo} is already saved. Verify the PRINT PIN to open the print preview.`);
     setShowInvoicePin(true);
   }
 
-  // Ctrl+P always starts the same secure validation/save/print flow as the button.
-  printShortcutActionRef.current = requestPrintPin;
-
-  useEffect(() => {
-    const handleInvoicePrintShortcut = (event) => {
-      const key = String(event.key || "").toLowerCase();
-      const keyCode = Number(event.keyCode || event.which || 0);
-      const isPKey = key === "p" || event.code === "KeyP" || keyCode === 80;
-      const hasPrintModifier = event.ctrlKey || event.metaKey;
-
-      // Catch the shortcut even when focus is inside an invoice input,
-      // select, button, or modal. Do not intercept unrelated shortcuts.
-      if (!hasPrintModifier || !isPKey || !event.cancelable || event.repeat) return;
-
-      event.preventDefault();
-      event.stopPropagation();
-      if (typeof event.stopImmediatePropagation === "function") {
-        event.stopImmediatePropagation();
-      }
-
-      // The ref always points to the latest React render, so the action is
-      // correct whether the invoice is new, already saved, PIN-authorized,
-      // or waiting at the final Print Now step.
-      printShortcutActionRef.current?.();
-    };
-
-    // Window capture runs before focused form controls and the document's
-    // bubble handlers. This is more reliable for keyboard shortcuts than a
-    // document-level listener alone.
-    window.addEventListener("keydown", handleInvoicePrintShortcut, true);
-    return () => window.removeEventListener("keydown", handleInvoicePrintShortcut, true);
-  }, []);
-
-async function waitForInvoicePrintReady() {
-  const invoice = document.getElementById("invoice-print");
-  if (!invoice) throw new Error("The invoice print sheet is not available.");
-
-  if (document.fonts?.ready) {
-    await Promise.race([
-      document.fonts.ready.catch(() => {}),
-      new Promise((resolve) => window.setTimeout(resolve, 2500)),
-    ]);
-  }
-
-  await Promise.all(Array.from(invoice.querySelectorAll("img")).map((image) => {
-    if (image.complete) return Promise.resolve();
-    return new Promise((resolve) => {
-      const finish = () => {
-        window.clearTimeout(timer);
-        resolve();
-      };
-      const timer = window.setTimeout(finish, 5000);
-      image.addEventListener("load", finish, { once: true });
-      image.addEventListener("error", finish, { once: true });
-    });
-  }));
-
-  await new Promise((resolve) => {
-    window.requestAnimationFrame(() => window.requestAnimationFrame(resolve));
-  });
-}
+  useInvoicePrintShortcut(requestPrintPin);
 
   async function printCurrentInvoice(ticket) {
     setIsPrintPreparing(true);
     setError("");
 
-    let printDialogOpened = false;
     const printedInvoiceNo = invoiceNo;
-
-    const finishAfterPrint = () => {
-      window.removeEventListener("afterprint", finishAfterPrint);
-      setIsPrintPreparing(false);
-      resetInvoiceFields({ allowSaved: true });
-      setSuccessMessage(
-        printedInvoiceNo
-          ? `Invoice ${printedInvoiceNo} print dialog closed. Ready for a new invoice.`
-          : "Print dialog closed. Ready for a new invoice.",
-      );
-    };
-
     try {
       if (!invoiceId || !invoiceNo) {
         throw new Error("Save the invoice successfully before printing.");
@@ -1199,22 +1308,16 @@ async function waitForInvoicePrintReady() {
       });
 
       setShowInvoicePin(false);
-
-      // Wait only for the invoice layout/assets and PIN overlay removal.
-      // Then open the native print preview directly—no extra confirmation step.
-      await waitForInvoicePrintReady();
-
-      if (typeof window.print !== "function") {
-        throw new Error("This browser does not support the invoice print dialog.");
-      }
-
-      window.addEventListener("afterprint", finishAfterPrint, { once: true });
-      printDialogOpened = true;
-      window.print();
+      await openInvoicePrintPreview(() => {
+        setIsPrintPreparing(false);
+        resetInvoiceFields({ allowSaved: true });
+        setSuccessMessage(
+          printedInvoiceNo
+            ? `Invoice ${printedInvoiceNo} print dialog closed. Ready for a new invoice.`
+            : "Print dialog closed. Ready for a new invoice.",
+        );
+      });
     } catch (error) {
-      if (printDialogOpened) {
-        window.removeEventListener("afterprint", finishAfterPrint);
-      }
       setShowInvoicePin(false);
       setIsPrintPreparing(false);
       setError(error.message || "Could not open the invoice print dialog.");
@@ -2146,9 +2249,18 @@ async function waitForInvoicePrintReady() {
           className="secondary"
           onClick={requestPrintPin}
           disabled={saving || isPrintPreparing || showInvoicePin || showSavePin}
-          title="Verify the invoice security PIN, then choose Save as PDF in the browser print dialog to download it"
+          title="Verify the PRINT PIN, then open the invoice print preview"
         >
-          <Printer /> {isPrintPreparing ? "Opening Print..." : saving ? "Saving..." : "Download / Print Invoice PDF"}
+          <Printer /> {isPrintPreparing ? "Preparing..." : saving ? "Saving..." : "Print Invoice"}
+        </button>
+        <button
+          type="button"
+          className="secondary"
+          onClick={requestInvoicePdfDownload}
+          disabled={saving || isPrintPreparing || showInvoicePin || showSavePin}
+          title="Verify the security PIN, generate the complete invoice PDF and download it"
+        >
+          <FileText /> Download PDF
         </button>
 
       </div>
@@ -2166,9 +2278,11 @@ async function waitForInvoicePrintReady() {
           onClose={() => {
             setShowSavePin(false);
             setPendingPrintAfterSave(false);
+            setPendingPdfAfterSave(false);
+            savePinActionRef.current = "SAVE";
           }}
-          onVerified={pendingPrintAfterSave ? saveInvoiceForPrintingWithPin : saveInvoiceWithPin}
-          title={pendingPrintAfterSave ? "Step 1 of 2: Save Invoice" : isEditingSavedInvoice ? "Authorize invoice update" : "Authorize invoice saving"}
+          onVerified={handleSavePinVerified}
+          title={pendingPrintAfterSave ? "Step 1 of 2: Save Invoice" : pendingPdfAfterSave ? "Authorize PDF Download" : isEditingSavedInvoice ? "Authorize invoice update" : "Authorize invoice saving"}
         />
       )}
       {showInvoicePin && (
@@ -2179,8 +2293,8 @@ async function waitForInvoicePrintReady() {
             setShowInvoicePin(false);
             setIsPrintPreparing(false);
           }}
-          onVerified={printCurrentInvoice}
-          title="Step 2 of 2: Authorize Invoice Printing"
+          onVerified={handlePrintPinVerified}
+          title={printPinActionRef.current === "PDF" ? "Authorize Invoice PDF Download" : "Step 2 of 2: Authorize Invoice Printing"}
         />
       )}
     </Page>
@@ -2744,12 +2858,12 @@ function collectInvoicePrintStyles() {
  * the website. The cloned invoice takes over #invoice-print while rendering,
  * so print selectors target the clone, never the visible source invoice.
  */
-async function createInvoiceSharePdfFile(invoice) {
+async function createInvoicePdfFile(invoice, sourceElement = null) {
   if (!invoice?.id || !invoice?.invoiceNo) {
     throw new Error("Only a saved invoice can be shared as a PDF.");
   }
-  const source = document.getElementById("invoice-print");
-  if (!source) throw new Error("Open the saved invoice details before sharing.");
+  const source = sourceElement || document.getElementById("invoice-print");
+  if (!source) throw new Error("Open the selected invoice before generating its PDF.");
 
   const displayedInvoiceNo = source.querySelector(".inv-meta span strong")?.textContent?.trim();
   if (!displayedInvoiceNo || displayedInvoiceNo !== String(invoice.invoiceNo).trim()) {
@@ -3245,7 +3359,7 @@ export function SavedInvoices() {
     }
 
     setSharePreparing(true);
-    createInvoiceSharePdfFile(selectedInvoice)
+    createInvoicePdfFile(selectedInvoice)
       .then((file) => {
         if (active) setSharePdfFile(file);
       })
