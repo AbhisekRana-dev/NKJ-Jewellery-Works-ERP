@@ -481,6 +481,7 @@ export function InvoicePage() {
   // Capture the account namespace before inactivity logout clears nkj_user.
   // The key remains stable for this form instance and never contains a token.
   const invoiceOwnerRef = useRef(null);
+  const printShortcutActionRef = useRef(null);
   if (invoiceOwnerRef.current === null) {
     try {
       invoiceOwnerRef.current = localStorage.getItem("nkj_user") || "guest";
@@ -1103,6 +1104,33 @@ export function InvoicePage() {
     setSuccessMessage(`Invoice ${invoiceNo} is already saved. Verify the PRINT PIN to open the print preview.`);
     setShowInvoicePin(true);
   }
+
+  // Keep the latest invoice print action in a ref so the single keyboard
+  // listener always uses current invoice state without being reattached.
+  printShortcutActionRef.current = requestPrintPin;
+
+  useEffect(() => {
+    const handleInvoicePrintShortcut = (event) => {
+      const key = String(event.key || "").toLowerCase();
+      const keyCode = Number(event.keyCode || event.which || 0);
+      const isPKey = key === "p" || event.code === "KeyP" || keyCode === 80;
+      const isPrintShortcut = (event.ctrlKey || event.metaKey) && isPKey;
+
+      if (!isPrintShortcut || !event.cancelable || event.repeat || event.isComposing) return;
+
+      // Intercept before focused invoice inputs or browser page handlers.
+      // Preserve the existing SAVE PIN -> PRINT PIN -> invoice print flow.
+      event.preventDefault();
+      event.stopPropagation();
+      if (typeof event.stopImmediatePropagation === "function") {
+        event.stopImmediatePropagation();
+      }
+      printShortcutActionRef.current?.();
+    };
+
+    window.addEventListener("keydown", handleInvoicePrintShortcut, true);
+    return () => window.removeEventListener("keydown", handleInvoicePrintShortcut, true);
+  }, []);
 
 async function waitForInvoicePrintReady() {
   const invoice = document.getElementById("invoice-print");
