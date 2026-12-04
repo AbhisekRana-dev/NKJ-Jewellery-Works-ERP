@@ -1338,3 +1338,65 @@ html body:has(.app-layout.nkj-login-layout) .app-layout.nkj-login-layout > .jewe
     object-fit:fill !important;
   }
 }
+
+
+/* FINAL FULL-BLEED LEFT WELCOME PANEL — REMOVE INSET FRAME */
+@media screen and (min-width:761px) {
+  /* Let the left artwork occupy the entire left column, edge-to-edge. */
+  body:has(.nkj-login-page) .app-content > .nkj-login-page {
+    box-sizing: border-box !important;
+    grid-template-columns: minmax(0, 1fr) minmax(340px, 430px) !important;
+    gap: 0 !important;
+    padding: 0 clamp(24px, 4.2vw, 64px) 0 0 !important;
+    overflow: hidden !important;
+  }
+
+  body:has(.nkj-login-page) .app-content > .nkj-login-page > .nkj-login-brand.nkj-login-reference-brand {
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex-flow: row nowrap !important;
+    align-items: stretch !important;
+    justify-content: stretch !important;
+    align-self: stretch !important;
+    justify-self: stretch !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    gap: 0 !important;
+    overflow: hidden !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    outline: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    transform: none !important;
+  }
+
+  body:has(.nkj-login-page) .nkj-login-reference-brand > .nkj-login-reference-strip {
+    display: block !important;
+    flex: 1 1 12.5% !important;
+    width: 12.5% !important;
+    max-width: 12.5% !important;
+    min-width: 0 !important;
+    height: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    outline: 0 !important;
+    object-fit: fill !important;
+  }
+
+  /* Keep the existing login card dimensions and styling; it stays in column two. */
+}
+
+@media screen and (min-width:761px) and (max-height:760px) {
+  body:has(.nkj-login-page) .app-content > .nkj-login-page {
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+  }
+}
