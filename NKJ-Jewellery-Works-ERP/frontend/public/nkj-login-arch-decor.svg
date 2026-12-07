@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 820" fill="none">
+<defs>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0b4"/><stop offset=".22" stop-color="#f6ce69"/><stop offset=".5" stop-color="#b77625"/><stop offset=".72" stop-color="#ffe9a1"/><stop offset="1" stop-color="#946018"/></linearGradient>
+ <linearGradient id="softGold" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe6a0" stop-opacity=".83"/><stop offset="1" stop-color="#d39438" stop-opacity=".08"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#ffd77a" stop-opacity=".65"/><stop offset="1" stop-color="#ffb93e" stop-opacity="0"/></radialGradient>
+ <pattern id="lace" width="42" height="42" patternUnits="userSpaceOnUse"><path d="M21 2Q35 13 40 21Q29 36 21 40Q7 29 2 21Q13 7 21 2Z" stroke="url(#gold)" stroke-width="1.4" fill="#efc05b" fill-opacity=".035"/><circle cx="21" cy="21" r="5.5" stroke="url(#gold)" stroke-width="1.2"/><path d="M21 7V14M21 28V35M7 21H14M28 21H35" stroke="url(#gold)" stroke-width="1"/></pattern>
+ <filter id="lampGlow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="13"/></filter>
+</defs>
+<!-- Open ornamental arch: no rectangle, side frame, or bottom border -->
+<path d="M74 340C100 170 265 54 550 46C835 54 1000 170 1026 340" stroke="url(#gold)" stroke-width="5" opacity=".88"/>
+<path d="M95 346C126 190 278 82 550 76C822 82 974 190 1005 346" stroke="url(softGold)" stroke-width="2.5"/>
+<path d="M120 298C165 153 306 104 550 101C794 104 935 153 980 298" stroke="url(gold)" stroke-width="1.8" opacity=".7"/>
+<path d="M108 153C238 53 375 28 550 25C725 28 862 53 992 153" stroke="url(gold)" stroke-width="3" opacity=".85"/>
+<path d="M125 134C257 48 390 39 550 37C710 39 843 48 975 134" stroke="url(gold)" stroke-width="1.5" opacity=".75"/>
+<path d="M155 112H945" stroke="url(gold)" stroke-width="1" opacity=".5"/>
+<path d="M550 15L563 31L550 47L537 31Z" fill="url(gold)"/>
+<path d="M535 48Q550 62 565 48" stroke="url(gold)" stroke-width="2"/>
+<path d="M110 194Q145 218 180 194Q215 170 250 194Q285 218 320 194M780 194Q815 218 850 194Q885 170 920 194Q955 218 990 194" stroke="url(gold)" stroke-width="1.5" opacity=".55"/>
+<g stroke="url(gold)" stroke-width="1.4" opacity=".72"><path d="M118 207Q136 228 154 207Q136 187 118 207ZM184 207Q202 228 220 207Q202 187 184 207ZM250 207Q268 228 286 207Q268 187 250 207Z"/><path d="M814 207Q832 228 850 207Q832 187 814 207ZM880 207Q898 228 916 207Q898 187 880 207ZM946 207Q964 228 982 207Q964 187 946 207Z"/></g>
+<g transform="translate(190 0)"><ellipse cx="0" cy="265" rx="82" ry="120" fill="url(glow)" filter="url(#lampGlow)"/><path d="M0 74V144" stroke="url(gold)" stroke-width="2.3"/><path d="M-18 143H18L25 160H-25Z" fill="#7c4b16" stroke="url(gold)" stroke-width="2.4"/><path d="M-35 160H35L28 255L0 278L-28 255Z" fill="#8b4c11" fill-opacity=".18" stroke="url(gold)" stroke-width="2.7"/><path d="M-23 173H23L19 244L0 261L-19 244Z" fill="#ffe69a" fill-opacity=".12" stroke="url(gold)" stroke-width="1.5"/><path d="M-24 162V251M24 162V251M0 163V264M-31 194H31M-29 222H29" stroke="url(gold)" stroke-width="1.5"/><path d="M-27 255H27L17 271H-17Z" fill="url(gold)"/><path d="M0 278V301M-6 292L0 301L6 292" stroke="url(gold)" stroke-width="1.7"/><circle cy="306" r="4" fill="url(gold)"/></g>
+<g transform="translate(910 0)"><ellipse cx="0" cy="265" rx="82" ry="120" fill="url(glow)" filter="url(#lampGlow)"/><path d="M0 74V144" stroke="url(gold)" stroke-width="2.3"/><path d="M-18 143H18L25 160H-25Z" fill="#7c4b16" stroke="url(gold)" stroke-width="2.4"/><path d="M-35 160H35L28 255L0 278L-28 255Z" fill="#8b4c11" fill-opacity=".18" stroke="url(gold)" stroke-width="2.7"/><path d="M-23 173H23L19 244L0 261L-19 244Z" fill="#ffe69a" fill-opacity=".12" stroke="url(gold)" stroke-width="1.5"/><path d="M-24 162V251M24 162V251M0 163V264M-31 194H31M-29 222H29" stroke="url(gold)" stroke-width="1.5"/><path d="M-27 255H27L17 271H-17Z" fill="url(gold)"/><path d="M0 278V301M-6 292L0 301L6 292" stroke="url(gold)" stroke-width="1.7"/><circle cy="306" r="4" fill="url(gold)"/></g>
+<g fill="url(gold)" opacity=".82"><path d="M92 408L101 421L92 434L83 421Z"/><path d="M1008 408L1017 421L1008 434L999 421Z"/><path d="M550 315L558 326L550 337L542 326Z"/><circle cx="135" cy="488" r="3"/><circle cx="965" cy="488" r="3"/></g>
+<g stroke="url(gold)" stroke-width="1.3" opacity=".58"><path d="M70 520Q120 480 170 520Q120 560 70 520Z"/><path d="M930 520Q980 480 1030 520Q980 560 930 520Z"/><path d="M92 600Q142 565 192 600Q142 635 92 600Z"/><path d="M908 600Q958 565 1008 600Q958 635 908 600Z"/></g>
+</svg>

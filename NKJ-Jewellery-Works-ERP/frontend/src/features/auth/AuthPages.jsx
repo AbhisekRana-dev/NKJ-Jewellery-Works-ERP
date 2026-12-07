@@ -154,16 +154,64 @@ export function Login() {
       <Nav active="login" />
 
       <div className="nkj-login-page">
-        <div className="nkj-login-brand nkj-login-reference-brand" aria-label="NKJ Jewellery welcome panel">
-          <img src="/nkj-reference-left-1.webp" alt="" className="nkj-login-reference-strip" />
-          <img src="/nkj-reference-left-2.webp" alt="" className="nkj-login-reference-strip" />
-          <img src="/nkj-reference-left-3.webp" alt="" className="nkj-login-reference-strip" />
-          <img src="/nkj-reference-left-4.webp" alt="" className="nkj-login-reference-strip" />
-          <img src="/nkj-reference-left-5.webp" alt="" className="nkj-login-reference-strip" />
-          <img src="/nkj-reference-left-6.webp" alt="" className="nkj-login-reference-strip" />
-          <img src="/nkj-reference-left-7.webp" alt="" className="nkj-login-reference-strip" />
-          <img src="/nkj-reference-left-8.webp" alt="" className="nkj-login-reference-strip" />
+        <div className="nkj-login-brand nkj-login-open-brand">
+          <img src="/nkj-login-arch-decor.svg" alt="" aria-hidden="true" className="nkj-login-arch-decor" />
+          <div className="nkj-login-emblem">
+            <img
+              src="/nkj-sidebar-logo-ornate.png"
+              alt="Nandikishor Jewellery Works NKJ emblem"
+              className="nkj-login-logo"
+            />
+          </div>
+
+          <p className="nkj-login-welcome">Welcome to</p>
+          <h1>NKJ Jewellery</h1>
+
+          <div className="nkj-login-software-label">
+            <span aria-hidden="true">◇</span>
+            <strong>ERP Software</strong>
+            <span aria-hidden="true">◇</span>
+          </div>
+
+          <p className="nkj-login-tagline">
+            A Complete Jewellery Business Management Solution
+          </p>
+
+          <div className="nkj-login-feature-divider" aria-hidden="true">
+            <span></span><b>✧</b><span></span>
+          </div>
+
+          <ul className="nkj-login-feature-grid">
+            <li><ReceiptText /><span>Invoicing</span></li>
+            <li><Boxes /><span>Inventory</span></li>
+            <li><UsersRound /><span>Customers</span></li>
+            <li><ChartNoAxesColumnIncreasing /><span>Reports</span></li>
+          </ul>
+
+          <section className="nkj-login-main-features" aria-label="Main ERP features">
+            <div className="nkj-login-main-features-title">
+              <span aria-hidden="true">◆</span>
+              <strong>Main Features</strong>
+              <span aria-hidden="true">◆</span>
+            </div>
+            <ul>
+              <li><CheckCircle2 aria-hidden="true" /><span>Jewellery Billing &amp; Invoicing</span></li>
+              <li><CheckCircle2 aria-hidden="true" /><span>Gold, Silver &amp; Diamond Rates</span></li>
+              <li><CheckCircle2 aria-hidden="true" /><span>Inventory &amp; Stock Management</span></li>
+              <li><CheckCircle2 aria-hidden="true" /><span>Reports &amp; Business Analytics</span></li>
+              <li><CheckCircle2 aria-hidden="true" /><span>Customer Management</span></li>
+              <li><CheckCircle2 aria-hidden="true" /><span>GST, Expense &amp; Payments</span></li>
+            </ul>
+          </section>
+
+          <div className="nkj-login-product-display" aria-hidden="true">
+            <img className="nkj-login-product-bangles" src="/collection-bangles.png" alt="" />
+            <img className="nkj-login-product-necklace" src="/collection-necklaces.png" alt="" />
+            <img className="nkj-login-product-earrings" src="/collection-earrings.png" alt="" />
+            <img className="nkj-login-product-floral" src="/nkj-login-hero-floral.svg" alt="" />
+          </div>
         </div>
+
         <section className="nkj-login-card">
           <div className="nkj-login-lock">
             <LockKeyhole />
