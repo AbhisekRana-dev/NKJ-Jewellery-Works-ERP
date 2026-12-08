@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import {
   ShieldCheck, LockKeyhole, User, EyeOff, Eye,
-  ReceiptText, Boxes, UsersRound, ChartNoAxesColumnIncreasing, CheckCircle2,
+  ReceiptText, Boxes, UsersRound, ChartNoAxesColumnIncreasing,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useAuth } from "../../core/auth/AuthProvider";
@@ -154,62 +154,38 @@ export function Login() {
       <Nav active="login" />
 
       <div className="nkj-login-page">
-        <div className="nkj-login-brand nkj-login-open-brand nkj-login-reference-layout">
-          <img src="/nkj-login-arch-decor.svg" alt="" aria-hidden="true" className="nkj-login-arch-decor" />
-
-          <div className="nkj-login-brand-header">
-            <div className="nkj-login-emblem">
-              <img
-                src="/nkj-sidebar-logo-ornate.png"
-                alt="Nandikishor Jewellery Works NKJ emblem"
-                className="nkj-login-logo"
-              />
-            </div>
-
-            <p className="nkj-login-welcome">Welcome to</p>
-            <h1>NKJ Jewellery</h1>
-
-            <div className="nkj-login-software-label">
-              <span aria-hidden="true">◆</span>
-              <strong>ERP Software</strong>
-              <span aria-hidden="true">◆</span>
-            </div>
-
-            <p className="nkj-login-tagline">A Complete Jewellery Business Management Solution</p>
+        <div className="nkj-login-brand">
+          <div className="nkj-login-emblem">
+            <img
+              src="/nkj-sidebar-logo-ornate.png"
+              alt="Nandikishor Jewellery Works NKJ emblem"
+              className="nkj-login-logo"
+            />
           </div>
 
-          <div className="nkj-login-feature-zone">
-            <div className="nkj-login-feature-divider" aria-hidden="true">
-              <span></span><b>◇</b><span></span>
-            </div>
+          <p className="nkj-login-welcome">Welcome to</p>
+          <h1>NKJ Jewellery</h1>
 
-            <ul className="nkj-login-feature-grid">
-              <li><ReceiptText /><span>Invoicing</span></li>
-              <li><Boxes /><span>Inventory</span></li>
-              <li><UsersRound /><span>Customers</span></li>
-              <li><ChartNoAxesColumnIncreasing /><span>Reports</span></li>
-            </ul>
+          <div className="nkj-login-software-label">
+            <span aria-hidden="true">◇</span>
+            <strong>ERP Software</strong>
+            <span aria-hidden="true">◇</span>
           </div>
 
-          <section className="nkj-login-main-features" aria-label="Main ERP features">
-            <div className="nkj-login-main-features-title">
-              <span aria-hidden="true">◆</span>
-              <strong>Main Features</strong>
-              <span aria-hidden="true">◆</span>
-            </div>
-            <ul>
-              <li><CheckCircle2 aria-hidden="true" /><span>Jewellery Billing &amp; Invoicing</span></li>
-              <li><CheckCircle2 aria-hidden="true" /><span>Gold, Silver &amp; Diamond Rates</span></li>
-              <li><CheckCircle2 aria-hidden="true" /><span>Inventory &amp; Stock Management</span></li>
-              <li><CheckCircle2 aria-hidden="true" /><span>Reports &amp; Business Analytics</span></li>
-              <li><CheckCircle2 aria-hidden="true" /><span>Customer Management</span></li>
-              <li><CheckCircle2 aria-hidden="true" /><span>GST, Expense &amp; Payments</span></li>
-            </ul>
-          </section>
+          <p className="nkj-login-tagline">
+            A Complete Jewellery Business Management Solution
+          </p>
 
-          <div className="nkj-login-product-display nkj-login-reference-display" aria-hidden="true">
-            <img className="nkj-login-product-floral" src="/nkj-login-hero-floral.svg" alt="" />
+          <div className="nkj-login-feature-divider" aria-hidden="true">
+            <span></span><b>✧</b><span></span>
           </div>
+
+          <ul className="nkj-login-feature-grid">
+            <li><ReceiptText /><span>Invoicing</span></li>
+            <li><Boxes /><span>Inventory</span></li>
+            <li><UsersRound /><span>Customers</span></li>
+            <li><ChartNoAxesColumnIncreasing /><span>Reports</span></li>
+          </ul>
         </div>
 
         <section className="nkj-login-card">
