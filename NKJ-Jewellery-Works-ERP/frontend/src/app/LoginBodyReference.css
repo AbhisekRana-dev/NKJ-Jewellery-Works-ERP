@@ -3088,3 +3088,32 @@ html body:has(.app-layout.nkj-login-layout) .app-layout.nkj-login-layout > .jewe
     text-align: left !important;
   }
 }
+
+
+/* ============================================================
+   NKJ LOGIN — CENTER CONTENT ON OVAL FRAME
+   The visible oval is wider than the content column. Shift only
+   the three left-panel content groups onto the oval's true center.
+   Login card and authentication controls are not modified.
+============================================================ */
+@media screen and (min-width: 1000px) {
+  html body .app-layout.nkj-login-layout .nkj-login-brand.nkj-login-reference-layout > .nkj-login-brand-header,
+  html body .app-layout.nkj-login-layout .nkj-login-brand.nkj-login-reference-layout > .nkj-login-feature-zone,
+  html body .app-layout.nkj-login-layout .nkj-login-brand.nkj-login-reference-layout > .nkj-login-main-features {
+    position: relative !important;
+    left: clamp(70px, 17.5%, 155px) !important;
+    justify-self: center !important;
+    margin-right: auto !important;
+    margin-left: auto !important;
+    text-align: center !important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-brand.nkj-login-reference-layout > .nkj-login-brand-header {
+    justify-items: center !important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-brand.nkj-login-reference-layout > .nkj-login-feature-zone,
+  html body .app-layout.nkj-login-layout .nkj-login-brand.nkj-login-reference-layout > .nkj-login-main-features {
+    width: min(100%, 660px) !important;
+  }
+}
