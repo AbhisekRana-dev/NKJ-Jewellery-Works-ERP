@@ -156,37 +156,36 @@ export function Login() {
       <div className="nkj-login-page">
         <div className="nkj-login-brand nkj-login-open-brand">
           <img src="/nkj-login-arch-decor.svg" alt="" aria-hidden="true" className="nkj-login-arch-decor" />
-          <div className="nkj-login-emblem">
-            <img
-              src="/nkj-sidebar-logo-ornate.png"
-              alt="Nandikishor Jewellery Works NKJ emblem"
-              className="nkj-login-logo"
-            />
+
+          <div className="nkj-login-brand-header">
+            <div className="nkj-login-emblem">
+              <img
+                src="/nkj-sidebar-logo-ornate.png"
+                alt="Nandikishor Jewellery Works NKJ emblem"
+                className="nkj-login-logo"
+              />
+            </div>
+            <p className="nkj-login-welcome">Welcome to</p>
+            <h1>NKJ Jewellery</h1>
+            <div className="nkj-login-software-label">
+              <span aria-hidden="true">◇</span>
+              <strong>ERP Software</strong>
+              <span aria-hidden="true">◇</span>
+            </div>
+            <p className="nkj-login-tagline">A Complete Jewellery Business Management Solution</p>
           </div>
 
-          <p className="nkj-login-welcome">Welcome to</p>
-          <h1>NKJ Jewellery</h1>
-
-          <div className="nkj-login-software-label">
-            <span aria-hidden="true">◇</span>
-            <strong>ERP Software</strong>
-            <span aria-hidden="true">◇</span>
+          <div className="nkj-login-feature-zone">
+            <div className="nkj-login-feature-divider" aria-hidden="true">
+              <span></span><b>✧</b><span></span>
+            </div>
+            <ul className="nkj-login-feature-grid">
+              <li><ReceiptText /><span>Invoicing</span></li>
+              <li><Boxes /><span>Inventory</span></li>
+              <li><UsersRound /><span>Customers</span></li>
+              <li><ChartNoAxesColumnIncreasing /><span>Reports</span></li>
+            </ul>
           </div>
-
-          <p className="nkj-login-tagline">
-            A Complete Jewellery Business Management Solution
-          </p>
-
-          <div className="nkj-login-feature-divider" aria-hidden="true">
-            <span></span><b>✧</b><span></span>
-          </div>
-
-          <ul className="nkj-login-feature-grid">
-            <li><ReceiptText /><span>Invoicing</span></li>
-            <li><Boxes /><span>Inventory</span></li>
-            <li><UsersRound /><span>Customers</span></li>
-            <li><ChartNoAxesColumnIncreasing /><span>Reports</span></li>
-          </ul>
 
           <section className="nkj-login-main-features" aria-label="Main ERP features">
             <div className="nkj-login-main-features-title">
