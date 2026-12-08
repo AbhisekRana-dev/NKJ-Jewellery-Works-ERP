@@ -3101,7 +3101,7 @@ html body:has(.app-layout.nkj-login-layout) .app-layout.nkj-login-layout > .jewe
   html body .app-layout.nkj-login-layout .nkj-login-brand.nkj-login-reference-layout > .nkj-login-feature-zone,
   html body .app-layout.nkj-login-layout .nkj-login-brand.nkj-login-reference-layout > .nkj-login-main-features {
     position: relative !important;
-    left: clamp(70px, 17.5%, 155px) !important;
+    left: clamp(70px, 17.5%, 180px) !important;
     justify-self: center !important;
     margin-right: auto !important;
     margin-left: auto !important;
