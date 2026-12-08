@@ -2722,3 +2722,111 @@ html body:has(.app-layout.nkj-login-layout) .app-layout.nkj-login-layout > .jewe
     display: none !important;
   }
 }
+
+
+/* ============================================================
+   NKJ LOGIN — FINAL DESKTOP VIEWPORT ALIGNMENT
+   Keep navbar, hero and footer inside one viewport.
+   This only adjusts the page frame and left branding panel;
+   no .nkj-login-card or descendant rule is changed.
+============================================================ */
+@media screen and (min-width: 1200px) {
+  html:has(.app-layout.nkj-login-layout),
+  body:has(.app-layout.nkj-login-layout) {
+    box-sizing: border-box !important;
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100dvh !important;
+    min-height: 0 !important;
+    max-height: 100dvh !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+
+  body:has(.app-layout.nkj-login-layout) #root {
+    box-sizing: border-box !important;
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100dvh !important;
+    min-height: 0 !important;
+    max-height: 100dvh !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+
+  html body .app-layout.nkj-login-layout {
+    box-sizing: border-box !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: minmax(0, 1fr) 112px !important;
+    width: 100% !important;
+    height: 100dvh !important;
+    min-height: 0 !important;
+    max-height: 100dvh !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+
+  html body .app-layout.nkj-login-layout > .app-content {
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex: none !important;
+    flex-direction: column !important;
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+
+  html body .app-layout.nkj-login-layout > .app-content > .nkj-public-topbar {
+    position: relative !important;
+    inset: auto !important;
+    flex: 0 0 88px !important;
+    height: 88px !important;
+    min-height: 88px !important;
+    max-height: 88px !important;
+    overflow: visible !important;
+  }
+
+  html body .app-layout.nkj-login-layout > .app-content > .nkj-login-page {
+    box-sizing: border-box !important;
+    flex: 1 1 0% !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+    padding-block: clamp(12px, 1.7vh, 22px) !important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-brand.nkj-login-reference-layout {
+    min-height: 0 !important;
+    height: 100% !important;
+    grid-template-rows: minmax(0, 1.28fr) minmax(94px, .55fr) minmax(128px, .72fr) 0px !important;
+    gap: clamp(6px, .75vh, 10px) !important;
+  }
+
+  html body .app-layout.nkj-login-layout > .jewellery-footer {
+    box-sizing: border-box !important;
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+    width: 100% !important;
+    height: 112px !important;
+    min-height: 112px !important;
+    max-height: 112px !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+  }
+}
