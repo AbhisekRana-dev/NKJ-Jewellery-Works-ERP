@@ -2,7 +2,7 @@ import "./AuthPages.css";
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import {
-  ShieldCheck, LockKeyhole, User, EyeOff, Eye, Gem, Scan, LogIn,
+  ShieldCheck, LockKeyhole, User, EyeOff, Eye,
   ReceiptText, Boxes, UsersRound, ChartNoAxesColumnIncreasing, CheckCircle2,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
@@ -154,11 +154,6 @@ export function Login() {
       <Nav active="login" />
 
       <div className="nkj-login-page">
-        <div className="nkj-login-bottom-jewellery" aria-hidden="true">
-          <img src="/collection-bangles.png" alt="" />
-          <img src="/collection-rings.png" alt="" />
-        </div>
-
         <div className="nkj-login-brand">
           <div className="nkj-login-emblem">
             <img
@@ -172,9 +167,9 @@ export function Login() {
           <h1>NKJ Jewellery</h1>
 
           <div className="nkj-login-software-label">
-            <Gem aria-hidden="true" />
+            <span aria-hidden="true">◇</span>
             <strong>ERP Software</strong>
-            <Gem aria-hidden="true" />
+            <span aria-hidden="true">◇</span>
           </div>
 
           <p className="nkj-login-tagline">
@@ -203,7 +198,7 @@ export function Login() {
               <li><CheckCircle2 aria-hidden="true" /><span>Gold, Silver &amp; Diamond Rates</span></li>
               <li><CheckCircle2 aria-hidden="true" /><span>Inventory &amp; Stock Management</span></li>
               <li><CheckCircle2 aria-hidden="true" /><span>Reports &amp; Business Analytics</span></li>
-              <li><CheckCircle2 aria-hidden="true" /><span>Customer Management</span></li>
+              <li><CheckCircle2 aria-hidden="true" /><span>Customer &amp; Supplier Management</span></li>
               <li><CheckCircle2 aria-hidden="true" /><span>GST, Expenses &amp; Payments</span></li>
             </ul>
           </section>
@@ -289,7 +284,7 @@ export function Login() {
                 />
               </span>
 
-              <span className="nkj-google-mark"><Scan aria-hidden="true" /></span>
+              <span className="nkj-google-mark">✣</span>
             </label>
 
             <div className="nkj-otp-note">
@@ -305,7 +300,7 @@ export function Login() {
               type="submit"
               disabled={busy || code.length !== 6}
             >
-              {busy ? "Verifying…" : <><LogIn aria-hidden="true" /> Login</>}
+              {busy ? "Verifying…" : "⇥  Login"}
             </button>
 
             <div className="nkj-reset-row">
