@@ -1882,3 +1882,226 @@ html body .app-layout.nkj-login-layout .nkj-login-brand::after {
     pointer-events: none !important;
   }
 }
+
+
+/* ============================================================
+   NKJ LOGIN CLEAN FINISH — DECORATION LAYER + LEFT HERO ONLY
+   The page-wide ornament was sitting above BOTH columns. Keep
+   ornament inside the login card; never paint it over controls.
+   Authentication JSX and handlers are intentionally untouched.
+============================================================ */
+
+/* Remove the full-page SVG overlay; the login card has its own
+   correctly clipped corner ornament on its ::before layer. */
+html body .app-layout.nkj-login-layout > .app-content > .nkj-login-page::after {
+  content:none!important;
+  display:none!important;
+  background:none!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+
+/* Clean, framed left hero instead of the oversized arch artwork
+   that was visually crossing the logo, heading and feature tiles. */
+@media screen and (min-width:1200px) {
+  html body .app-layout.nkj-login-layout .nkj-login-brand {
+    box-sizing:border-box!important;
+    position:relative!important;
+    isolation:isolate!important;
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:center!important;
+    justify-content:center!important;
+    justify-self:stretch!important;
+    align-self:center!important;
+    width:100%!important;
+    max-width:820px!important;
+    min-width:0!important;
+    min-height:0!important;
+    margin:0!important;
+    padding:clamp(14px,1.8vh,22px) clamp(16px,1.8vw,28px) clamp(98px,13vh,132px)!important;
+    overflow:visible!important;
+    border:0!important;
+    border-radius:0!important;
+    background:transparent!important;
+    box-shadow:none!important;
+    text-align:center!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-brand::before {
+    content:""!important;
+    position:absolute!important;
+    z-index:0!important;
+    inset:3px 2px 8px!important;
+    border:1px solid rgba(232,193,107,.52)!important;
+    border-radius:24px!important;
+    background:
+      radial-gradient(ellipse at 50% 0%,rgba(111,12,42,.42),transparent 62%),
+      linear-gradient(145deg,rgba(42,0,14,.77),rgba(54,0,19,.7))!important;
+    box-shadow:
+      inset 0 1px 0 rgba(255,244,213,.12),
+      inset 0 0 34px rgba(8,0,4,.16),
+      0 9px 24px rgba(12,0,6,.18)!important;
+    opacity:1!important;
+    pointer-events:none!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-brand > :not(.nkj-login-bottom-jewellery) {
+    position:relative!important;
+    z-index:1!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-emblem {
+    width:clamp(72px,8.8vh,92px)!important;
+    height:clamp(72px,8.8vh,92px)!important;
+    margin:0 auto 4px!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-welcome {
+    margin:0 auto 2px!important;
+    font-size:clamp(22px,1.9vw,30px)!important;
+    line-height:1.08!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-welcome::before,
+  html body .app-layout.nkj-login-layout .nkj-login-welcome::after {
+    margin-inline:clamp(8px,.9vw,15px)!important;
+    font-size:.8em!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-brand h1 {
+    width:100%!important;
+    margin:0 auto 2px!important;
+    font-size:clamp(42px,3.55vw,60px)!important;
+    line-height:1!important;
+    letter-spacing:-.8px!important;
+    white-space:nowrap!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-software-label {
+    width:min(100%,500px)!important;
+    min-height:clamp(40px,4.7vh,48px)!important;
+    margin:7px auto 6px!important;
+    padding:4px 18px!important;
+    border-radius:9px!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-software-label strong {
+    font-size:clamp(23px,2.05vw,34px)!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-tagline {
+    width:100%!important;
+    max-width:580px!important;
+    margin:0 auto!important;
+    font-size:clamp(12px,1vw,16px)!important;
+    line-height:1.22!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-feature-divider {
+    width:min(82%,500px)!important;
+    margin:7px auto 9px!important;
+    font-size:19px!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-feature-grid {
+    width:min(100%,660px)!important;
+    max-width:660px!important;
+    grid-template-columns:repeat(4,minmax(0,1fr))!important;
+    gap:clamp(7px,.8vw,12px)!important;
+    margin:0 auto!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-feature-grid > li {
+    min-height:clamp(60px,7.2vh,72px)!important;
+    gap:5px!important;
+    padding:7px 4px!important;
+    border-radius:13px!important;
+    background:linear-gradient(145deg,rgba(91,5,32,.95),rgba(43,0,15,.96))!important;
+    font-size:clamp(10px,.82vw,13px)!important;
+    box-shadow:0 4px 10px rgba(10,0,4,.2),inset 0 1px 0 rgba(255,245,220,.12)!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-feature-grid > li svg {
+    width:clamp(25px,3vh,32px)!important;
+    height:clamp(25px,3vh,32px)!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-main-features {
+    width:min(100%,660px)!important;
+    max-width:660px!important;
+    margin:9px auto 0!important;
+    padding:12px 13px 9px!important;
+    border-radius:13px!important;
+    background:linear-gradient(120deg,rgba(40,0,13,.93),rgba(74,0,25,.88))!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-main-features-heading {
+    margin:-29px auto 7px!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-main-features-heading strong {
+    min-width:220px!important;
+    min-height:34px!important;
+    padding:4px 26px!important;
+    font-size:clamp(16px,1.2vw,19px)!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-main-features > ul {
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:3px 12px!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-main-features > ul > li {
+    min-height:22px!important;
+    padding:2px 3px!important;
+    gap:7px!important;
+    font-size:clamp(10px,.8vw,13px)!important;
+    line-height:1.16!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-main-features > ul > li svg {
+    flex:0 0 16px!important;
+    width:16px!important;
+    height:16px!important;
+  }
+
+  /* Jewellery stays along the bottom edge, clear of the feature list. */
+  html body .app-layout.nkj-login-layout .nkj-login-bottom-jewellery {
+    z-index:0!important;
+    width:58%!important;
+    height:clamp(82px,10vh,108px)!important;
+    opacity:.94!important;
+  }
+
+  /* Keep decorative card filigree subtle and confined to its own panel. */
+  html body .app-layout.nkj-login-layout .nkj-login-card::before {
+    opacity:.30!important;
+  }
+}
+
+/* Compact desktop/laptop: keep the same clean left frame and remove
+   the arch SVG there as well, without changing the login form. */
+@media screen and (min-width:761px) and (max-width:1199px) {
+  html body .app-layout.nkj-login-layout .nkj-login-brand::before {
+    content:""!important;
+    inset:2px!important;
+    border:1px solid rgba(232,193,107,.46)!important;
+    border-radius:20px!important;
+    background:linear-gradient(145deg,rgba(43,0,15,.78),rgba(65,0,23,.72))!important;
+    opacity:1!important;
+  }
+  html body .app-layout.nkj-login-layout .nkj-login-card::before {
+    opacity:.30!important;
+  }
+}
+
+@media screen and (max-width:760px) {
+  html body .app-layout.nkj-login-layout .nkj-login-brand::before {
+    content:none!important;
+    display:none!important;
+  }
+  html body .app-layout.nkj-login-layout .nkj-login-card::before {
+    opacity:.24!important;
+  }
+}
