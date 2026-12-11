@@ -776,3 +776,301 @@ html body .app-layout.nkj-login-layout .nkj-login-brand::after {
     color: #f0d49a !important;
   }
 }
+
+
+/* ============================================================
+   NKJ LOGIN — LEFT BRAND PANEL FINISH
+   Styles below target only the left branding column and its
+   newly added feature list. No login-card/form selectors.
+============================================================ */
+@media screen and (min-width:761px) {
+  html body .app-layout.nkj-login-layout .nkj-login-brand {
+    position:relative!important;
+    isolation:isolate!important;
+    box-sizing:border-box!important;
+    width:100%!important;
+    max-width:780px!important;
+    min-width:0!important;
+    padding:clamp(20px,2.4vh,30px) clamp(20px,2.35vw,34px)!important;
+    border:1px solid rgba(232,198,126,.54)!important;
+    border-radius:26px!important;
+    background:
+      radial-gradient(ellipse at 50% 0%,rgba(129,29,59,.42),transparent 58%),
+      linear-gradient(145deg,rgba(70,7,31,.91),rgba(35,0,17,.94))!important;
+    box-shadow:
+      0 18px 44px rgba(15,0,8,.28),
+      inset 0 1px 0 rgba(255,241,209,.15),
+      inset 0 0 36px rgba(8,0,4,.16)!important;
+    backdrop-filter:blur(5px)!important;
+    -webkit-backdrop-filter:blur(5px)!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-brand::before {
+    content:""!important;
+    display:block!important;
+    position:absolute!important;
+    z-index:-1!important;
+    inset:7px!important;
+    border:1px solid rgba(235,203,143,.23)!important;
+    border-radius:19px!important;
+    background:linear-gradient(135deg,rgba(255,245,220,.025),transparent 45%,rgba(255,220,158,.025))!important;
+    pointer-events:none!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-brand > * {
+    position:relative!important;
+    z-index:1!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-emblem {
+    width:clamp(68px,8.2vh,86px)!important;
+    height:clamp(68px,8.2vh,86px)!important;
+    margin:0 auto 7px!important;
+    padding:4px!important;
+    border:1.5px solid rgba(239,207,137,.9)!important;
+    border-radius:18px!important;
+    background:linear-gradient(145deg,#790e2c,#3c0018)!important;
+    box-shadow:0 0 0 3px rgba(235,199,123,.1),0 7px 16px rgba(0,0,0,.3)!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-brand h1 {
+    margin:2px 0 4px!important;
+    color:#f4d69a!important;
+    font-size:clamp(43px,3.7vw,61px)!important;
+    line-height:1!important;
+    letter-spacing:-1.05px!important;
+    text-shadow:0 3px 12px rgba(0,0,0,.42),0 0 18px rgba(229,189,112,.1)!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-software-label {
+    width:min(100%,540px)!important;
+    min-height:clamp(42px,5vh,54px)!important;
+    margin:clamp(8px,1.1vh,13px) auto!important;
+    border:1px solid rgba(255,238,199,.8)!important;
+    border-radius:11px!important;
+    background:linear-gradient(105deg,#cba56b 0%,#f1dfba 48%,#cfaa70 100%)!important;
+    color:#64132d!important;
+    box-shadow:0 6px 16px rgba(10,0,5,.24),inset 0 1px 0 rgba(255,255,255,.78)!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-software-label strong {
+    color:#64132d!important;
+    font-size:clamp(25px,2.45vw,37px)!important;
+    letter-spacing:.01em!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-software-label span {
+    color:#8b682f!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-tagline {
+    max-width:620px!important;
+    margin:0 auto!important;
+    color:#f9efdf!important;
+    font-size:clamp(13px,1.12vw,17px)!important;
+    line-height:1.35!important;
+    text-align:center!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-feature-divider {
+    width:min(82%,500px)!important;
+    margin:clamp(10px,1.5vh,17px) auto!important;
+    color:#e8c783!important;
+    font-size:22px!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-feature-divider span {
+    height:1px!important;
+    background:linear-gradient(90deg,transparent,rgba(204,164,98,.9),#f1dfb9,rgba(204,164,98,.9),transparent)!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-feature-grid {
+    width:min(100%,680px)!important;
+    max-width:680px!important;
+    gap:clamp(8px,.8vw,13px)!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-feature-grid > li {
+    min-height:clamp(70px,8.2vh,86px)!important;
+    padding:9px 5px!important;
+    border:1px solid rgba(211,177,117,.75)!important;
+    border-radius:14px!important;
+    background:linear-gradient(145deg,rgba(103,25,55,.96),rgba(48,5,27,.98))!important;
+    box-shadow:0 6px 14px rgba(9,0,5,.22),inset 0 1px 0 rgba(255,244,219,.1)!important;
+    color:#fff6e9!important;
+    font-size:clamp(11px,.88vw,14px)!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-feature-grid > li svg {
+    width:clamp(27px,3.1vh,36px)!important;
+    height:clamp(27px,3.1vh,36px)!important;
+    color:#edcf91!important;
+    filter:drop-shadow(0 1px 2px rgba(20,0,8,.2))!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-main-features {
+    display:block!important;
+    width:min(100%,680px)!important;
+    max-width:680px!important;
+    margin:clamp(14px,1.8vh,20px) auto 0!important;
+    padding:13px clamp(13px,1.25vw,19px) 15px!important;
+    border:1px solid rgba(211,177,117,.65)!important;
+    border-radius:15px!important;
+    background:linear-gradient(125deg,rgba(25,0,12,.38),rgba(112,24,54,.24))!important;
+    box-shadow:inset 0 1px 0 rgba(255,244,219,.08)!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-main-features-heading {
+    display:flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+    gap:12px!important;
+    width:100%!important;
+    margin:0 0 10px!important;
+    color:#f1d59b!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-main-features-heading span {
+    flex:1 1 auto!important;
+    max-width:95px!important;
+    height:1px!important;
+    background:linear-gradient(90deg,transparent,rgba(223,190,127,.78))!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-main-features-heading span:last-child {
+    transform:scaleX(-1)!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-main-features-heading strong {
+    color:#f3d89f!important;
+    font:700 clamp(15px,1.12vw,18px)/1 Georgia,"Times New Roman",serif!important;
+    letter-spacing:.045em!important;
+    text-transform:uppercase!important;
+    white-space:nowrap!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-main-features > ul {
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:7px 12px!important;
+    width:100%!important;
+    margin:0!important;
+    padding:0!important;
+    list-style:none!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-main-features > ul > li {
+    display:flex!important;
+    align-items:center!important;
+    gap:8px!important;
+    min-width:0!important;
+    min-height:29px!important;
+    margin:0!important;
+    padding:5px 8px!important;
+    border:1px solid rgba(226,192,129,.15)!important;
+    border-radius:8px!important;
+    background:rgba(255,243,219,.055)!important;
+    color:#fff4e4!important;
+    font:500 clamp(10px,.78vw,13px)/1.2 Arial,sans-serif!important;
+    text-align:left!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-main-features > ul > li svg {
+    flex:0 0 15px!important;
+    width:15px!important;
+    height:15px!important;
+    color:#e9c780!important;
+    stroke-width:2.4!important;
+  }
+}
+
+@media screen and (min-width:761px) and (max-width:1100px) {
+  html body .app-layout.nkj-login-layout .nkj-login-brand {
+    padding:18px 16px!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-main-features > ul {
+    gap:5px 7px!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-main-features > ul > li {
+    font-size:10px!important;
+    padding:5px 6px!important;
+  }
+}
+
+@media screen and (max-width:760px) {
+  html body .app-layout.nkj-login-layout .nkj-login-brand {
+    box-sizing:border-box!important;
+    width:min(100%,560px)!important;
+    padding:18px 14px!important;
+    border:1px solid rgba(232,198,126,.45)!important;
+    border-radius:20px!important;
+    background:linear-gradient(145deg,rgba(70,7,31,.88),rgba(35,0,17,.92))!important;
+    box-shadow:0 12px 30px rgba(15,0,8,.22),inset 0 1px 0 rgba(255,241,209,.12)!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-brand::before {
+    content:none!important;
+    display:none!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-main-features {
+    width:100%!important;
+    margin:13px auto 0!important;
+    padding:12px 10px!important;
+    border:1px solid rgba(211,177,117,.58)!important;
+    border-radius:13px!important;
+    background:rgba(20,0,10,.24)!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-main-features-heading {
+    display:flex!important;
+    justify-content:center!important;
+    align-items:center!important;
+    gap:9px!important;
+    margin:0 0 9px!important;
+    color:#f1d59b!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-main-features-heading span {
+    flex:1!important;
+    height:1px!important;
+    background:rgba(223,190,127,.55)!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-main-features-heading strong {
+    font:700 13px Georgia,serif!important;
+    letter-spacing:.04em!important;
+    text-transform:uppercase!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-main-features > ul {
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:6px!important;
+    margin:0!important;
+    padding:0!important;
+    list-style:none!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-main-features > ul > li {
+    display:flex!important;
+    align-items:center!important;
+    gap:6px!important;
+    min-width:0!important;
+    min-height:30px!important;
+    padding:5px 6px!important;
+    border-radius:7px!important;
+    background:rgba(255,243,219,.055)!important;
+    color:#fff4e4!important;
+    font:500 10px/1.2 Arial,sans-serif!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-main-features > ul > li svg {
+    flex:0 0 13px!important;
+    width:13px!important;
+    height:13px!important;
+    color:#e9c780!important;
+  }
+}
