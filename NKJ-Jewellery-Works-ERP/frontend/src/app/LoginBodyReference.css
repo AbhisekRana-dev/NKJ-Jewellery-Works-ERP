@@ -2657,3 +2657,248 @@ html body .app-layout.nkj-login-layout > .app-content > .nkj-login-page::after {
     min-height:680px!important;
   }
 }
+
+
+/* ============================================================
+   NKJ LOGIN — VIEWPORT SIZE BALANCE
+   Prevent the hero/card from forcing a long page at 100% zoom.
+   Keep the complete form visible and leave the footer in normal flow.
+============================================================ */
+@media screen and (min-width:1200px) {
+  html body .app-layout.nkj-login-layout > .app-content > .nkj-login-page {
+    min-height:clamp(620px,calc(100svh - 250px),730px)!important;
+    height:auto!important;
+    max-height:none!important;
+    padding:12px clamp(20px,1.8vw,34px) 14px!important;
+    gap:clamp(16px,1.35vw,24px)!important;
+    align-items:stretch!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-brand {
+    justify-content:flex-start!important;
+    padding:10px clamp(14px,1.55vw,24px) 108px!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-emblem {
+    width:clamp(68px,7.7vh,82px)!important;
+    height:clamp(68px,7.7vh,82px)!important;
+    margin-bottom:2px!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-welcome {
+    font-size:clamp(21px,1.75vw,27px)!important;
+    line-height:1.04!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-brand h1 {
+    font-size:clamp(42px,3.25vw,57px)!important;
+    line-height:.98!important;
+    margin-bottom:1px!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-software-label {
+    min-height:clamp(39px,4.2vh,46px)!important;
+    margin:6px auto 5px!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-software-label strong {
+    font-size:clamp(23px,2vw,32px)!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-tagline {
+    font-size:clamp(12px,.98vw,15px)!important;
+    line-height:1.2!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-feature-divider {
+    margin:6px auto 8px!important;
+    font-size:19px!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-feature-grid {
+    gap:clamp(7px,.75vw,12px)!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-feature-grid > li {
+    min-height:clamp(58px,6.7vh,70px)!important;
+    gap:5px!important;
+    padding:6px 4px!important;
+    font-size:clamp(11px,.82vw,13px)!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-feature-grid > li svg {
+    width:clamp(24px,2.8vh,31px)!important;
+    height:clamp(24px,2.8vh,31px)!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-main-features {
+    margin-top:14px!important;
+    padding:12px 13px 9px!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-main-features-heading {
+    margin:-30px auto 6px!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-main-features-heading strong {
+    min-width:220px!important;
+    min-height:34px!important;
+    font-size:clamp(16px,1.15vw,19px)!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-main-features > ul {
+    gap:2px 12px!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-main-features > ul > li {
+    min-height:23px!important;
+    font-size:clamp(10px,.78vw,12px)!important;
+    line-height:1.14!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-main-features > ul > li svg {
+    flex-basis:16px!important;
+    width:16px!important;
+    height:16px!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-bottom-jewellery {
+    height:clamp(80px,9.8vh,102px)!important;
+    width:52%!important;
+  }
+
+  /* Compact the right card vertically as one unit, not by shrinking inputs. */
+  html body .app-layout.nkj-login-layout .nkj-login-card {
+    align-self:center!important;
+    min-height:0!important;
+    max-height:none!important;
+    height:auto!important;
+    padding:16px clamp(24px,2.2vw,34px) 13px!important;
+    border-radius:34px!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-lock {
+    width:clamp(55px,6.2vh,66px)!important;
+    height:clamp(55px,6.2vh,66px)!important;
+    margin:0 auto 3px!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-lock svg {
+    width:31px!important;
+    height:31px!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-rule {
+    margin:0 auto 2px!important;
+    font-size:13px!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-card h2 {
+    margin:0 0 5px!important;
+    font-size:clamp(31px,2.25vw,39px)!important;
+    line-height:1.02!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-dashboard-banner {
+    min-height:40px!important;
+    margin:0 auto 9px!important;
+    padding:4px 10px!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-dashboard-banner strong {
+    font-size:clamp(13px,1vw,16px)!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-card form {
+    gap:7px!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-field {
+    min-height:clamp(55px,6.1vh,64px)!important;
+    padding:7px 12px!important;
+    border-radius:13px!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-field > svg {
+    width:24px!important;
+    height:24px!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-field b {
+    margin-bottom:2px!important;
+    font-size:12px!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-field input {
+    font-size:15px!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-otp-note {
+    min-height:37px!important;
+    padding:6px 10px!important;
+    font-size:11px!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-submit,
+  html body .app-layout.nkj-login-layout .nkj-login-submit:disabled {
+    min-height:52px!important;
+    padding:9px 16px!important;
+    font-size:22px!important;
+    border-radius:28px!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-submit svg {
+    width:20px!important;
+    height:20px!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-reset-row {
+    min-height:25px!important;
+    margin:1px 0 0!important;
+    gap:14px!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-reset-row button {
+    font-size:15px!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-totp-setup-link {
+    margin-top:3px!important;
+    font-size:10px!important;
+    line-height:1.2!important;
+  }
+}
+
+/* Mid-size desktop and laptop: retain two columns but remove excess height. */
+@media screen and (min-width:761px) and (max-width:1199px) {
+  html body .app-layout.nkj-login-layout > .app-content > .nkj-login-page {
+    min-height:clamp(680px,calc(100svh - 230px),790px)!important;
+    height:auto!important;
+    max-height:none!important;
+    padding:14px 18px!important;
+    gap:14px!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-card {
+    min-height:0!important;
+    max-height:none!important;
+    padding:15px 18px 12px!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-lock {
+    width:56px!important;height:56px!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-card h2 {
+    font-size:31px!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-field {
+    min-height:55px!important;
+  }
+
+  html body .app-layout.nkj-login-layout .nkj-login-submit,
+  html body .app-layout.nkj-login-layout .nkj-login-submit:disabled {
+    min-height:50px!important;
+  }
+}
