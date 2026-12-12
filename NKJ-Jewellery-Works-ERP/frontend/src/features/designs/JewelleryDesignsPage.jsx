@@ -1230,7 +1230,7 @@ export default function JewelleryDesignsPage() {
 
                     {selected.images?.length > 0 && (
                     <section className="nkj-catalog-view-card nkj-catalog-view-photos-card">
-                      <header><h3><ImagePlus size={19} /> Design photographs</h3><span>{selected.images?.length || 0} photographs</span></header>
+                      <header><h3><ImagePlus size={19} /> Design photographs</h3><span>{selected.images?.length || 0} {selected.images?.length === 1 ? "photograph" : "photographs"}</span></header>
                       <div className="nkj-catalog-view-photo-management">
                         <div className="nkj-catalog-view-photo-strip">
                           {(selected.images || []).map((image, index) => (
