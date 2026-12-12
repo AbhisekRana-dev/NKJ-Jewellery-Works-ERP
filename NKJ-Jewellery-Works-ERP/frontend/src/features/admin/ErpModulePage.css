@@ -278,3 +278,147 @@
     justify-content: space-between;
   }
 }
+
+
+/* Password-verified permanent deletion dialog for Audit Logs. */
+.nkj-audit-delete-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(24, 7, 13, .62);
+  backdrop-filter: blur(4px);
+}
+.nkj-audit-delete-dialog {
+  width: min(470px, 100%);
+  display: grid;
+  gap: 15px;
+  padding: 21px;
+  border: 1px solid #d3b678;
+  border-radius: 17px;
+  background: linear-gradient(145deg, #fffefa, #fff7ed);
+  box-shadow: 0 24px 70px rgba(20, 4, 10, .36), inset 0 1px 0 #fff;
+}
+.nkj-audit-delete-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.nkj-audit-delete-heading > span {
+  display: grid;
+  flex: 0 0 43px;
+  width: 43px;
+  height: 43px;
+  place-items: center;
+  border: 1px solid #d8ba7f;
+  border-radius: 50%;
+  background: #fff3d6;
+  color: #8a1738;
+}
+.nkj-audit-delete-heading > div {
+  min-width: 0;
+}
+.nkj-audit-delete-heading h3 {
+  margin: 0 0 4px;
+  color: #74132f;
+  font: 800 19px/1.16 Georgia, "Times New Roman", serif;
+}
+.nkj-audit-delete-heading p {
+  margin: 0;
+  color: #766a70;
+  font-size: 11px;
+  line-height: 1.45;
+}
+.nkj-audit-delete-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 10px 11px;
+  border: 1px solid #e8c7a8;
+  border-radius: 9px;
+  background: #fff5eb;
+  color: #8a3a25;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.45;
+}
+.nkj-audit-delete-warning svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+.nkj-audit-password-field {
+  display: grid;
+  gap: 7px;
+  color: #5e3544;
+  font-size: 11px;
+  font-weight: 850;
+}
+.nkj-audit-password-field input {
+  width: 100%;
+  min-height: 43px;
+  padding: 10px 12px;
+  border: 1px solid #d9c4ab;
+  border-radius: 9px;
+  outline: 0;
+  background: #fff;
+  color: #31252b;
+  font: 13px "DM Sans", Arial, sans-serif;
+}
+.nkj-audit-password-field input:focus {
+  border-color: #9a6c31;
+  box-shadow: 0 0 0 3px rgba(201, 157, 76, .18);
+}
+.nkj-audit-password-error {
+  margin: -7px 0 0;
+  color: #b1223e;
+  font-size: 11px;
+  font-weight: 750;
+  line-height: 1.4;
+}
+.nkj-audit-delete-dialog footer {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 9px;
+  padding-top: 2px;
+}
+.nkj-audit-delete-dialog footer button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 39px;
+  padding: 8px 13px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 850;
+  cursor: pointer;
+}
+.nkj-audit-cancel-delete {
+  border: 1px solid #ded2c4;
+  background: #fff;
+  color: #64565c;
+}
+.nkj-audit-confirm-delete {
+  border: 1px solid #82162f;
+  background: linear-gradient(135deg, #a31c42, #6c0e2c);
+  color: #fff8ef;
+  box-shadow: 0 2px 6px rgba(100, 16, 42, .16);
+}
+.nkj-audit-delete-dialog footer button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+@media (max-width: 560px) {
+  .nkj-audit-delete-dialog {
+    padding: 16px;
+  }
+  .nkj-audit-delete-dialog footer {
+    flex-direction: column-reverse;
+  }
+  .nkj-audit-delete-dialog footer button {
+    width: 100%;
+  }
+}
