@@ -278,7 +278,7 @@ export default function DigitalRateBoardPage() {
   const [saving, setSaving] = useState(false);
   const [editError, setEditError] = useState("");
   const [toast, setToast] = useState("");
-  const [form, setForm] = useState({ gold22: "", silver: "" });
+  const [form, setForm] = useState({ gold22: "", silver: "", diamond: "" });
 
   const refreshRates = useCallback(async () => {
     let timedOut = false;
@@ -421,6 +421,7 @@ export default function DigitalRateBoardPage() {
     setForm({
       gold22: rates.gold22kRate ? String(Number(rates.gold22kRate) * 10) : "",
       silver: rates.silverRate ? String(Number(rates.silverRate) * 10) : "",
+      diamond: Number(rates.diamondRate) > 0 ? String(rates.diamondRate) : "",
     });
     setEditOpen(true);
   };
@@ -458,20 +459,25 @@ export default function DigitalRateBoardPage() {
     event.preventDefault();
     const gold22 = Number(form.gold22);
     const silver = Number(form.silver);
+    const diamond = showDiamondRate ? Number(form.diamond) : null;
     if (!(gold22 > 0) || !(silver > 0)) {
       setEditError("Enter positive Gold 22K and Silver rates per 10 grams.");
+      return;
+    }
+    if (showDiamondRate && !(diamond > 0)) {
+      setEditError("Enter a positive Diamond rate per carat.");
       return;
     }
 
     setSaving(true);
     setEditError("");
     try {
-      // The board endpoint accepts only 22K and silver, so the stored 24K
-      // and diamond rates remain unchanged even if this short-lived capability
-      // is used outside the expected browser UI.
+      // Gold and silver are stored per gram. Diamond is stored per carat and
+      // is included only when Diamond Rate is enabled in the board controls.
       const payload = {
         gold22kRate: gold22 / 10,
         silverRate: silver / 10,
+        ...(showDiamondRate ? { diamondRate: diamond } : {}),
       };
       const saved = await request("/admin/rates/board", {
         method: "PUT",
@@ -597,7 +603,7 @@ export default function DigitalRateBoardPage() {
             <div className="nkj-rate-jewel-cell"><NecklaceArtwork /></div>
             <div className="nkj-rate-metal-name">
               <h2>GOLD 22K (916)</h2>
-              {showDiamondRate && <small className="nkj-rate-unit">Per 10 Gram</small>}
+              {showDiamondRate && <small className="nkj-rate-unit">PER 10 GRAMS</small>}
             </div>
             <div className="nkj-rate-metal-price">
               <span>₹</span>
@@ -608,7 +614,7 @@ export default function DigitalRateBoardPage() {
             <div className="nkj-rate-jewel-cell"><SilverBanglesArtwork /></div>
             <div className="nkj-rate-metal-name">
               <h2>SILVER</h2>
-              {showDiamondRate && <small className="nkj-rate-unit">Per 10 Gram</small>}
+              {showDiamondRate && <small className="nkj-rate-unit">PER 10 GRAMS</small>}
             </div>
             <div className="nkj-rate-metal-price">
               <span>₹</span>
@@ -635,7 +641,7 @@ export default function DigitalRateBoardPage() {
               </div>
               <div className="nkj-rate-metal-name">
                 <h2>DIAMOND</h2>
-                <small className="nkj-rate-unit">Per Carat / 1 Carat</small>
+                <small className="nkj-rate-unit">PER CARAT</small>
               </div>
               <div className="nkj-rate-metal-price">
                 <span>₹</span>
@@ -661,7 +667,7 @@ export default function DigitalRateBoardPage() {
               <div className="nkj-rate-modal-icon"><Gem size={24} /></div>
               <div>
                 <span>{passwordVerified ? "RATE CONTROL UNLOCKED" : "SECURE RATE CONTROL"}</span>
-                <h2 id="nkj-rate-edit-title">{passwordVerified ? "Edit Gold & Silver Rates" : "Verify Administrator"}</h2>
+                <h2 id="nkj-rate-edit-title">{passwordVerified ? (showDiamondRate ? "Edit Gold, Silver & Diamond Rates" : "Edit Gold & Silver Rates") : "Verify Administrator"}</h2>
               </div>
               <button type="button" className="nkj-rate-modal-close" onClick={closeEditor} aria-label="Close edit dialog" disabled={saving || unlocking}><X /></button>
             </header>
@@ -700,6 +706,25 @@ export default function DigitalRateBoardPage() {
                   <span>Silver 999 · ₹ / 10 grams</span>
                   <div className="nkj-rate-input-wrap"><b>₹</b><input type="number" min="0.01" step="0.01" value={form.silver} onChange={(event) => setForm((old) => ({ ...old, silver: event.target.value }))} required /></div>
                 </label>
+                {showDiamondRate && (
+                  <label className="nkj-rate-diamond-edit-field">
+                    <span>Diamond · ₹ / carat (1 carat)</span>
+                    <div className="nkj-rate-input-wrap">
+                      <b>₹</b>
+                      <input
+                        type="number"
+                        min="0.01"
+                        step="0.01"
+                        inputMode="decimal"
+                        placeholder="Enter Diamond rate per carat"
+                        value={form.diamond}
+                        onChange={(event) => setForm((old) => ({ ...old, diamond: event.target.value }))}
+                        required
+                      />
+                    </div>
+                    <small>Diamond is saved separately per carat. Gold and Silver remain per 10 grams.</small>
+                  </label>
+                )}
                 <p className="nkj-rate-modal-note"><ShieldCheck size={16} /> Password verified. This temporary edit authorization expires in five minutes. Date and time remain automatic in Kolkata time.</p>
                 {editError && <p className="nkj-rate-edit-error" role="alert">{editError}</p>}
                 <footer>

@@ -111,20 +111,23 @@ public class MetalRateService {
     }
 
     /**
-     * Rate Board-only update. It deliberately accepts only 22K gold and silver,
-     * preserving the stored 24K and diamond rates while still using the same
-     * rate history, manual-mode, and realtime publication path.
+     * Rate Board-only update. Gold and silver are submitted per 10 grams and
+     * converted to the per-gram values used by invoice calculations. The
+     * optional diamond value is submitted and stored per carat. Omitting it
+     * preserves the existing diamond rate when the display toggle is OFF.
      */
     @Transactional
-    public Map<String, Object> updateRateBoardRates(BigDecimal gold22kValue, BigDecimal silverValue) {
+    public Map<String, Object> updateRateBoardRates(BigDecimal gold22kValue, BigDecimal silverValue, BigDecimal diamondValue) {
         BigDecimal gold22 = normalize(gold22kValue, "22K gold");
         BigDecimal silver = normalize(silverValue, "999 silver");
+        BigDecimal diamond = diamondValue == null ? null : normalize(diamondValue, "diamond per carat");
         lockRateRow();
         MetalRate current = getOrCreate();
         RateSnapshot before = snapshotOf(current);
 
         current.setGold22kRate(gold22);
         current.setSilverRate(silver);
+        if (diamond != null) current.setDiamondRate(diamond);
         current.setRateMode("MANUAL");
         current.setOwnerVerified(true);
         current.setRateSource("Manual Admin Entry");
@@ -133,8 +136,18 @@ public class MetalRateService {
         current.setRateDate(LocalDate.now(SHOP_ZONE));
 
         MetalRate saved = repository.saveAndFlush(current);
+        if (diamond != null) {
+            BigDecimal persistedDiamond = readPersistedDiamondRate();
+            if (persistedDiamond.compareTo(diamond) != 0) {
+                throw new IllegalStateException("Diamond rate database verification failed. Submitted "
+                        + diamond.toPlainString() + " but PostgreSQL returned " + persistedDiamond.toPlainString() + ".");
+            }
+            saved.setDiamondRate(persistedDiamond);
+        }
         appendHistory(before, snapshotOf(saved), "MANUAL_RATE_UPDATE",
-                "Gold 22K and silver updated from the public Rate Board",
+                diamond == null
+                        ? "Gold 22K and silver updated from the public Rate Board"
+                        : "Gold 22K, silver and diamond per-carat rate updated from the public Rate Board",
                 auth.getUsername());
         publishRatesChangedAfterCommit();
         return toResponse(saved);
