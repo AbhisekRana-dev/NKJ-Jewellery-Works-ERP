@@ -1967,12 +1967,33 @@ public class ErpModuleService {
     }
 
     @Transactional
-    public Map<String,Object> deleteAuditLog(long id, String ip) {
-        Map<String,Object> before = jdbc.queryForMap("SELECT * FROM audit_logs WHERE id=?", id);
-        jdbc.update("DELETE FROM audit_logs WHERE id=?", id);
-        // Keep an audit trail of the deletion itself so clearing an entry is visible.
-        audit("DELETE_AUDIT_ENTRY", "audit-logs", id, before, Map.of("deleted", true), ip);
-        return Map.of("success", true, "message", "Audit entry deleted and deletion recorded.");
+    public Map<String,Object> permanentlyDeleteAuditLogs(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            throw new IllegalArgumentException("Select at least one audit log entry to delete.");
+        }
+        LinkedHashSet<Long> uniqueIds = new LinkedHashSet<>(ids);
+        if (uniqueIds.size() != ids.size()) {
+            throw new IllegalArgumentException("The selected audit log list contains duplicate entries.");
+        }
+        if (uniqueIds.size() > 15) {
+            throw new IllegalArgumentException("You can permanently delete only the 15 records shown on the current page at one time.");
+        }
+        if (uniqueIds.stream().anyMatch(id -> id == null || id <= 0)) {
+            throw new IllegalArgumentException("One or more selected audit log IDs are invalid.");
+        }
+
+        String placeholders = String.join(",", Collections.nCopies(uniqueIds.size(), "?"));
+        int deletedCount = jdbc.update(
+                "DELETE FROM audit_logs WHERE id IN (" + placeholders + ")",
+                uniqueIds.toArray()
+        );
+        // This is an intentional, password-gated hard delete. Do not write a
+        // replacement audit row: the owner explicitly requested permanent removal.
+        return Map.of(
+                "success", true,
+                "deletedCount", deletedCount,
+                "message", deletedCount + " audit log record(s) permanently deleted."
+        );
     }
 
     public Definition getDefinition(String module) { return definition(module); }
