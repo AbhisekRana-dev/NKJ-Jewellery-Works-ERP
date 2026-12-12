@@ -9,6 +9,7 @@ import {
   X,
   Gem,
   ShieldCheck,
+  Monitor,
 } from "lucide-react";
 import { request } from "../../core/api/client";
 import "./DigitalRateBoardPage.css";
@@ -508,7 +509,7 @@ export default function DigitalRateBoardPage() {
         ref={pageRef}
         style={{ "--nkj-rate-nav-height": fullscreen ? "0px" : `${navHeight}px` }}
       >
-      <div className="nkj-rate-board-canvas" aria-label={`Nandikishor Jewellery Works ${showDiamondRate ? "Gold, Silver and Diamond" : "Gold and Silver"} Rate Board`}>
+      <div className={`nkj-rate-board-canvas${showDiamondRate ? " has-diamond" : ""}`} aria-label={`Nandikishor Jewellery Works ${showDiamondRate ? "Gold, Silver and Diamond" : "Gold and Silver"} Rate Board`}>
         <div className="nkj-rate-board-marble" aria-hidden="true" />
         <div className="nkj-rate-board-curtain is-left" aria-hidden="true" />
         <div className="nkj-rate-board-curtain is-right" aria-hidden="true" />
@@ -541,14 +542,14 @@ export default function DigitalRateBoardPage() {
             <button
               className={`nkj-rate-diamond-toggle${showDiamondRate ? " is-on" : ""}`}
               type="button"
-              role="switch"
-              aria-checked={showDiamondRate}
-              aria-label={showDiamondRate ? "Hide diamond rate" : "Show diamond rate"}
+              role="button"
+              aria-pressed={showDiamondRate}
+              aria-label={showDiamondRate ? "Display mode: Gold, Silver and Diamond" : "Display mode: Gold and Silver"}
               onClick={toggleDiamondRate}
             >
-              <span className="nkj-rate-diamond-toggle-label">Diamond</span>
-              <span className="nkj-rate-switch-track"><i /></span>
-              <span className="nkj-rate-diamond-toggle-state">{showDiamondRate ? "ON" : "OFF"}</span>
+              <Monitor aria-hidden="true" />
+              <span className="nkj-rate-diamond-toggle-label">Display Mode</span>
+            
             </button>
           </div>
         </header>
@@ -594,7 +595,10 @@ export default function DigitalRateBoardPage() {
         <section className={`nkj-rate-metal-panel${showDiamondRate ? " has-diamond" : ""}`} aria-label={showDiamondRate ? "Live gold, silver and diamond rates" : "Live gold and silver rates"}>
           <article className="nkj-rate-metal-row">
             <div className="nkj-rate-jewel-cell"><NecklaceArtwork /></div>
-            <div className="nkj-rate-metal-name"><h2>GOLD 22K (916)</h2></div>
+            <div className="nkj-rate-metal-name">
+              <h2>GOLD 22K (916)</h2>
+              {showDiamondRate && <small className="nkj-rate-unit">Per 10 Gram</small>}
+            </div>
             <div className="nkj-rate-metal-price">
               <span>₹</span>
               <strong>{verified ? money(Number(rates.gold22kRate) * 10) : (loading ? "Checking…" : "VERIFY")}</strong>
@@ -602,7 +606,10 @@ export default function DigitalRateBoardPage() {
           </article>
           <article className="nkj-rate-metal-row is-silver">
             <div className="nkj-rate-jewel-cell"><SilverBanglesArtwork /></div>
-            <div className="nkj-rate-metal-name"><h2>SILVER</h2></div>
+            <div className="nkj-rate-metal-name">
+              <h2>SILVER</h2>
+              {showDiamondRate && <small className="nkj-rate-unit">Per 10 Gram</small>}
+            </div>
             <div className="nkj-rate-metal-price">
               <span>₹</span>
               <strong>{verified ? money(Number(rates.silverRate) * 10) : (loading ? "Checking…" : "VERIFY")}</strong>
@@ -610,10 +617,25 @@ export default function DigitalRateBoardPage() {
           </article>
           {showDiamondRate && (
             <article className="nkj-rate-metal-row is-diamond">
-              <div className="nkj-rate-jewel-cell"><Gem className="nkj-rate-diamond-art" aria-hidden="true" /></div>
+              <div className="nkj-rate-jewel-cell">
+                <svg className="nkj-rate-diamond-art" viewBox="0 0 128 100" role="img" aria-label="Blue diamond">
+                  <defs>
+                    <linearGradient id="nkj-blue-diamond" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0" stopColor="#f4ffff" />
+                      <stop offset=".28" stopColor="#8edcff" />
+                      <stop offset=".58" stopColor="#2788d2" />
+                      <stop offset="1" stopColor="#d7f7ff" />
+                    </linearGradient>
+                  </defs>
+                  <path d="M22 27 L43 8 H85 L106 27 L64 91 Z" fill="url(#nkj-blue-diamond)" stroke="#bceeff" strokeWidth="3" />
+                  <path d="M22 27 H106 L64 91 Z" fill="#278bd0" opacity=".55" />
+                  <path d="M43 8 L51 27 L64 91 L77 27 L85 8 M22 27 L43 8 L51 27 L64 8 L77 27 L85 8 L106 27 M22 27 L51 27 L64 8 L77 27 L106 27 M51 27 L64 91 L77 27" fill="none" stroke="#e7faff" strokeWidth="2.2" strokeLinejoin="round" />
+                  <path d="M22 27 L51 27 L64 8 L43 8 Z M77 27 L106 27 L85 8 L64 8 Z" fill="#eaffff" opacity=".65" />
+                </svg>
+              </div>
               <div className="nkj-rate-metal-name">
                 <h2>DIAMOND</h2>
-                <small>PER CARAT / 1 CARAT</small>
+                <small className="nkj-rate-unit">Per Carat / 1 Carat</small>
               </div>
               <div className="nkj-rate-metal-price">
                 <span>₹</span>
