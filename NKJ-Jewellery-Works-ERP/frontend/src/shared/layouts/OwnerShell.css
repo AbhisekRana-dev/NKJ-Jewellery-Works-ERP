@@ -3882,3 +3882,75 @@ body.nkj-mobile-sidebar-open .nkj-mobile-sidebar-backdrop{opacity:1;visibility:v
     height: 24px !important;
   }
 }
+
+
+/* FINAL SIDEBAR ICON GLYPH SCALE — make the pictograms themselves larger.
+   The collapsed rail is compact: 48px icon circles with a 36px drawing area.
+   The expanded sidebar uses slightly smaller 38px circles with a 24px drawing
+   area so the labels remain comfortable. Mobile sizing is intentionally kept. */
+@media screen and (min-width: 761px) {
+  .nkj-owner-sidebar.is-collapsed .nkj-owner-nav a {
+    min-height: 76px !important;
+    gap: 3px !important;
+    padding: 5px 2px !important;
+  }
+
+  .nkj-owner-sidebar.is-collapsed .nkj-owner-nav a > svg:first-child {
+    box-sizing: border-box !important;
+    width: 48px !important;
+    height: 48px !important;
+    flex: 0 0 48px !important;
+    padding: 6px !important;
+    border-width: 1px !important;
+    stroke-width: 2.35 !important;
+  }
+
+  .nkj-owner-sidebar.is-collapsed .nkj-owner-nav a .nkj-owner-nav-short-label {
+    font-size: 9px !important;
+    line-height: 1.05 !important;
+  }
+
+  .nkj-owner-sidebar.is-collapsed .nkj-owner-sidebar-bottom button.nkj-owner-logout {
+    min-height: 76px !important;
+    gap: 3px !important;
+  }
+
+  .nkj-owner-sidebar.is-collapsed .nkj-owner-sidebar-bottom button.nkj-owner-logout span.nkj-owner-logout-icon {
+    box-sizing: border-box !important;
+    width: 46px !important;
+    height: 46px !important;
+    flex: 0 0 46px !important;
+  }
+
+  .nkj-owner-sidebar.is-collapsed .nkj-owner-sidebar-bottom button.nkj-owner-logout span.nkj-owner-logout-icon svg {
+    width: 29px !important;
+    height: 29px !important;
+  }
+
+  .nkj-owner-sidebar:not(.is-collapsed) .nkj-owner-nav a {
+    min-height: 51px !important;
+    gap: 10px !important;
+  }
+
+  .nkj-owner-sidebar:not(.is-collapsed) .nkj-owner-nav a > svg:first-child {
+    box-sizing: border-box !important;
+    width: 38px !important;
+    height: 38px !important;
+    flex: 0 0 38px !important;
+    padding: 6px !important;
+    border-width: 1px !important;
+    stroke-width: 2.2 !important;
+  }
+
+  .nkj-owner-sidebar:not(.is-collapsed) .nkj-owner-logout-icon {
+    box-sizing: border-box !important;
+    width: 36px !important;
+    height: 36px !important;
+    flex: 0 0 36px !important;
+  }
+
+  .nkj-owner-sidebar:not(.is-collapsed) .nkj-owner-logout-icon svg {
+    width: 20px !important;
+    height: 20px !important;
+  }
+}
