@@ -614,7 +614,7 @@ export default function DigitalRateBoardPage() {
             <div className="nkj-rate-jewel-cell"><SilverBanglesArtwork /></div>
             <div className="nkj-rate-metal-name">
               <h2>SILVER</h2>
-              {showDiamondRate && <small className="nkj-rate-unit">Per 10 Gram</small>}
+              {showDiamondRate && <small className="nkj-rate-unit">PER 10 GRAMS</small>}
             </div>
             <div className="nkj-rate-metal-price">
               <span>₹</span>
