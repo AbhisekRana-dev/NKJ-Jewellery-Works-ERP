@@ -2235,3 +2235,220 @@ body.nkj-owner-layout .nkj-rate-board-page {
     letter-spacing: .025em;
   }
 }
+
+
+/* Fixed, balanced header controls: Edit / Full Screen / Diamond Rate. */
+.nkj-rate-board-canvas .nkj-rate-board-header {
+  grid-template-columns: 15.5% minmax(0, 58.5%) 23% !important;
+  gap: 1.5% !important;
+}
+.nkj-rate-board-canvas .nkj-rate-board-actions {
+  position: relative;
+  inset: auto;
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  grid-template-rows: minmax(0, 1fr);
+  align-items: center;
+  justify-items: stretch;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0;
+  gap: clamp(3px, .42cqw, 7px) !important;
+  margin: 0;
+  padding: 0;
+  transform: none !important;
+  transform-origin: center;
+}
+.nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-action,
+.nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-diamond-toggle {
+  position: relative;
+  inset: auto;
+  align-self: center;
+  justify-self: stretch;
+  box-sizing: border-box;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100%;
+  height: 76% !important;
+  min-height: 0;
+  margin: 0;
+  padding: 5% 2%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(3px, .38cqw, 6px);
+  overflow: hidden;
+  border: clamp(2px, .24cqw, 4px) double #fff0a5 !important;
+  border-radius: clamp(7px, .85cqw, 13px) !important;
+  color: #fff9e9 !important;
+  background:
+    linear-gradient(180deg, rgba(255,250,220,.24) 0%, rgba(255,255,255,.06) 16%, transparent 36%),
+    linear-gradient(180deg, #9b0925 0%, #710018 42%, #4a000f 100%) !important;
+  box-shadow:
+    0 4px 0 #8b520c,
+    0 0 0 1px rgba(255,221,112,.78),
+    0 0 12px rgba(247,184,42,.58),
+    inset 0 0 0 2px rgba(255,250,218,.19),
+    inset 0 -5px 8px rgba(0,0,0,.35) !important;
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 900;
+  text-shadow: 0 1px 2px #290006;
+  cursor: pointer;
+  transition: box-shadow .16s ease, filter .16s ease, background .16s ease;
+}
+.nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-action svg,
+.nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-diamond-toggle > svg {
+  display: block;
+  flex: 0 0 27%;
+  width: 27% !important;
+  height: 27% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  color: #fff0a0 !important;
+  stroke-width: 2.25;
+  filter: drop-shadow(0 0 3px rgba(255,218,98,.75));
+}
+.nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-action span {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  color: #fffaf0 !important;
+  font-size: clamp(9px, .98cqw, 14px) !important;
+  font-weight: 900;
+  line-height: 1.02;
+  letter-spacing: .015em;
+  text-align: center;
+  white-space: normal;
+  text-shadow: 0 1px 2px #280006, 0 0 5px rgba(255,225,126,.24);
+}
+.nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-action:hover,
+.nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-diamond-toggle:hover {
+  filter: brightness(1.15);
+  box-shadow:
+    0 4px 0 #a36b12,
+    0 0 0 1px #fff0a5,
+    0 0 17px rgba(255,207,76,.9),
+    inset 0 0 0 2px rgba(255,255,235,.28),
+    inset 0 -5px 8px rgba(0,0,0,.3) !important;
+}
+.nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-action:focus-visible,
+.nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-diamond-toggle:focus-visible {
+  outline: 2px solid #fff7c2;
+  outline-offset: 3px;
+}
+.nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-action:active,
+.nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-diamond-toggle:active {
+  filter: brightness(1.04);
+}
+
+/* Keep the Diamond toggle readable without changing the position of its neighbours. */
+.nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-diamond-toggle {
+  gap: clamp(2px, .24cqw, 4px);
+  padding: 4% 2%;
+}
+.nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-diamond-toggle > svg {
+  flex-basis: 22%;
+  width: 22% !important;
+  height: 22% !important;
+}
+.nkj-rate-board-canvas .nkj-rate-diamond-toggle-label {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  color: #fffaf0 !important;
+  font-size: clamp(8px, .82cqw, 12px) !important;
+  font-weight: 900;
+  line-height: 1.02;
+  letter-spacing: 0;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+  text-align: center;
+  text-shadow: 0 1px 2px #280006;
+}
+.nkj-rate-board-canvas .nkj-rate-switch-track {
+  flex: 0 0 15%;
+  width: 54%;
+  height: 15%;
+  min-height: 8px;
+  margin: 0;
+}
+.nkj-rate-board-canvas .nkj-rate-diamond-toggle-state {
+  display: block;
+  color: #ffeaa4 !important;
+  font-size: clamp(8px, .78cqw, 11px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: .04em;
+}
+.nkj-rate-board-canvas .nkj-rate-diamond-toggle.is-on {
+  border-color: #fff3ab !important;
+  background:
+    linear-gradient(180deg, rgba(255,250,220,.27) 0%, rgba(255,255,255,.07) 16%, transparent 36%),
+    linear-gradient(180deg, #a20b27 0%, #760019 42%, #4a000e 100%) !important;
+  box-shadow:
+    0 4px 0 #8b520c,
+    0 0 0 1px #fff0a5,
+    0 0 15px rgba(255,203,68,.82),
+    inset 0 0 0 2px rgba(255,250,218,.24),
+    inset 0 -5px 8px rgba(0,0,0,.35) !important;
+}
+.nkj-rate-board-canvas .nkj-rate-diamond-toggle.is-on .nkj-rate-switch-track {
+  background: linear-gradient(180deg, #18a64a, #075d20);
+  box-shadow: inset 0 1px 3px rgba(0,0,0,.48), 0 0 5px rgba(53,219,100,.4);
+}
+
+@media (min-width: 621px) and (max-width: 900px) {
+  .nkj-rate-board-canvas .nkj-rate-board-header {
+    grid-template-columns: 15% minmax(0, 59%) 24% !important;
+    gap: 1% !important;
+  }
+  .nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-action,
+  .nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-diamond-toggle {
+    height: 78% !important;
+    padding-left: 1%;
+    padding-right: 1%;
+  }
+  .nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-action span {
+    font-size: clamp(8px, 1.15cqw, 11px) !important;
+  }
+  .nkj-rate-board-canvas .nkj-rate-diamond-toggle-label {
+    font-size: clamp(7px, .95cqw, 10px) !important;
+  }
+}
+
+@media (max-width: 620px) {
+  .nkj-rate-board-canvas .nkj-rate-board-header {
+    grid-template-columns: 14% minmax(0, 55%) 29% !important;
+    gap: 1% !important;
+  }
+  .nkj-rate-board-canvas .nkj-rate-board-actions {
+    gap: 2px !important;
+  }
+  .nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-action,
+  .nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-diamond-toggle {
+    height: 75% !important;
+    padding: 3% 1%;
+    gap: 3px;
+    border-radius: 6px !important;
+  }
+  .nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-action svg {
+    flex-basis: 23%;
+    width: 23% !important;
+    height: 23% !important;
+  }
+  .nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-action span {
+    font-size: clamp(6px, 1.7cqw, 8px) !important;
+  }
+  .nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-diamond-toggle > svg {
+    flex-basis: 19%;
+    width: 19% !important;
+    height: 19% !important;
+  }
+  .nkj-rate-board-canvas .nkj-rate-diamond-toggle-label {
+    font-size: clamp(6px, 1.5cqw, 8px) !important;
+  }
+  .nkj-rate-board-canvas .nkj-rate-diamond-toggle-state {
+    font-size: clamp(6px, 1.45cqw, 8px);
+  }
+}
