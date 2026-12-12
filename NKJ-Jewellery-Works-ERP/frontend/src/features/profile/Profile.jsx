@@ -841,7 +841,7 @@ export default function Profile() {
                       type="checkbox"
                       checked={allSelectableSessionsChecked}
                       onChange={(event) => toggleAllExpiredLoginHistory(event.target.checked)}
-                      disabled={!selectableLoginSessions.length || sessionLoading || Boolean(sessionBusy)}
+                      disabled={!visibleSelectableLoginSessions.length || sessionLoading || Boolean(sessionBusy)}
                       aria-label="Select all expired or logged-out login records"
                     />
                     <span>Select All ({visibleSelectableLoginSessions.length})</span>
