@@ -3119,3 +3119,20 @@ html body .app-layout.nkj-login-layout .nkj-login-main-features > ul > li svg {
     font-size:9px!important;
   }
 }
+
+
+/* Reduce the excess empty space above the left branding panel.
+   Move only the left panel upward; keep its size, contents,
+   right-side login card and page flow unchanged. */
+@media screen and (min-width:1200px) {
+  html body .app-layout.nkj-login-layout .nkj-login-brand {
+    position:relative!important;
+    top:clamp(-46px,-4vh,-26px)!important;
+  }
+}
+@media screen and (min-width:761px) and (max-width:1199px) {
+  html body .app-layout.nkj-login-layout .nkj-login-brand {
+    position:relative!important;
+    top:-20px!important;
+  }
+}
