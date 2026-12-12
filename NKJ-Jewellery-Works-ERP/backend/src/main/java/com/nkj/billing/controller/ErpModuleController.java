@@ -161,15 +161,13 @@ public class ErpModuleController {
         return modules.delete(module, id, request.getRemoteAddr());
     }
 
-    record PermanentAuditLogDeletion(List<Long> ids) {}
-
     @PostMapping("/audit-logs/permanent-delete")
     public Map<String,Object> permanentlyDeleteAuditLogs(
-            @RequestBody PermanentAuditLogDeletion body,
+            @RequestBody Map<String, List<Long>> body,
             @RequestHeader(value = "X-Admin-Password", required = false) String adminPassword,
             jakarta.servlet.http.HttpServletRequest request) {
         auth.verifyAdminPasswordForAuditDeletion(adminPassword, request.getRemoteAddr());
-        return modules.permanentlyDeleteAuditLogs(body == null ? null : body.ids());
+        return modules.permanentlyDeleteAuditLogs(body == null ? null : body.get("ids"));
     }
 
     @DeleteMapping("/audit-logs/{id}")
