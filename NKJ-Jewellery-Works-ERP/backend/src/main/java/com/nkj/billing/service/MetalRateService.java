@@ -111,9 +111,10 @@ public class MetalRateService {
     }
 
     /**
-     * Rate Board-only update. It deliberately accepts only 22K gold and silver,
-     * preserving the stored 24K and diamond rates while still using the same
-     * rate history, manual-mode, and realtime publication path.
+     * Rate Board-only update. Gold and silver are submitted per 10 grams and
+     * converted to the per-gram values used by invoice calculations. The
+     * optional diamond value is submitted and stored per carat. Omitting it
+     * preserves the existing diamond rate when the display toggle is OFF.
      */
     @Transactional
     public Map<String, Object> updateRateBoardRates(BigDecimal gold22kValue, BigDecimal silverValue, BigDecimal diamondValue) {
