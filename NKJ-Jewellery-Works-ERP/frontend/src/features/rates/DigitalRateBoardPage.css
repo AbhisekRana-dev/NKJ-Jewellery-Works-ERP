@@ -1734,3 +1734,287 @@ body.nkj-owner-layout .nkj-rate-board-page {
   .nkj-rate-board-canvas.has-diamond .nkj-rate-metal-price strong { font-size: 4.45cqw; }
   .nkj-rate-board-canvas.has-diamond .nkj-rate-metal-price span { font-size: 3.6cqw; }
 }
+
+
+/* Pixel-matched three-metal mode based on the supplied NKJ reference artwork.
+   Keep the established two-metal layout untouched when Diamond is OFF. */
+.nkj-rate-board-canvas.has-diamond {
+  padding: 1.1% 4.4% 1.25%;
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-board-header {
+  flex: 0 0 19%;
+  grid-template-columns: 16% 54% 22%;
+  gap: 2%;
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-board-logo {
+  justify-content: center;
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-board-brand {
+  height: 88%;
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-brand-title {
+  font-size: 6.15cqw;
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-board-actions {
+  width: 100%;
+  justify-content: space-between;
+  gap: 3%;
+  transform: none !important;
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-action,
+.nkj-rate-board-canvas.has-diamond .nkj-rate-diamond-toggle {
+  width: 31%;
+  min-width: 0;
+  height: 58%;
+  padding: 2% 1%;
+  border: clamp(2px,.27cqw,4px) double #ffe58c;
+  border-radius: .85cqw;
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.2),transparent 38%),
+    linear-gradient(180deg,#8d001c 0%,#52000f 56%,#300008 100%);
+  box-shadow: 0 3px 0 #89500c,0 0 0 1px rgba(255,233,152,.65),0 0 10px rgba(225,166,46,.45),inset 0 0 0 2px rgba(255,250,220,.16);
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-action svg,
+.nkj-rate-board-canvas.has-diamond .nkj-rate-diamond-toggle svg {
+  display: block;
+  width: 29%;
+  height: 29%;
+  min-width: 0;
+  min-height: 0;
+  color: #ffe69b;
+  stroke-width: 2.3;
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-action span,
+.nkj-rate-board-canvas.has-diamond .nkj-rate-diamond-toggle-label {
+  width: 100%;
+  color: #fff6e4;
+  font-size: 1.12cqw;
+  line-height: 1;
+  text-align: center;
+  white-space: normal;
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-diamond-toggle {
+  gap: 5%;
+  cursor: pointer;
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-diamond-toggle.is-on {
+  box-shadow: 0 3px 0 #89500c,0 0 0 1px rgba(255,233,152,.75),0 0 12px rgba(225,166,46,.58),inset 0 0 0 2px rgba(255,250,220,.2);
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-title-row {
+  flex: 0 0 9%;
+  width: 76%;
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-title-banner {
+  width: 83%;
+  height: 90%;
+  background: linear-gradient(180deg,#fff8d7 0%,#ffdf72 45%,#d79c24 100%);
+  border-color: #a85e08;
+  box-shadow: 0 4px 0 #814609,inset 0 2px 0 #fffef0,inset 0 -4px 6px rgba(114,55,0,.18);
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-title-banner h1 {
+  color: #690015;
+  font-size: 3.25cqw;
+  letter-spacing: .035em;
+  text-shadow: 0 2px 0 #fff2ab,0 3px 2px rgba(79,0,11,.24);
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-diamond {
+  color: #c90a3a;
+  font-size: 2.8cqw;
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-date-time {
+  flex: 0 0 9.6%;
+  width: 91%;
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-hallmark {
+  flex: 0 0 8.5%;
+  width: 88%;
+  background: linear-gradient(180deg,#fff7ca 0%,#ffe99a 48%,#eabf55 100%);
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-hallmark strong {
+  color: #08228c !important;
+  font-size: 2.35cqw !important;
+  letter-spacing: .015em !important;
+  text-shadow: 0 1px 0 #fff !important;
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-per-gram {
+  flex: 0 0 7.2%;
+  width: 72%;
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-per-gram strong {
+  height: 82%;
+  min-width: 52%;
+  padding: 0 3%;
+  border: clamp(3px,.3cqw,5px) double #f7c849;
+  background: linear-gradient(180deg,#8a001c 0%,#4a000e 100%);
+  box-shadow: 0 4px 0 #784000,inset 0 0 0 2px rgba(255,255,255,.16),0 0 10px rgba(228,156,24,.4);
+  color: #fff1c6;
+  font-size: 2.25cqw;
+  text-shadow: 0 2px 1px #270006;
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-metal-panel {
+  flex: 0 0 33.5%;
+  width: 94%;
+  grid-template-rows: repeat(3,minmax(0,1fr));
+  border: clamp(4px,.45cqw,8px) ridge #efbd2c;
+  border-radius: 2.2cqw;
+  background: linear-gradient(112deg,#50000f 0%,#750017 54%,#44000c 100%);
+  box-shadow: 0 6px 0 #844600,0 9px 16px rgba(47,0,7,.25),inset 0 0 0 3px rgba(255,240,163,.42);
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-metal-row {
+  min-height: 0;
+  grid-template-columns: 22% 35% 43%;
+  padding: .7% 1.4%;
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-metal-row + .nkj-rate-metal-row {
+  border-top: 2px solid #f5c843;
+  box-shadow: inset 0 1px 0 rgba(255,248,205,.25);
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-jewel-cell {
+  height: 90%;
+  padding: 0 5%;
+  overflow: hidden;
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-jewel-photo,
+.nkj-rate-board-canvas.has-diamond .nkj-rate-jewel-photo.is-silver {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  transform: none !important;
+  clip-path: none !important;
+  filter: drop-shadow(0 2px 3px rgba(0,0,0,.4));
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-jewel-photo.is-silver {
+  filter: grayscale(1) contrast(1.12) drop-shadow(0 2px 3px rgba(0,0,0,.4));
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-metal-name {
+  height: 90%;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: .25em;
+  padding: 0 5%;
+  border-left: 2px solid #eebd39;
+  box-shadow: inset 1px 0 0 rgba(255,255,255,.15);
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-metal-name h2 {
+  color: #fff7e8;
+  font-size: 3.05cqw;
+  letter-spacing: -.01em;
+  line-height: 1;
+  text-shadow: 0 3px 2px #260006,0 0 6px rgba(255,255,255,.12);
+  white-space: nowrap;
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-unit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 1.55em;
+  padding: .12em .9em;
+  border: 1px solid #f8d15d;
+  border-radius: 999px;
+  background: linear-gradient(180deg,#ffe98b 0%,#f5ca45 55%,#df9f1e 100%);
+  color: #251408;
+  font-family: Arial,sans-serif;
+  font-size: 1.13cqw;
+  font-weight: 900;
+  line-height: 1;
+  text-transform: none;
+  white-space: nowrap;
+  text-shadow: 0 1px 0 rgba(255,255,255,.55);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.7),0 1px 2px rgba(0,0,0,.22);
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-metal-price {
+  width: 100%;
+  height: 77%;
+  gap: 2%;
+  padding: 0 2%;
+  border: clamp(3px,.35cqw,6px) double #ffe253;
+  border-radius: 1.7cqw;
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.2),transparent 40%),
+    linear-gradient(180deg,#00aa18 0%,#008000 53%,#005b10 100%);
+  box-shadow: 0 0 0 2px #fff1a0,0 4px 0 #8d5100,inset 0 3px 8px rgba(255,255,255,.3),inset 0 -5px 10px rgba(0,0,0,.25),0 0 11px rgba(255,220,69,.48);
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-metal-price span {
+  color: #fff;
+  font-size: 3.35cqw;
+  text-shadow: 0 2px 2px rgba(0,0,0,.55);
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-metal-price strong {
+  max-width: 90%;
+  color: #fff000;
+  font-size: 4.65cqw;
+  letter-spacing: -.035em;
+  text-shadow: 0 3px 2px #543000,0 0 7px rgba(255,246,97,.35);
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-diamond-art {
+  display: block;
+  width: 78%;
+  height: 90%;
+  color: #a6e4ff;
+  stroke-width: 1.4;
+  filter: drop-shadow(0 2px 3px rgba(0,0,0,.45)) drop-shadow(0 0 5px rgba(87,190,255,.58));
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-gst-banner {
+  flex: 0 0 7.2%;
+  width: 62%;
+  border: clamp(3px,.3cqw,5px) double #f6c63e;
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.16),transparent 45%),
+    linear-gradient(180deg,#0639a2 0%,#001d85 58%,#06134f 100%);
+  box-shadow: 0 5px 0 #895000,inset 0 0 0 2px rgba(255,255,255,.18),0 0 11px rgba(226,164,32,.45);
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-gst-banner strong {
+  font-size: 2.1cqw;
+  letter-spacing: .045em;
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-lotus {
+  height: 11.48%;
+  opacity: 1;
+}
+
+/* Keep the three-rate reference legible on smaller landscape canvases. */
+@media (min-width:621px) and (max-width:900px) {
+  .nkj-rate-board-canvas.has-diamond .nkj-rate-board-header {
+    grid-template-columns: 15% 53% 24%;
+    gap: 1.5%;
+  }
+  .nkj-rate-board-canvas.has-diamond .nkj-rate-title-banner h1 { font-size: 3.45cqw; }
+  .nkj-rate-board-canvas.has-diamond .nkj-rate-metal-name h2 { font-size: 2.85cqw; }
+  .nkj-rate-board-canvas.has-diamond .nkj-rate-metal-price strong { font-size: 4.25cqw; }
+}
+@media (max-width:620px) {
+  .nkj-rate-board-canvas.has-diamond {
+    grid-template-rows: 112px 48px 52px 53px 42px 250px 44px;
+  }
+  .nkj-rate-board-canvas.has-diamond .nkj-rate-board-header {
+    flex-basis: auto;
+    grid-template-columns: 18% minmax(0,1fr) 25%;
+  }
+  .nkj-rate-board-canvas.has-diamond .nkj-rate-title-row,
+  .nkj-rate-board-canvas.has-diamond .nkj-rate-date-time,
+  .nkj-rate-board-canvas.has-diamond .nkj-rate-hallmark,
+  .nkj-rate-board-canvas.has-diamond .nkj-rate-per-gram,
+  .nkj-rate-board-canvas.has-diamond .nkj-rate-metal-panel,
+  .nkj-rate-board-canvas.has-diamond .nkj-rate-gst-banner { flex-basis: auto; }
+  .nkj-rate-board-canvas.has-diamond .nkj-rate-board-actions {
+    gap: 2%;
+    transform: none !important;
+  }
+  .nkj-rate-board-canvas.has-diamond .nkj-rate-action,
+  .nkj-rate-board-canvas.has-diamond .nkj-rate-diamond-toggle {
+    width: 31%;
+    height: 61%;
+  }
+  .nkj-rate-board-canvas.has-diamond .nkj-rate-action span,
+  .nkj-rate-board-canvas.has-diamond .nkj-rate-diamond-toggle-label { font-size: 1.75cqw; }
+  .nkj-rate-board-canvas.has-diamond .nkj-rate-metal-row { grid-template-columns: 20% 34% 46%; }
+  .nkj-rate-board-canvas.has-diamond .nkj-rate-metal-name h2 { font-size: 3.35cqw; }
+  .nkj-rate-board-canvas.has-diamond .nkj-rate-unit { font-size: 1.6cqw; }
+  .nkj-rate-board-canvas.has-diamond .nkj-rate-metal-price strong { font-size: 4.6cqw; }
+  .nkj-rate-board-canvas.has-diamond .nkj-rate-metal-price span { font-size: 3.7cqw; }
+  .nkj-rate-board-canvas.has-diamond .nkj-rate-diamond-art { width: 72%; }
+}
