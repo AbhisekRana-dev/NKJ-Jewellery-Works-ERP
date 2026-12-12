@@ -248,13 +248,8 @@ export default function ErpModulePage({ module }) {
     setError("");
     setMessage("");
     try {
-      if (module === "audit-logs") {
-        await request(`/admin/audit-logs/${row.id}`, { method: "DELETE" });
-        setMessage("Audit entry deleted. A separate deletion event was recorded.");
-      } else {
-        await request(`/admin/modules/${config.api}/${row.id}`, { method: "DELETE" });
-        setMessage("Record deleted.");
-      }
+      await request(`/admin/modules/${config.api}/${row.id}`, { method: "DELETE" });
+      setMessage("Record deleted.");
       await load();
     } catch (e) {
       setError(e.message || "Could not delete record.");
