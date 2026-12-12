@@ -4,7 +4,7 @@ import {
   Gem, Crown, Flower2, Sparkles, CircleDot, Heart, Search, X, Plus, ArrowUpRight, ImagePlus,
   Layers3, Star, ChevronDown, ChevronLeft, ChevronRight, LoaderCircle, Orbit, Hexagon, Aperture, Waves, Bird, QrCode,
   LayoutGrid, List, Pencil, Trash2, Save, UploadCloud, Smartphone, CheckCircle2, Lock,
-  RotateCcw, ZoomIn, ZoomOut, Maximize2, Package, Weight, Info,
+  RotateCcw, ZoomIn, Maximize2, Package, Weight, Info,
 } from "lucide-react";
 import { Page } from "../../shared/layouts/OwnerShell";
 import { request } from "../../core/api/client";
@@ -1173,7 +1173,6 @@ export default function JewelleryDesignsPage() {
                           <span className="nkj-catalog-view-image-count">{Math.min(activeImageIndex + 1, selected.images.length)} / {selected.images.length}</span>
                           <div className="nkj-catalog-view-image-tools">
                             <button type="button" aria-label="Zoom in" onClick={() => setAdminPhotoZoom((value) => Math.min(2.5, Number((value + .25).toFixed(2))))}><ZoomIn size={19} /></button>
-                            <button type="button" aria-label="Zoom out" disabled={adminPhotoZoom <= 1} onClick={() => setAdminPhotoZoom((value) => Math.max(1, Number((value - .25).toFixed(2))))}><ZoomOut size={19} /></button>
                             <button type="button" aria-label="View photograph full screen" onClick={() => setAdminPhotoExpanded(true)}><Maximize2 size={19} /></button>
                           </div>
                           {selected.images.length > 1 && (
