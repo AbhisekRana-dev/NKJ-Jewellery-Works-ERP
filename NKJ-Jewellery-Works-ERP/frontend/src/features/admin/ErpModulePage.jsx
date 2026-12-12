@@ -370,7 +370,7 @@ export default function ErpModulePage({ module }) {
                 aria-label="Select all audit log records on this page"
               />
               <span>
-                **Select All**
+                Select All
                 <small>Current page · {visibleRows.length} records</small>
               </span>
             </label>
