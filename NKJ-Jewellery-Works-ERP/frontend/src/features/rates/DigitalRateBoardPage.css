@@ -2612,3 +2612,262 @@ body.nkj-owner-layout .nkj-rate-board-page {
     font-size: clamp(6px, 1.35cqw, 8px) !important;
   }
 }
+
+
+/* Compact reference-style header: shorter wordmark panel and three small controls.
+   The header occupies a deliberate 78% band, leaving the logo, brand and controls
+   in three separate columns like the supplied third reference image. */
+.nkj-rate-board-canvas .nkj-rate-board-header,
+.nkj-rate-board-canvas.has-diamond .nkj-rate-board-header {
+  width: 78% !important;
+  margin-left: 11.5% !important;
+  margin-right: 0 !important;
+  grid-template-columns: 16.5% minmax(0, 60%) 22.5% !important;
+  gap: .5% !important;
+  transform: none !important;
+  overflow: visible;
+}
+.nkj-rate-board-canvas .nkj-rate-board-logo {
+  min-width: 0;
+  transform: none !important;
+}
+.nkj-rate-board-canvas .nkj-rate-board-brand,
+.nkj-rate-board-canvas.has-diamond .nkj-rate-board-brand {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: 82% !important;
+  padding: 1% 2% !important;
+  transform: none !important;
+  overflow: hidden;
+  border-radius: clamp(12px, 1.7cqw, 25px) !important;
+}
+.nkj-rate-board-canvas .nkj-rate-brand-title {
+  display: block;
+  max-width: 100%;
+  font-size: clamp(21px, 4.45cqw, 54px) !important;
+  letter-spacing: .012em;
+  line-height: .96;
+  white-space: nowrap;
+  text-align: center;
+}
+.nkj-rate-board-canvas .nkj-rate-brand-divider {
+  width: 90%;
+  min-width: 0;
+  margin-top: .55%;
+}
+.nkj-rate-board-canvas .nkj-rate-brand-divider b {
+  font-size: clamp(9px, 2.18cqw, 23px);
+  letter-spacing: .115em;
+  white-space: nowrap;
+}
+
+/* Three equal, compact buttons with an even gap and a fixed top-right position. */
+.nkj-rate-board-canvas .nkj-rate-board-actions,
+.nkj-rate-board-canvas.has-diamond .nkj-rate-board-actions {
+  box-sizing: border-box;
+  position: relative;
+  inset: auto;
+  width: 100% !important;
+  min-width: 0;
+  height: 100% !important;
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  grid-template-rows: minmax(0, 1fr);
+  align-items: center;
+  justify-items: stretch;
+  gap: clamp(4px, .38cqw, 7px) !important;
+  margin: 0;
+  padding: 0;
+  transform: none !important;
+  transform-origin: center;
+}
+.nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-action,
+.nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-diamond-toggle {
+  box-sizing: border-box;
+  position: relative;
+  inset: auto;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100%;
+  height: 68% !important;
+  min-height: 0;
+  align-self: center;
+  justify-self: stretch;
+  margin: 0;
+  padding: 3% 2%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(2px, .2cqw, 4px);
+  overflow: hidden;
+  border: clamp(2px, .22cqw, 3.5px) double #fff0a4 !important;
+  border-radius: clamp(7px, .72cqw, 11px) !important;
+  color: #fff9e9 !important;
+  background:
+    linear-gradient(180deg, rgba(255,250,220,.24) 0%, rgba(255,255,255,.05) 17%, transparent 38%),
+    linear-gradient(180deg, #990822 0%, #710018 47%, #40000c 100%) !important;
+  box-shadow:
+    0 3px 0 #8b520c,
+    0 0 0 1px rgba(255,221,112,.78),
+    0 0 9px rgba(247,184,42,.48),
+    inset 0 0 0 1.5px rgba(255,250,218,.2),
+    inset 0 -4px 7px rgba(0,0,0,.32) !important;
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 900;
+  text-shadow: 0 1px 2px #290006;
+  cursor: pointer;
+  transition: box-shadow .16s ease, filter .16s ease, background .16s ease;
+}
+.nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-action svg {
+  display: block;
+  flex: 0 0 22%;
+  width: 22% !important;
+  height: 22% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  color: #fff0a0 !important;
+  stroke-width: 2.25;
+  filter: drop-shadow(0 0 2px rgba(255,218,98,.72));
+}
+.nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-action span {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  color: #fffaf0 !important;
+  font-size: clamp(8px, .78cqw, 11px) !important;
+  font-weight: 900;
+  line-height: 1.02;
+  letter-spacing: .01em;
+  text-align: center;
+  white-space: normal;
+  text-shadow: 0 1px 2px #280006;
+}
+
+/* Compact Diamond Rate stack: gem, two-line label, mini switch, ON/OFF state. */
+.nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-diamond-toggle {
+  gap: clamp(1px, .12cqw, 3px);
+  padding: 2% 1%;
+}
+.nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-diamond-toggle > svg {
+  display: block;
+  flex: 0 0 17%;
+  width: 17% !important;
+  height: 17% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  color: #ffeaa0 !important;
+  stroke-width: 2.1;
+}
+.nkj-rate-board-canvas .nkj-rate-diamond-toggle-label {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  color: #fffaf0 !important;
+  font-size: clamp(7px, .68cqw, 9.5px) !important;
+  font-weight: 900;
+  line-height: .98;
+  letter-spacing: 0;
+  white-space: normal !important;
+  overflow-wrap: normal;
+  text-align: center;
+  text-shadow: 0 1px 2px #280006;
+}
+.nkj-rate-board-canvas .nkj-rate-switch-track {
+  box-sizing: border-box;
+  flex: 0 0 12%;
+  width: 48%;
+  height: 12%;
+  min-height: 7px;
+  margin: 0;
+  border: 1px solid #e8c56e;
+  border-radius: 99px;
+}
+.nkj-rate-board-canvas .nkj-rate-diamond-toggle-state {
+  display: block;
+  min-width: 35%;
+  padding: 1px 4px;
+  border-radius: 99px;
+  color: #fff4c9 !important;
+  font-size: clamp(7px, .66cqw, 9px) !important;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: .025em;
+  text-align: center;
+}
+.nkj-rate-board-canvas .nkj-rate-diamond-toggle.is-on .nkj-rate-diamond-toggle-state {
+  background: linear-gradient(180deg, #159d42, #075b20);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.32), 0 1px 2px rgba(0,0,0,.35);
+}
+.nkj-rate-board-canvas .nkj-rate-diamond-toggle:not(.is-on) .nkj-rate-diamond-toggle-state {
+  background: linear-gradient(180deg, #5a2730, #321017);
+  border: 1px solid rgba(255,223,149,.35);
+}
+.nkj-rate-board-canvas .nkj-rate-board-actions > *:hover {
+  filter: brightness(1.12);
+  transform: none !important;
+  box-shadow:
+    0 3px 0 #a36b12,
+    0 0 0 1px #fff0a5,
+    0 0 14px rgba(255,207,76,.82),
+    inset 0 0 0 2px rgba(255,255,235,.25),
+    inset 0 -4px 7px rgba(0,0,0,.3) !important;
+}
+.nkj-rate-board-canvas .nkj-rate-board-actions > *:focus-visible {
+  outline: 2px solid #fff7c2;
+  outline-offset: 2px;
+}
+
+/* Preserve the same proportions on tablet, while allowing a little more control width. */
+@media (min-width: 621px) and (max-width: 900px) {
+  .nkj-rate-board-canvas .nkj-rate-board-header,
+  .nkj-rate-board-canvas.has-diamond .nkj-rate-board-header {
+    width: 84% !important;
+    margin-left: 8% !important;
+    grid-template-columns: 15% minmax(0, 58%) 25% !important;
+    gap: 1% !important;
+  }
+  .nkj-rate-board-canvas .nkj-rate-brand-title {
+    font-size: clamp(18px, 4.8cqw, 42px) !important;
+  }
+  .nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-action span {
+    font-size: clamp(8px, .95cqw, 10px) !important;
+  }
+  .nkj-rate-board-canvas .nkj-rate-diamond-toggle-label {
+    font-size: clamp(7px, .9cqw, 9px) !important;
+  }
+}
+
+/* Phone layout remains compact but keeps each button's own touch target. */
+@media (max-width: 620px) {
+  .nkj-rate-board-canvas .nkj-rate-board-header,
+  .nkj-rate-board-canvas.has-diamond .nkj-rate-board-header {
+    width: 100% !important;
+    margin-left: 0 !important;
+    grid-template-columns: 13% minmax(0, 55%) 29% !important;
+    gap: 1.5% !important;
+  }
+  .nkj-rate-board-canvas .nkj-rate-board-actions {
+    gap: 3px !important;
+  }
+  .nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-action,
+  .nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-diamond-toggle {
+    height: 68% !important;
+    padding: 2% 1%;
+    border-radius: 6px !important;
+  }
+  .nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-action svg {
+    flex-basis: 20%;
+    width: 20% !important;
+    height: 20% !important;
+  }
+  .nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-action span {
+    font-size: clamp(6px, 1.45cqw, 8px) !important;
+  }
+  .nkj-rate-board-canvas .nkj-rate-diamond-toggle-label,
+  .nkj-rate-board-canvas .nkj-rate-diamond-toggle-state {
+    font-size: clamp(6px, 1.25cqw, 8px) !important;
+  }
+}
