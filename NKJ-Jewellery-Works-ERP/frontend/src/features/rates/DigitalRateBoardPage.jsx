@@ -9,7 +9,6 @@ import {
   X,
   Gem,
   ShieldCheck,
-  Monitor,
 } from "lucide-react";
 import { request } from "../../core/api/client";
 import "./DigitalRateBoardPage.css";
@@ -542,14 +541,15 @@ export default function DigitalRateBoardPage() {
             <button
               className={`nkj-rate-diamond-toggle${showDiamondRate ? " is-on" : ""}`}
               type="button"
-              role="button"
-              aria-pressed={showDiamondRate}
-              aria-label={showDiamondRate ? "Display mode: Gold, Silver and Diamond" : "Display mode: Gold and Silver"}
+              role="switch"
+              aria-checked={showDiamondRate}
+              aria-label={showDiamondRate ? "Diamond rate is on. Hide diamond row." : "Diamond rate is off. Show diamond row."}
               onClick={toggleDiamondRate}
             >
-              <Monitor aria-hidden="true" />
-              <span className="nkj-rate-diamond-toggle-label">Display Mode</span>
-            
+              <Gem aria-hidden="true" />
+              <span className="nkj-rate-diamond-toggle-label">Diamond Rate</span>
+              <span className="nkj-rate-switch-track" aria-hidden="true"><i /></span>
+              <span className="nkj-rate-diamond-toggle-state">{showDiamondRate ? "ON" : "OFF"}</span>
             </button>
           </div>
         </header>
