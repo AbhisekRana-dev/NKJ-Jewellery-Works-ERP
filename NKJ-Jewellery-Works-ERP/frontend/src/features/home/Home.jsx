@@ -255,7 +255,7 @@ export function Home() {
                 <div className="nkj-public-rate-item nkj-public-silver-rate">
                   <span className="nkj-public-metal-bars nkj-public-silver-bars" aria-hidden="true"><i /><i /><i /></span>
                   <div className="nkj-public-rate-copy">
-                    <b>Silver (999)</b>
+                    <b>Silver</b>
                     <strong>{ratesConfigured ? `₹ ${displayRate(Number(rates.silverRate) * 10)}` : "—"}</strong>
                     <small>/ 10 gm</small>
                   </div>
@@ -384,7 +384,7 @@ export function Home() {
                 <input type="number" min="0.01" step="0.01" value={rateForm.gold22kRate} onChange={(event) => setRateForm((current) => ({ ...current, gold22kRate: event.target.value }))} required />
               </label>
               <label>
-                <span>Silver (999) — ₹ per 10 grams</span>
+                <span>Silver — ₹ per 10 grams</span>
                 <input type="number" min="0.01" step="0.01" value={rateForm.silverRate} onChange={(event) => setRateForm((current) => ({ ...current, silverRate: event.target.value }))} required />
               </label>
               <label>
