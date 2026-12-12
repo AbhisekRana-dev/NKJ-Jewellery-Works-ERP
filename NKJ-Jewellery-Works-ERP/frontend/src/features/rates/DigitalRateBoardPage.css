@@ -1527,3 +1527,210 @@ body.nkj-owner-layout .nkj-rate-board-page {
   .nkj-rate-metal-panel.has-diamond .nkj-rate-metal-price strong { font-size:3.7cqw; }
   .nkj-rate-metal-name small { font-size:1.15cqw; }
 }
+
+
+/* Clean, high-contrast rate-board refinement: balanced spacing and calm jewel tones. */
+.nkj-rate-board-canvas.has-diamond {
+  --rate-row-height: 35%;
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-board-header {
+  flex-basis: 17%;
+  grid-template-columns: 14% minmax(0,1fr) 19%;
+  gap: 1.5%;
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-board-actions {
+  gap: 3%;
+  justify-content: flex-end;
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-action,
+.nkj-rate-board-canvas.has-diamond .nkj-rate-diamond-toggle {
+  width: 31%;
+  height: 58%;
+  border-radius: .85cqw;
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-action span,
+.nkj-rate-board-canvas.has-diamond .nkj-rate-diamond-toggle-label,
+.nkj-rate-board-canvas.has-diamond .nkj-rate-diamond-toggle-state {
+  font-size: 1.05cqw;
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-title-row {
+  flex-basis: 8%;
+  width: 82%;
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-title-banner {
+  width: 88%;
+  background: linear-gradient(180deg,#fff8df 0%,#f3d68d 48%,#d7a94f 100%);
+  border-color: #a56b19;
+  box-shadow: 0 3px 0 #85500f,inset 0 2px 0 #fffdf3,inset 0 -3px 5px rgba(93,53,7,.15);
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-title-banner h1 {
+  color: #5a1420;
+  font-size: 3.05cqw;
+  letter-spacing: .025em;
+  text-shadow: 0 1px 0 #fff7dc;
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-diamond {
+  color: #8d5b17;
+  font-size: 2.2cqw;
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-date-time {
+  flex-basis: 9%;
+  width: 89%;
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-hallmark {
+  flex-basis: 8%;
+  width: 87%;
+  background: linear-gradient(180deg,#fff9e6 0%,#f6e2ae 55%,#e7c878 100%);
+  box-shadow: 0 3px 0 #966019,inset 0 1px 0 #fff;
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-hallmark strong {
+  color: #183b73 !important;
+  font-size: 2.25cqw !important;
+  text-shadow: none !important;
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-per-gram {
+  flex-basis: 6%;
+  width: 76%;
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-per-gram strong {
+  height: 90%;
+  min-width: 55%;
+  color: #fff8e8;
+  font-size: 2.05cqw;
+  background: linear-gradient(180deg,#7d1b2c 0%,#57101e 100%);
+  border-color: #d8b66c;
+  box-shadow: 0 2px 0 #6d461c,inset 0 1px 0 rgba(255,255,255,.2);
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-metal-panel {
+  flex: 0 0 35%;
+  width: 94%;
+  grid-template-rows: repeat(3,minmax(0,1fr));
+  border: clamp(3px,.35cqw,6px) solid #c99a43;
+  border-radius: 1.25cqw;
+  background: linear-gradient(110deg,#4a0d1b 0%,#641728 52%,#4b101c 100%);
+  box-shadow: 0 4px 0 #83551e,inset 0 0 0 2px rgba(255,244,213,.28);
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-metal-row {
+  grid-template-columns: 19% 35% 46%;
+  min-height: 0;
+  padding: .5% 1.2%;
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-metal-row + .nkj-rate-metal-row {
+  border-top: 1px solid rgba(229,197,135,.9);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-jewel-cell {
+  height: 88%;
+  padding: 2% 7%;
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-jewel-photo,
+.nkj-rate-board-canvas.has-diamond .nkj-rate-jewel-photo.is-silver {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  transform: none !important;
+  clip-path: none !important;
+  filter: drop-shadow(0 2px 2px rgba(0,0,0,.24));
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-jewel-photo.is-silver {
+  filter: grayscale(1) contrast(1.08) drop-shadow(0 2px 2px rgba(0,0,0,.24));
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-metal-name {
+  height: 78%;
+  padding: 0 5%;
+  border-left: 1px solid rgba(232,195,119,.9);
+  box-shadow: none;
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-metal-name h2 {
+  color: #fff8ee;
+  font-size: 2.65cqw;
+  line-height: 1.05;
+  letter-spacing: 0;
+  text-shadow: 0 1px 2px rgba(0,0,0,.35);
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-metal-name small {
+  margin-top: .3em;
+  color: #f3d99e;
+  font-family: Arial,sans-serif;
+  font-size: 1.18cqw;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: .025em;
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-diamond-art {
+  width: 54%;
+  height: 68%;
+  color: #b9dff2;
+  stroke-width: 1.7;
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,.28));
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-metal-price {
+  width: 100%;
+  height: 76%;
+  gap: 2%;
+  padding: 0 2%;
+  border: 2px solid #d9c18a;
+  border-radius: .85cqw;
+  background: linear-gradient(180deg,#287b60 0%,#17634d 52%,#104b3b 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.24),0 2px 0 #3b2918;
+  color: #fff;
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-metal-price span {
+  color: #fff8e8;
+  font-size: 2.8cqw;
+  text-shadow: none;
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-metal-price strong {
+  max-width: 88%;
+  color: #fff8e8;
+  font-size: 4.05cqw;
+  letter-spacing: -.02em;
+  text-shadow: 0 1px 1px rgba(0,0,0,.3);
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-gst-banner {
+  flex-basis: 6%;
+  width: 60%;
+  border-color: #d9bd79;
+  background: linear-gradient(180deg,#274f86 0%,#183c70 55%,#102c55 100%);
+  box-shadow: 0 3px 0 #65471f,inset 0 1px 0 rgba(255,255,255,.18);
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-gst-banner strong {
+  font-size: 1.9cqw;
+  letter-spacing: .025em;
+}
+.nkj-rate-board-canvas.has-diamond .nkj-rate-lotus {
+  opacity: .92;
+  height: 9%;
+}
+
+/* The 3-row board keeps each item legible on tablet and phone landscape too. */
+@media (min-width:621px) and (max-width:900px) {
+  .nkj-rate-board-canvas.has-diamond .nkj-rate-board-header {
+    grid-template-columns: 14% minmax(0,1fr) 21%;
+  }
+  .nkj-rate-board-canvas.has-diamond .nkj-rate-metal-name h2 { font-size: 2.8cqw; }
+  .nkj-rate-board-canvas.has-diamond .nkj-rate-metal-price strong { font-size: 4cqw; }
+}
+@media (max-width:620px) {
+  .nkj-rate-board-canvas.has-diamond {
+    grid-template-rows: 112px 48px 52px 53px 42px 250px 44px;
+  }
+  .nkj-rate-board-canvas.has-diamond .nkj-rate-board-header {
+    flex-basis: auto;
+    grid-template-columns: 18% minmax(0,1fr) 25%;
+  }
+  .nkj-rate-board-canvas.has-diamond .nkj-rate-title-row,
+  .nkj-rate-board-canvas.has-diamond .nkj-rate-date-time,
+  .nkj-rate-board-canvas.has-diamond .nkj-rate-hallmark,
+  .nkj-rate-board-canvas.has-diamond .nkj-rate-per-gram,
+  .nkj-rate-board-canvas.has-diamond .nkj-rate-metal-panel,
+  .nkj-rate-board-canvas.has-diamond .nkj-rate-gst-banner { flex-basis: auto; }
+  .nkj-rate-board-canvas.has-diamond .nkj-rate-title-banner h1 { font-size: 3.7cqw; }
+  .nkj-rate-board-canvas.has-diamond .nkj-rate-metal-row { grid-template-columns: 20% 34% 46%; }
+  .nkj-rate-board-canvas.has-diamond .nkj-rate-metal-name h2 { font-size: 3.25cqw; }
+  .nkj-rate-board-canvas.has-diamond .nkj-rate-metal-name small { font-size: 1.65cqw; }
+  .nkj-rate-board-canvas.has-diamond .nkj-rate-metal-price strong { font-size: 4.45cqw; }
+  .nkj-rate-board-canvas.has-diamond .nkj-rate-metal-price span { font-size: 3.6cqw; }
+}
