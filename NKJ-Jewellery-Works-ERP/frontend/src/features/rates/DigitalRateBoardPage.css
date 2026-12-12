@@ -2912,3 +2912,72 @@ body.nkj-owner-layout .nkj-rate-board-page:fullscreen,
   visibility: visible !important;
   opacity: 1 !important;
 }
+
+
+/* Keep the three owner controls pinned to the visible viewport in fullscreen.
+   They are taken out of the header grid so varying board/header proportions
+   cannot clip them beyond the right edge or hide them behind the brand panel. */
+.nkj-rate-board-page:fullscreen .nkj-rate-board-header {
+  width: 96% !important;
+  margin: 0 auto !important;
+  grid-template-columns: 13% minmax(0, 1fr) 0 !important;
+  overflow: visible !important;
+}
+.nkj-rate-board-page:fullscreen .nkj-rate-board-actions {
+  position: fixed !important;
+  top: clamp(10px, 1.7vh, 24px) !important;
+  right: clamp(12px, 1.8vw, 30px) !important;
+  z-index: 10050 !important;
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  grid-template-rows: minmax(0, 1fr) !important;
+  align-items: stretch !important;
+  justify-items: stretch !important;
+  width: clamp(222px, 23vw, 360px) !important;
+  height: clamp(76px, 14vh, 132px) !important;
+  min-width: 222px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  gap: clamp(5px, .55vw, 9px) !important;
+  transform: none !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  overflow: visible !important;
+}
+.nkj-rate-board-page:fullscreen .nkj-rate-board-actions > .nkj-rate-action,
+.nkj-rate-board-page:fullscreen .nkj-rate-board-actions > .nkj-rate-diamond-toggle {
+  display: flex !important;
+  position: relative !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 5px 3px !important;
+  overflow: visible !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+.nkj-rate-board-page:fullscreen .nkj-rate-board-actions > .nkj-rate-action span,
+.nkj-rate-board-page:fullscreen .nkj-rate-board-actions > .nkj-rate-diamond-toggle-label,
+.nkj-rate-board-page:fullscreen .nkj-rate-board-actions > .nkj-rate-diamond-toggle-state {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+@media (max-width: 620px) {
+  .nkj-rate-board-page:fullscreen .nkj-rate-board-actions {
+    top: max(8px, env(safe-area-inset-top)) !important;
+    right: 8px !important;
+    width: min(54vw, 238px) !important;
+    min-width: 0 !important;
+    height: clamp(68px, 12vh, 90px) !important;
+    gap: 4px !important;
+  }
+  .nkj-rate-board-page:fullscreen .nkj-rate-board-actions > .nkj-rate-action span,
+  .nkj-rate-board-page:fullscreen .nkj-rate-diamond-toggle-label,
+  .nkj-rate-board-page:fullscreen .nkj-rate-diamond-toggle-state {
+    font-size: clamp(7px, 1.7vw, 10px) !important;
+  }
+}
