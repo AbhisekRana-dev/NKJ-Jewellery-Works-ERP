@@ -8453,3 +8453,13 @@ body .nkj-catalog-edit-actions > button.cancel {
   .nkj-design-category-password-modal > footer { flex-direction: column-reverse; }
   .nkj-design-category-password-modal > footer button { width: 100%; }
 }
+
+
+/* Match the owner's preferred 90%-zoom composition at normal 100% browser zoom.
+   Scale only the desktop Design Details modal; do not alter the catalogue,
+   other ERP pages, or tablet/mobile sizing. */
+@media screen and (min-width: 1101px) {
+  .nkj-catalog-details-modal.nkj-catalog-view-modal.nkj-catalog-view-admin {
+    zoom: 0.9 !important;
+  }
+}
