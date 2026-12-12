@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import {
   ShieldCheck, LockKeyhole, User, EyeOff, Eye,
-  ReceiptText, Boxes, UsersRound, ChartNoAxesColumnIncreasing, CheckCircle2,
+  ReceiptText, Boxes, UsersRound, ChartNoAxesColumnIncreasing, CheckCircle2, Gem,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useAuth } from "../../core/auth/AuthProvider";
@@ -163,11 +163,20 @@ export function Login() {
             />
           </div>
 
-          <p className="nkj-login-welcome">Welcome to</p>
+          <div className="nkj-login-welcome-row">
+            <span aria-hidden="true"></span>
+            <p className="nkj-login-welcome">Welcome to</p>
+            <span aria-hidden="true"></span>
+          </div>
 
-          <div className="nkj-login-brand-title-row">
-            <h1>NKJ Jewellery</h1>
-            <span className="nkj-login-brand-title-divider" aria-hidden="true"></span>
+          <div className="nkj-login-brand-plaque">
+            <div className="nkj-login-brand-title-line">
+              <Gem aria-hidden="true" />
+              <span className="nkj-login-plaque-divider" aria-hidden="true"></span>
+              <h1>NKJ Jewellery</h1>
+              <span className="nkj-login-plaque-divider" aria-hidden="true"></span>
+              <Gem aria-hidden="true" />
+            </div>
             <p className="nkj-login-brand-description">
               Billing &amp; ERP Management Software
             </p>
@@ -178,7 +187,7 @@ export function Login() {
           </p>
 
           <div className="nkj-login-feature-divider" aria-hidden="true">
-            <span></span><b>✧</b><span></span>
+            <span></span><b>✥</b><span></span>
           </div>
 
           <ul className="nkj-login-feature-grid">
@@ -205,7 +214,7 @@ export function Login() {
           </section>
         </div>
 
-        <section className="nkj-login-card">
+                <section className="nkj-login-card">
           <div className="nkj-login-lock">
             <LockKeyhole />
           </div>
