@@ -2452,3 +2452,163 @@ body.nkj-owner-layout .nkj-rate-board-page {
     font-size: clamp(6px, 1.45cqw, 8px);
   }
 }
+
+
+/* Final header collision fix: reserve a dedicated column for each region.
+   The previous desktop brand scale and narrow header width caused the wordmark
+   to extend into the Edit button. The same grid is used with Diamond ON or OFF. */
+.nkj-rate-board-canvas .nkj-rate-board-header,
+.nkj-rate-board-canvas.has-diamond .nkj-rate-board-header {
+  width: 97% !important;
+  margin-left: 1.5% !important;
+  margin-right: 0 !important;
+  grid-template-columns: 13% minmax(0, 61%) 23% !important;
+  gap: 1.5% !important;
+  transform: none !important;
+  overflow: visible;
+}
+.nkj-rate-board-canvas .nkj-rate-board-logo {
+  min-width: 0;
+  transform: none !important;
+}
+.nkj-rate-board-canvas .nkj-rate-board-brand,
+.nkj-rate-board-canvas.has-diamond .nkj-rate-board-brand {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  transform: none !important;
+  overflow: hidden;
+}
+.nkj-rate-board-canvas .nkj-rate-brand-title {
+  display: block;
+  max-width: 100%;
+  font-size: clamp(22px, 5.35cqw, 58px) !important;
+  letter-spacing: .018em;
+  line-height: .96;
+  white-space: nowrap;
+  text-align: center;
+}
+.nkj-rate-board-canvas .nkj-rate-brand-divider {
+  width: 92%;
+  min-width: 0;
+}
+.nkj-rate-board-canvas .nkj-rate-brand-divider b {
+  font-size: clamp(10px, 2.35cqw, 25px);
+  letter-spacing: .12em;
+  white-space: nowrap;
+}
+
+/* Three buttons stay inside their own column, with a real gap between cards. */
+.nkj-rate-board-canvas .nkj-rate-board-actions,
+.nkj-rate-board-canvas.has-diamond .nkj-rate-board-actions {
+  box-sizing: border-box;
+  width: 100% !important;
+  min-width: 0;
+  height: 100% !important;
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  grid-template-rows: minmax(0, 1fr);
+  gap: clamp(4px, .65cqw, 8px) !important;
+  align-items: center;
+  justify-items: stretch;
+  justify-content: stretch;
+  margin: 0;
+  padding: 0;
+  transform: none !important;
+}
+.nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-action,
+.nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-diamond-toggle {
+  box-sizing: border-box;
+  position: relative;
+  inset: auto;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100%;
+  height: 76% !important;
+  min-height: 0;
+  margin: 0;
+  padding: 3% 2%;
+  transform: none !important;
+  overflow: hidden;
+}
+.nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-action svg {
+  flex: 0 0 25%;
+  width: 25% !important;
+  height: 25% !important;
+}
+.nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-action span {
+  font-size: clamp(8px, .9cqw, 12px) !important;
+  line-height: 1.02;
+  padding: 0 1px;
+  white-space: normal;
+}
+.nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-diamond-toggle {
+  gap: clamp(2px, .2cqw, 4px);
+}
+.nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-diamond-toggle > svg {
+  flex: 0 0 20%;
+  width: 20% !important;
+  height: 20% !important;
+}
+.nkj-rate-board-canvas .nkj-rate-diamond-toggle-label {
+  font-size: clamp(7px, .78cqw, 10px) !important;
+  line-height: 1;
+}
+.nkj-rate-board-canvas .nkj-rate-switch-track {
+  flex: 0 0 13%;
+  height: 13%;
+  min-height: 7px;
+}
+.nkj-rate-board-canvas .nkj-rate-diamond-toggle-state {
+  font-size: clamp(7px, .75cqw, 10px);
+}
+.nkj-rate-board-canvas .nkj-rate-board-actions > *:hover {
+  transform: none !important;
+}
+
+/* Give tablets and portrait phones a little more of the header to the controls. */
+@media (max-width: 900px) {
+  .nkj-rate-board-canvas .nkj-rate-board-header,
+  .nkj-rate-board-canvas.has-diamond .nkj-rate-board-header {
+    width: 98% !important;
+    margin-left: 1% !important;
+    grid-template-columns: 12% minmax(0, 58%) 27% !important;
+    gap: 1.5% !important;
+  }
+  .nkj-rate-board-canvas .nkj-rate-brand-title {
+    font-size: clamp(18px, 5cqw, 42px) !important;
+  }
+}
+@media (max-width: 620px) {
+  .nkj-rate-board-canvas .nkj-rate-board-header,
+  .nkj-rate-board-canvas.has-diamond .nkj-rate-board-header {
+    width: 100% !important;
+    margin-left: 0 !important;
+    grid-template-columns: 12% minmax(0, 54%) 31% !important;
+    gap: 1.5% !important;
+  }
+  .nkj-rate-board-canvas .nkj-rate-board-actions {
+    gap: 3px !important;
+  }
+  .nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-action,
+  .nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-diamond-toggle {
+    height: 72% !important;
+    padding: 2% 1%;
+    border-radius: 6px !important;
+  }
+  .nkj-rate-board-canvas .nkj-rate-brand-title {
+    font-size: clamp(16px, 5.1cqw, 24px) !important;
+  }
+  .nkj-rate-board-canvas .nkj-rate-brand-divider b {
+    font-size: clamp(7px, 2.2cqw, 10px);
+    letter-spacing: .06em;
+  }
+  .nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-action span {
+    font-size: clamp(6px, 1.55cqw, 8px) !important;
+  }
+  .nkj-rate-board-canvas .nkj-rate-diamond-toggle-label,
+  .nkj-rate-board-canvas .nkj-rate-diamond-toggle-state {
+    font-size: clamp(6px, 1.35cqw, 8px) !important;
+  }
+}
