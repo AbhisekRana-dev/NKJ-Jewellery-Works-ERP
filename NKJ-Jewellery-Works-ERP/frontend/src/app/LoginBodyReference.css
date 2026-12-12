@@ -1694,3 +1694,23 @@ html body .app-layout.nkj-login-layout .nkj-login-brand::after {
     box-shadow:0 6px 13px rgba(93,0,26,.23),inset 0 1px 0 rgba(255,255,255,.16)!important;
   }
 }
+
+
+/* Login brand descriptor: replaces the old ERP Software badge */
+html body .app-layout.nkj-login-layout .nkj-login-brand-description{
+  width:100%!important;
+  max-width:620px!important;
+  margin:clamp(8px,1.2vh,14px) auto clamp(3px,.6vh,8px)!important;
+  padding:0 8px!important;
+  color:#f8d77e!important;
+  text-align:center!important;
+  font:700 clamp(19px,1.9vw,29px)/1.2 Georgia,'Times New Roman',serif!important;
+  letter-spacing:.15px!important;
+  text-shadow:0 2px 9px rgba(20,0,8,.62)!important;
+}
+@media(max-width:760px){
+  html body .app-layout.nkj-login-layout .nkj-login-brand-description{
+    font-size:clamp(17px,4.5vw,23px)!important;
+    margin:7px auto 5px!important;
+  }
+}
