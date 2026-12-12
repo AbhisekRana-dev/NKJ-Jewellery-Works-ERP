@@ -1473,3 +1473,57 @@ body.nkj-owner-layout .nkj-rate-board-page {
     margin-left: 0 !important;
   }
 }
+
+/* Optional diamond display control: independent of owner login and rate editing. */
+.nkj-rate-board-header { grid-template-columns: 17% minmax(0, 1fr) 24%; }
+.nkj-rate-board-actions { width: 100%; gap: 3%; }
+.nkj-rate-action, .nkj-rate-diamond-toggle { width: 31%; min-width: 0; height: 66%; }
+.nkj-rate-diamond-toggle {
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5%;
+  padding:2% 1%; border:clamp(2px,.25cqw,4px) double #ffe171; border-radius:1.1cqw;
+  color:#fff3bd; background:linear-gradient(180deg,#790018 0%,#310007 100%);
+  box-shadow:0 4px 0 #783b00,inset 0 0 0 2px rgba(255,255,255,.16),0 0 9px rgba(255,186,37,.45);
+  font-family:Georgia,serif; font-weight:900; cursor:pointer; text-shadow:0 1px 2px #210006;
+}
+.nkj-rate-diamond-toggle-label,.nkj-rate-diamond-toggle-state { font-size:1.02cqw; line-height:1; }
+.nkj-rate-switch-track {
+  position:relative; display:block; width:62%; height:22%; min-height:9px;
+  border:1px solid #e7bd54; border-radius:99px; background:#3b1115; box-shadow:inset 0 1px 3px rgba(0,0,0,.65);
+}
+.nkj-rate-switch-track i {
+  position:absolute; top:1px; left:1px; width:calc(50% - 2px); height:calc(100% - 2px);
+  border-radius:50%; background:linear-gradient(180deg,#fff4b1,#d7a12c);
+  box-shadow:0 0 4px rgba(255,221,99,.8); transition:transform .18s ease;
+}
+.nkj-rate-diamond-toggle.is-on .nkj-rate-switch-track { background:#087a1b; }
+.nkj-rate-diamond-toggle.is-on .nkj-rate-switch-track i { transform:translateX(100%); }
+.nkj-rate-diamond-toggle:hover { filter:brightness(1.14); }
+.nkj-rate-diamond-toggle:focus-visible { outline:2px solid #fff4a7; outline-offset:3px; }
+.nkj-rate-metal-panel.has-diamond { grid-template-rows:repeat(3,minmax(0,1fr)); }
+.nkj-rate-metal-panel.has-diamond .nkj-rate-metal-row + .nkj-rate-metal-row { border-top:2px solid #ffcf55; }
+.nkj-rate-metal-panel.has-diamond .nkj-rate-metal-name h2 { font-size:2.75cqw; }
+.nkj-rate-metal-panel.has-diamond .nkj-rate-metal-price strong { font-size:4.05cqw; }
+.nkj-rate-metal-panel.has-diamond .nkj-rate-metal-price span { font-size:3cqw; }
+.nkj-rate-metal-name small {
+  display:block; margin-top:.35em; color:#ffe68a; font-family:Arial,sans-serif;
+  font-size:1.05cqw; font-weight:800; line-height:1; white-space:nowrap;
+}
+.nkj-rate-diamond-art {
+  width:66%; height:72%; color:#9edfff; stroke-width:1.7;
+  filter:drop-shadow(0 2px 2px rgba(0,0,0,.55)) drop-shadow(0 0 5px rgba(107,202,255,.65));
+}
+.nkj-rate-metal-row.is-diamond .nkj-rate-metal-name { flex-direction:column; align-items:flex-start; justify-content:center; }
+@media (min-width:621px) {
+  .nkj-rate-board-actions { transform:none !important; transform-origin:center right !important; gap:3% !important; }
+  .nkj-rate-action,.nkj-rate-diamond-toggle { width:31% !important; height:58% !important; }
+  .nkj-rate-diamond-toggle-label,.nkj-rate-diamond-toggle-state { font-size:1.02cqw !important; }
+}
+@media (max-width:620px) {
+  .nkj-rate-board-header { grid-template-columns:18% minmax(0,1fr) 25%; }
+  .nkj-rate-board-actions { transform:none !important; gap:2% !important; }
+  .nkj-rate-action,.nkj-rate-diamond-toggle { width:32% !important; height:57% !important; }
+  .nkj-rate-diamond-toggle-label,.nkj-rate-diamond-toggle-state { font-size:1.45cqw !important; }
+  .nkj-rate-metal-panel.has-diamond .nkj-rate-metal-name h2 { font-size:2.45cqw; }
+  .nkj-rate-metal-panel.has-diamond .nkj-rate-metal-price strong { font-size:3.7cqw; }
+  .nkj-rate-metal-name small { font-size:1.15cqw; }
+}
