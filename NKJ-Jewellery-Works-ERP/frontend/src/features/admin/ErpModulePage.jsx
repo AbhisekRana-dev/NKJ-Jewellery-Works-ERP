@@ -1,6 +1,6 @@
 import "./ErpModulePage.css";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Plus, Search, Pencil, Trash2, X, Save, Printer, Package, Gem, Users, ShieldCheck, Clock3, Hammer, CalendarCheck, ClipboardList, CalendarDays, CheckCircle2, XCircle } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, X, Save, Printer, Package, Gem, Users, ShieldCheck, Clock3, Hammer, CalendarCheck, ClipboardList, CalendarDays, CheckCircle2, XCircle, ChevronLeft, ChevronRight } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Page } from "../../shared/layouts/OwnerShell";
 import { money } from "../../shared/utils/formatters";
@@ -31,6 +31,8 @@ const display = (key, value) => {
 
 export default function ErpModulePage({ module }) {
   const config = moduleConfig[module];
+  const auditDeleteOnly = module === "audit-logs";
+  const auditPageSize = 15;
   const [rows, setRows] = useState([]);
   const [staffOptions, setStaffOptions] = useState([]);
   const [salaryOptions, setSalaryOptions] = useState([]);
@@ -45,6 +47,9 @@ export default function ErpModulePage({ module }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [auditPage, setAuditPage] = useState(1);
+  const [selectedAuditIds, setSelectedAuditIds] = useState([]);
+  const [deletingAuditSelection, setDeletingAuditSelection] = useState(false);
   const createRequestKeyRef = useRef("");
 
   const load = useCallback(async () => {
@@ -84,6 +89,9 @@ export default function ErpModulePage({ module }) {
     setEditingId(null);
     setShowForm(false);
     setSearch("");
+    setAuditPage(1);
+    setSelectedAuditIds([]);
+    setDeletingAuditSelection(false);
     setMessage("");
     setError("");
   }, [module]);
@@ -101,6 +109,40 @@ export default function ErpModulePage({ module }) {
       return matchesSearch && matchesStaff;
     });
   }, [rows, search, staffLinkedModule, staffFilter]);
+
+  const auditPageCount = auditDeleteOnly
+    ? Math.max(1, Math.ceil(filtered.length / auditPageSize))
+    : 1;
+  const auditPageStart = (auditPage - 1) * auditPageSize;
+  const visibleRows = auditDeleteOnly
+    ? filtered.slice(auditPageStart, auditPageStart + auditPageSize)
+    : filtered;
+  const selectedVisibleAuditRows = auditDeleteOnly
+    ? visibleRows.filter((row) => selectedAuditIds.includes(String(row.id)))
+    : [];
+  const allVisibleAuditRowsSelected = visibleRows.length > 0
+    && selectedVisibleAuditRows.length === visibleRows.length;
+
+  useEffect(() => {
+    if (auditDeleteOnly && auditPage > auditPageCount) {
+      setAuditPage(auditPageCount);
+      setSelectedAuditIds([]);
+    }
+  }, [auditDeleteOnly, auditPage, auditPageCount]);
+
+  const toggleAuditRow = (row, checked) => {
+    const id = String(row.id);
+    setSelectedAuditIds((current) => checked
+      ? Array.from(new Set([...current, id]))
+      : current.filter((selectedId) => selectedId !== id));
+  };
+
+  const toggleCurrentAuditPage = (checked) => {
+    const pageIds = visibleRows.map((row) => String(row.id));
+    setSelectedAuditIds((current) => checked
+      ? Array.from(new Set([...current, ...pageIds]))
+      : current.filter((id) => !pageIds.includes(id)));
+  };
 
   const startCreate = () => {
     createRequestKeyRef.current = "";
@@ -187,6 +229,52 @@ export default function ErpModulePage({ module }) {
     }
   };
 
+  const deleteSelectedAuditLogs = async () => {
+    if (!auditDeleteOnly || deletingAuditSelection || !selectedVisibleAuditRows.length) return;
+    const targets = [...selectedVisibleAuditRows];
+    const confirmed = window.confirm(
+      `Delete ${targets.length} selected audit log record(s) from page ${auditPage}? Each deletion will itself be recorded as a new audit event.`
+    );
+    if (!confirmed) return;
+
+    setDeletingAuditSelection(true);
+    setError("");
+    setMessage("");
+    let deletedCount = 0;
+    let failureMessage = "";
+    try {
+      // Use the existing owner-only delete endpoint for each row so every
+      // deletion is recorded through the established audit-trail mechanism.
+      for (const row of targets) {
+        try {
+          await request(`/admin/audit-logs/${row.id}`, { method: "DELETE" });
+          deletedCount += 1;
+        } catch (deleteError) {
+          failureMessage = deleteError.message || `Could not delete audit entry ${row.id}.`;
+          break;
+        }
+      }
+
+      setSelectedAuditIds([]);
+      setAuditPage(1);
+      await load();
+
+      if (failureMessage) {
+        setError(
+          deletedCount
+            ? `${deletedCount} record(s) deleted. Remaining selected records were not deleted: ${failureMessage}`
+            : failureMessage
+        );
+      } else {
+        setMessage(
+          `${deletedCount} audit log record(s) deleted. A separate audit event was recorded for each deletion.`
+        );
+      }
+    } finally {
+      setDeletingAuditSelection(false);
+    }
+  };
+
   const updateLeaveStatus = async (row, status) => {
     const confirmation = status === "APPROVED"
       ? "Approve this leave? All covered dates will automatically become locked ABSENT attendance."
@@ -212,9 +300,8 @@ export default function ErpModulePage({ module }) {
     }
   };
 
-  const auditDeleteOnly = module === "audit-logs";
   const showActions = auditDeleteOnly || (!config.readOnly && !config.appendOnly) || module === "bookings";
-  const columnCount = config.columns.length + (showActions ? 1 : 0);
+  const columnCount = config.columns.length + (showActions ? 1 : 0) + (auditDeleteOnly ? 1 : 0);
   const stats = module === "inventory" ? [
     ["Total Items", rows.length, Package], ["Gold Items", rows.filter(x=>String(x.metalType).toUpperCase()==="GOLD").length, Gem],
     ["Silver Items", rows.filter(x=>String(x.metalType).toUpperCase()==="SILVER").length, Gem], ["In Stock", rows.filter(x=>String(x.status).toUpperCase()==="IN_STOCK").length, ShieldCheck]
@@ -268,9 +355,41 @@ export default function ErpModulePage({ module }) {
             </label>
           )}
           <Search size={18} />
-          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={`Search ${config.title.toLowerCase()}...`} />
+          <input value={search} onChange={(event) => { setSearch(event.target.value); if (auditDeleteOnly) { setAuditPage(1); setSelectedAuditIds([]); } }} placeholder={`Search ${config.title.toLowerCase()}...`} />
           <span>{filtered.length} records</span>
         </div>
+
+        {auditDeleteOnly && (
+          <div className="nkj-audit-bulk-toolbar">
+            <label className="nkj-audit-select-all">
+              <input
+                type="checkbox"
+                checked={allVisibleAuditRowsSelected}
+                onChange={(event) => toggleCurrentAuditPage(event.target.checked)}
+                disabled={!visibleRows.length || loading || deletingAuditSelection}
+                aria-label="Select all audit log records on this page"
+              />
+              <span>
+                Select All
+                <small>Current page · {visibleRows.length} records</small>
+              </span>
+            </label>
+            <span className="nkj-audit-selected-count">
+              {selectedVisibleAuditRows.length} selected
+            </span>
+            <button
+              type="button"
+              className="nkj-audit-delete-selected"
+              onClick={deleteSelectedAuditLogs}
+              disabled={!selectedVisibleAuditRows.length || loading || deletingAuditSelection}
+            >
+              <Trash2 size={16} />
+              {deletingAuditSelection
+                ? "Deleting…"
+                : `Delete Selected (${selectedVisibleAuditRows.length})`}
+            </button>
+          </div>
+        )}
 
         {showForm && !config.readOnly && !auditDeleteOnly && (
           <form className="nkj-module-form" onSubmit={save}>
@@ -371,10 +490,27 @@ export default function ErpModulePage({ module }) {
         <div className="panel nkj-module-table">
           <div className="table-wrap">
             <table>
-              <thead><tr>{config.columns.map(([key, label]) => <th key={key}>{label}</th>)}{showActions && <th>Actions</th>}</tr></thead>
+              <thead>
+                <tr>
+                  {auditDeleteOnly && <th className="nkj-audit-select-column" aria-label="Select record" />}
+                  {config.columns.map(([key, label]) => <th key={key}>{label}</th>)}
+                  {showActions && <th>Actions</th>}
+                </tr>
+              </thead>
               <tbody>
-                {filtered.map((row) => (
+                {visibleRows.map((row) => (
                   <tr key={row.id}>
+                    {auditDeleteOnly && (
+                      <td className="nkj-audit-select-column">
+                        <input
+                          type="checkbox"
+                          checked={selectedAuditIds.includes(String(row.id))}
+                          onChange={(event) => toggleAuditRow(row, event.target.checked)}
+                          disabled={deletingAuditSelection || loading}
+                          aria-label={`Select audit log record ${row.id}`}
+                        />
+                      </td>
+                    )}
                     {config.columns.map(([key]) => <td key={key}>
                       {key === "staffName" && row.staffId
                         ? <Link className="nkj-module-staff-link" to={`/staff?staffId=${row.staffId}`}>{row[key] || "Staff member"}</Link>
@@ -400,6 +536,30 @@ export default function ErpModulePage({ module }) {
             </table>
           </div>
         </div>
+        {auditDeleteOnly && (
+          <div className="nkj-audit-pagination">
+            <span>
+              Showing {filtered.length ? auditPageStart + 1 : 0}–{Math.min(auditPageStart + auditPageSize, filtered.length)} of {filtered.length} records
+            </span>
+            <div>
+              <button
+                type="button"
+                onClick={() => { setAuditPage((page) => Math.max(1, page - 1)); setSelectedAuditIds([]); }}
+                disabled={auditPage <= 1 || loading || deletingAuditSelection}
+              >
+                <ChevronLeft size={16} /> Previous
+              </button>
+              <strong>Page {auditPage} of {auditPageCount}</strong>
+              <button
+                type="button"
+                onClick={() => { setAuditPage((page) => Math.min(auditPageCount, page + 1)); setSelectedAuditIds([]); }}
+                disabled={auditPage >= auditPageCount || loading || deletingAuditSelection}
+              >
+                Next <ChevronRight size={16} />
+              </button>
+            </div>
+          </div>
+        )}
         <p className="nkj-module-footnote">{auditDeleteOnly ? "Audit log deletion is restricted to the owner and the deletion itself is recorded as a new audit event." : config.readOnly ? "This register is read-only." : config.appendOnly ? "Posted transactions are append-only so linked balances and stock quantities cannot drift. Record a correcting transaction rather than editing or deleting a posted entry." : "Changes are saved to PostgreSQL and recorded in the owner audit log. Use the dedicated payment and stock workflows for reconciled financial and inventory transactions."}</p>
       </section>
     </Page>
