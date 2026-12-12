@@ -1714,3 +1714,69 @@ html body .app-layout.nkj-login-layout .nkj-login-brand-description{
     margin:7px auto 5px!important;
   }
 }
+
+
+/* Unified one-line NKJ product identity */
+html body .app-layout.nkj-login-layout .nkj-login-brand-title-row{
+  display:flex!important;
+  align-items:baseline!important;
+  justify-content:center!important;
+  flex-wrap:nowrap!important;
+  gap:clamp(9px,1.1vw,16px)!important;
+  width:100%!important;
+  max-width:760px!important;
+  margin:3px auto 0!important;
+  white-space:nowrap!important;
+}
+html body .app-layout.nkj-login-layout .nkj-login-brand-title-row h1{
+  flex:0 0 auto!important;
+  margin:0!important;
+  color:#f7d16d!important;
+  font:italic 700 clamp(31px,3.35vw,49px)/1 Georgia,'Times New Roman',serif!important;
+  letter-spacing:-1.35px!important;
+  white-space:nowrap!important;
+  text-shadow:0 3px 12px rgba(20,0,8,.58)!important;
+}
+html body .app-layout.nkj-login-layout .nkj-login-brand-title-divider{
+  flex:0 0 1px!important;
+  align-self:center!important;
+  height:clamp(23px,2.4vw,34px)!important;
+  background:linear-gradient(180deg,transparent,#f3d17a 22%,#c9953d 78%,transparent)!important;
+}
+html body .app-layout.nkj-login-layout .nkj-login-brand-description{
+  flex:0 1 auto!important;
+  width:auto!important;
+  max-width:none!important;
+  margin:0!important;
+  padding:0!important;
+  color:#fff0c2!important;
+  text-align:left!important;
+  font:700 clamp(13px,1.32vw,19px)/1.2 Georgia,'Times New Roman',serif!important;
+  letter-spacing:.12px!important;
+  white-space:nowrap!important;
+  text-shadow:0 2px 9px rgba(20,0,8,.65)!important;
+}
+@media(max-width:760px){
+  html body .app-layout.nkj-login-layout .nkj-login-brand-title-row{
+    gap:7px!important;
+    max-width:100%!important;
+  }
+  html body .app-layout.nkj-login-layout .nkj-login-brand-title-row h1{
+    font-size:clamp(24px,6.3vw,36px)!important;
+    letter-spacing:-.8px!important;
+  }
+  html body .app-layout.nkj-login-layout .nkj-login-brand-description{
+    font-size:clamp(10px,2.65vw,14px)!important;
+  }
+  html body .app-layout.nkj-login-layout .nkj-login-brand-title-divider{
+    height:22px!important;
+  }
+}
+@media(max-width:390px){
+  html body .app-layout.nkj-login-layout .nkj-login-brand-title-row h1{
+    font-size:23px!important;
+  }
+  html body .app-layout.nkj-login-layout .nkj-login-brand-description{
+    font-size:10px!important;
+  }
+}
