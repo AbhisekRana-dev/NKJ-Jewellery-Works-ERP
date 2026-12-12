@@ -508,7 +508,7 @@ export default function DigitalRateBoardPage() {
         ref={pageRef}
         style={{ "--nkj-rate-nav-height": fullscreen ? "0px" : `${navHeight}px` }}
       >
-      <div className="nkj-rate-board-canvas" aria-label={`Nandikishor Jewellery Works ${showDiamondRate ? "Gold, Silver and Diamond" : "Gold and Silver"} Rate Board`}>
+      <div className={`nkj-rate-board-canvas${showDiamondRate ? " has-diamond" : ""}`} aria-label={`Nandikishor Jewellery Works ${showDiamondRate ? "Gold, Silver and Diamond" : "Gold and Silver"} Rate Board`}>
         <div className="nkj-rate-board-marble" aria-hidden="true" />
         <div className="nkj-rate-board-curtain is-left" aria-hidden="true" />
         <div className="nkj-rate-board-curtain is-right" aria-hidden="true" />
