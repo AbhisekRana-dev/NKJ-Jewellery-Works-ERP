@@ -266,6 +266,10 @@ export default function DigitalRateBoardPage() {
   const [loading, setLoading] = useState(true);
   const [refreshError, setRefreshError] = useState("");
   const [fullscreen, setFullscreen] = useState(false);
+  const [showDiamondRate, setShowDiamondRate] = useState(() => {
+    try { return window.localStorage.getItem("nkj-rate-board-show-diamond") === "true"; }
+    catch { return false; }
+  });
   const [editOpen, setEditOpen] = useState(false);
   const [passwordVerified, setPasswordVerified] = useState(false);
   const [adminPassword, setAdminPassword] = useState("");
@@ -388,6 +392,15 @@ export default function DigitalRateBoardPage() {
     && Number(rates.gold22kRate) > 0
     && Number(rates.silverRate) > 0;
 
+  const toggleDiamondRate = () => {
+    setShowDiamondRate((current) => {
+      const next = !current;
+      try { window.localStorage.setItem("nkj-rate-board-show-diamond", String(next)); }
+      catch { /* Keep the selection for this session if storage is unavailable. */ }
+      return next;
+    });
+  };
+
   const dateText = useMemo(() => formatKolkataDate(now), [now]);
   const timeText = useMemo(() => formatKolkataTime(now), [now]);
 
@@ -495,7 +508,7 @@ export default function DigitalRateBoardPage() {
         ref={pageRef}
         style={{ "--nkj-rate-nav-height": fullscreen ? "0px" : `${navHeight}px` }}
       >
-      <div className="nkj-rate-board-canvas" aria-label="Nandikishor Jewellery Works Gold and Silver Rate Board">
+      <div className="nkj-rate-board-canvas" aria-label={`Nandikishor Jewellery Works ${showDiamondRate ? "Gold, Silver and Diamond" : "Gold and Silver"} Rate Board`}>
         <div className="nkj-rate-board-marble" aria-hidden="true" />
         <div className="nkj-rate-board-curtain is-left" aria-hidden="true" />
         <div className="nkj-rate-board-curtain is-right" aria-hidden="true" />
@@ -525,6 +538,18 @@ export default function DigitalRateBoardPage() {
               {fullscreen ? <Minimize2 size={27} /> : <Maximize2 size={27} />}
               <span>{fullscreen ? "Exit" : "Full Screen"}</span>
             </button>
+            <button
+              className={`nkj-rate-diamond-toggle${showDiamondRate ? " is-on" : ""}`}
+              type="button"
+              role="switch"
+              aria-checked={showDiamondRate}
+              aria-label={showDiamondRate ? "Hide diamond rate" : "Show diamond rate"}
+              onClick={toggleDiamondRate}
+            >
+              <span className="nkj-rate-diamond-toggle-label">Diamond</span>
+              <span className="nkj-rate-switch-track"><i /></span>
+              <span className="nkj-rate-diamond-toggle-state">{showDiamondRate ? "ON" : "OFF"}</span>
+            </button>
           </div>
         </header>
 
@@ -532,7 +557,7 @@ export default function DigitalRateBoardPage() {
           <DecorativeScroll side="left" />
           <div className="nkj-rate-title-banner">
             <span className="nkj-rate-diamond">◆</span>
-            <h1>GOLD &amp; SILVER RATE</h1>
+            <h1>{showDiamondRate ? "GOLD, SILVER & DIAMOND RATE" : "GOLD & SILVER RATE"}</h1>
             <span className="nkj-rate-diamond">◆</span>
           </div>
           <DecorativeScroll side="right" />
@@ -562,11 +587,11 @@ export default function DigitalRateBoardPage() {
 
         <div className="nkj-rate-per-gram">
           <DecorativeScroll side="left" />
-          <strong>RATE PER 10 GRAM</strong>
+          <strong>{showDiamondRate ? "RATE DETAILS" : "RATE PER 10 GRAM"}</strong>
           <DecorativeScroll side="right" />
         </div>
 
-        <section className="nkj-rate-metal-panel" aria-label="Live gold and silver rates">
+        <section className={`nkj-rate-metal-panel${showDiamondRate ? " has-diamond" : ""}`} aria-label={showDiamondRate ? "Live gold, silver and diamond rates" : "Live gold and silver rates"}>
           <article className="nkj-rate-metal-row">
             <div className="nkj-rate-jewel-cell"><NecklaceArtwork /></div>
             <div className="nkj-rate-metal-name"><h2>GOLD 22K (916)</h2></div>
@@ -583,6 +608,19 @@ export default function DigitalRateBoardPage() {
               <strong>{verified ? money(Number(rates.silverRate) * 10) : (loading ? "Checking…" : "VERIFY")}</strong>
             </div>
           </article>
+          {showDiamondRate && (
+            <article className="nkj-rate-metal-row is-diamond">
+              <div className="nkj-rate-jewel-cell"><Gem className="nkj-rate-diamond-art" aria-hidden="true" /></div>
+              <div className="nkj-rate-metal-name">
+                <h2>DIAMOND</h2>
+                <small>PER CARAT / 1 CARAT</small>
+              </div>
+              <div className="nkj-rate-metal-price">
+                <span>₹</span>
+                <strong>{verified && Number(rates.diamondRate) > 0 ? money(rates.diamondRate) : (loading ? "Checking…" : "VERIFY")}</strong>
+              </div>
+            </article>
+          )}
         </section>
 
         <div className="nkj-rate-gst-banner">
