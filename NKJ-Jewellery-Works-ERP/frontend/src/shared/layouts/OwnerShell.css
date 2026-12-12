@@ -3774,3 +3774,22 @@ body.nkj-mobile-sidebar-open .nkj-mobile-sidebar-backdrop{opacity:1;visibility:v
   height: 26px !important;
   flex: 0 0 26px !important;
 }
+
+
+/* Final compact-rail icon sizing. Earlier historical rules used 22–27px;
+   keep the icon badges a little larger while giving every row enough room. */
+.nkj-owner-sidebar.is-collapsed .nkj-owner-nav a {
+  min-height: 68px !important;
+  gap: 4px !important;
+}
+.nkj-owner-sidebar.is-collapsed .nkj-owner-nav a > svg:first-child {
+  width: 32px !important;
+  height: 32px !important;
+  flex: 0 0 32px !important;
+  stroke-width: 2.25 !important;
+}
+.nkj-owner-sidebar.is-collapsed .nkj-owner-sidebar-bottom .nkj-owner-logout-icon svg {
+  width: 25px !important;
+  height: 25px !important;
+  flex: 0 0 25px !important;
+}
