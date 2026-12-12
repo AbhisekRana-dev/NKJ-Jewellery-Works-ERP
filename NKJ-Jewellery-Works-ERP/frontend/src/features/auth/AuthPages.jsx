@@ -166,11 +166,9 @@ export function Login() {
           <p className="nkj-login-welcome">Welcome to</p>
           <h1>NKJ Jewellery</h1>
 
-          <div className="nkj-login-software-label">
-            <span aria-hidden="true">◇</span>
-            <strong>ERP Software</strong>
-            <span aria-hidden="true">◇</span>
-          </div>
+          <p className="nkj-login-brand-description">
+            Billing &amp; ERP Management Software
+          </p>
 
           <p className="nkj-login-tagline">
             A Complete Jewellery Business Management Solution
