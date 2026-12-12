@@ -50,6 +50,10 @@ export default function ErpModulePage({ module }) {
   const [auditPage, setAuditPage] = useState(1);
   const [selectedAuditIds, setSelectedAuditIds] = useState([]);
   const [deletingAuditSelection, setDeletingAuditSelection] = useState(false);
+  const [auditDeleteDialogOpen, setAuditDeleteDialogOpen] = useState(false);
+  const [auditDeletePassword, setAuditDeletePassword] = useState("");
+  const [auditDeletePasswordError, setAuditDeletePasswordError] = useState("");
+  const [pendingAuditDeleteIds, setPendingAuditDeleteIds] = useState([]);
   const createRequestKeyRef = useRef("");
 
   const load = useCallback(async () => {
@@ -92,6 +96,10 @@ export default function ErpModulePage({ module }) {
     setAuditPage(1);
     setSelectedAuditIds([]);
     setDeletingAuditSelection(false);
+    setAuditDeleteDialogOpen(false);
+    setAuditDeletePassword("");
+    setAuditDeletePasswordError("");
+    setPendingAuditDeleteIds([]);
     setMessage("");
     setError("");
   }, [module]);
@@ -211,7 +219,31 @@ export default function ErpModulePage({ module }) {
     }
   };
 
+  const requestAuditDeletion = (ids) => {
+    if (!auditDeleteOnly || deletingAuditSelection) return;
+    const normalizedIds = Array.from(new Set(
+      (ids || []).map((id) => Number(id)).filter((id) => Number.isSafeInteger(id) && id > 0)
+    ));
+    if (!normalizedIds.length) return;
+    setPendingAuditDeleteIds(normalizedIds);
+    setAuditDeletePassword("");
+    setAuditDeletePasswordError("");
+    setAuditDeleteDialogOpen(true);
+  };
+
+  const closeAuditDeleteDialog = () => {
+    if (deletingAuditSelection) return;
+    setAuditDeleteDialogOpen(false);
+    setAuditDeletePassword("");
+    setAuditDeletePasswordError("");
+    setPendingAuditDeleteIds([]);
+  };
+
   const remove = async (row) => {
+    if (auditDeleteOnly) {
+      requestAuditDeletion([row.id]);
+      return;
+    }
     if (!window.confirm(`Delete this ${config.title.toLowerCase()} record?`)) return;
     setError("");
     setMessage("");
@@ -229,47 +261,41 @@ export default function ErpModulePage({ module }) {
     }
   };
 
-  const deleteSelectedAuditLogs = async () => {
+  const deleteSelectedAuditLogs = () => {
     if (!auditDeleteOnly || deletingAuditSelection || !selectedVisibleAuditRows.length) return;
-    const targets = [...selectedVisibleAuditRows];
-    const confirmed = window.confirm(
-      `Delete ${targets.length} selected audit log record(s) from page ${auditPage}? Each deletion will itself be recorded as a new audit event.`
-    );
-    if (!confirmed) return;
+    requestAuditDeletion(selectedVisibleAuditRows.map((row) => row.id));
+  };
+
+  const confirmPermanentAuditDeletion = async (event) => {
+    event.preventDefault();
+    if (!pendingAuditDeleteIds.length || deletingAuditSelection) return;
+    if (!auditDeletePassword.trim()) {
+      setAuditDeletePasswordError("Enter the administrator password to permanently delete these records.");
+      return;
+    }
 
     setDeletingAuditSelection(true);
+    setAuditDeletePasswordError("");
     setError("");
     setMessage("");
-    let deletedCount = 0;
-    let failureMessage = "";
     try {
-      // Use the existing owner-only delete endpoint for each row so every
-      // deletion is recorded through the established audit-trail mechanism.
-      for (const row of targets) {
-        try {
-          await request(`/admin/audit-logs/${row.id}`, { method: "DELETE" });
-          deletedCount += 1;
-        } catch (deleteError) {
-          failureMessage = deleteError.message || `Could not delete audit entry ${row.id}.`;
-          break;
-        }
-      }
-
+      const result = await request("/admin/audit-logs/permanent-delete", {
+        method: "POST",
+        headers: { "X-Admin-Password": auditDeletePassword },
+        body: JSON.stringify({ ids: pendingAuditDeleteIds }),
+      });
+      const deletedCount = Number(result.deletedCount ?? pendingAuditDeleteIds.length);
+      setAuditDeleteDialogOpen(false);
+      setAuditDeletePassword("");
+      setAuditDeletePasswordError("");
+      setPendingAuditDeleteIds([]);
       setSelectedAuditIds([]);
       setAuditPage(1);
       await load();
-
-      if (failureMessage) {
-        setError(
-          deletedCount
-            ? `${deletedCount} record(s) deleted. Remaining selected records were not deleted: ${failureMessage}`
-            : failureMessage
-        );
-      } else {
-        setMessage(
-          `${deletedCount} audit log record(s) deleted. A separate audit event was recorded for each deletion.`
-        );
-      }
+      setMessage(`${deletedCount} audit log record(s) permanently deleted. This action cannot be undone.`);
+    } catch (deleteError) {
+      setAuditDeletePassword("");
+      setAuditDeletePasswordError(deleteError.message || "Could not verify the administrator password.");
     } finally {
       setDeletingAuditSelection(false);
     }
@@ -560,7 +586,62 @@ export default function ErpModulePage({ module }) {
             </div>
           </div>
         )}
-        <p className="nkj-module-footnote">{auditDeleteOnly ? "Audit log deletion is restricted to the owner and the deletion itself is recorded as a new audit event." : config.readOnly ? "This register is read-only." : config.appendOnly ? "Posted transactions are append-only so linked balances and stock quantities cannot drift. Record a correcting transaction rather than editing or deleting a posted entry." : "Changes are saved to PostgreSQL and recorded in the owner audit log. Use the dedicated payment and stock workflows for reconciled financial and inventory transactions."}</p>
+        {!auditDeleteOnly && (
+          <p className="nkj-module-footnote">{config.readOnly ? "This register is read-only." : config.appendOnly ? "Posted transactions are append-only so linked balances and stock quantities cannot drift. Record a correcting transaction rather than editing or deleting a posted entry." : "Changes are saved to PostgreSQL and recorded in the owner audit log. Use the dedicated payment and stock workflows for reconciled financial and inventory transactions."}</p>
+        )}
+        {auditDeleteOnly && auditDeleteDialogOpen && (
+          <div
+            className="nkj-audit-delete-backdrop"
+            role="presentation"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) closeAuditDeleteDialog();
+            }}
+          >
+            <form
+              className="nkj-audit-delete-dialog"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="nkj-audit-delete-title"
+              onSubmit={confirmPermanentAuditDeletion}
+            >
+              <div className="nkj-audit-delete-heading">
+                <span><ShieldCheck size={21} /></span>
+                <div>
+                  <h3 id="nkj-audit-delete-title">Verify Administrator Password</h3>
+                  <p>Permanently delete {pendingAuditDeleteIds.length} selected audit log {pendingAuditDeleteIds.length === 1 ? "entry" : "entries"}?</p>
+                </div>
+              </div>
+              <div className="nkj-audit-delete-warning">
+                <Trash2 size={16} />
+                <span>This is a permanent deletion. These records cannot be recovered and no replacement audit entries will be created.</span>
+              </div>
+              <label className="nkj-audit-password-field">
+                <span>Administrator password</span>
+                <input
+                  type="password"
+                  value={auditDeletePassword}
+                  onChange={(event) => {
+                    setAuditDeletePassword(event.target.value);
+                    setAuditDeletePasswordError("");
+                  }}
+                  placeholder="Enter administrator password"
+                  autoComplete="current-password"
+                  autoFocus
+                  required
+                  disabled={deletingAuditSelection}
+                />
+              </label>
+              {auditDeletePasswordError && <p className="nkj-audit-password-error" role="alert">{auditDeletePasswordError}</p>}
+              <footer>
+                <button type="button" className="nkj-audit-cancel-delete" onClick={closeAuditDeleteDialog} disabled={deletingAuditSelection}>Cancel</button>
+                <button type="submit" className="nkj-audit-confirm-delete" disabled={deletingAuditSelection || !auditDeletePassword.trim()}>
+                  <Trash2 size={15} />
+                  {deletingAuditSelection ? "Verifying & deleting…" : "Verify & Permanently Delete"}
+                </button>
+              </footer>
+            </form>
+          </div>
+        )}
       </section>
     </Page>
   );
