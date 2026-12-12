@@ -3793,3 +3793,92 @@ body.nkj-mobile-sidebar-open .nkj-mobile-sidebar-backdrop{opacity:1;visibility:v
   height: 25px !important;
   flex: 0 0 25px !important;
 }
+
+
+/* FINAL SIDEBAR ICON SCALE — desktop owner workspace.
+   Collapsed rail: larger circular pictograms for quick recognition.
+   Expanded sidebar: slightly smaller pictograms so text has more room.
+   These rules intentionally come last to override historical sizing rules. */
+@media screen and (min-width: 761px) {
+  /* Expanded sidebar: retain labels and reduce icon circles slightly. */
+  .nkj-owner-sidebar:not(.is-collapsed) .nkj-owner-nav a {
+    min-height: 50px !important;
+    gap: 10px !important;
+  }
+
+  .nkj-owner-sidebar:not(.is-collapsed) .nkj-owner-nav a > svg:first-child {
+    box-sizing: border-box !important;
+    width: 34px !important;
+    height: 34px !important;
+    flex: 0 0 34px !important;
+    padding: 8px !important;
+    stroke-width: 2.2 !important;
+  }
+
+  .nkj-owner-sidebar:not(.is-collapsed) .nkj-owner-logout-icon {
+    box-sizing: border-box !important;
+    width: 34px !important;
+    height: 34px !important;
+    flex: 0 0 34px !important;
+  }
+
+  .nkj-owner-sidebar:not(.is-collapsed) .nkj-owner-logout-icon svg {
+    width: 18px !important;
+    height: 18px !important;
+  }
+
+  /* Collapsed sidebar: make each icon visibly larger and keep labels below. */
+  .nkj-owner-sidebar.is-collapsed .nkj-owner-nav {
+    padding: 8px 5px 12px !important;
+  }
+
+  .nkj-owner-sidebar.is-collapsed .nkj-owner-nav a {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-height: 72px !important;
+    margin: 2px 0 !important;
+    padding: 5px 2px !important;
+    gap: 3px !important;
+  }
+
+  .nkj-owner-sidebar.is-collapsed .nkj-owner-nav a > svg:first-child {
+    box-sizing: border-box !important;
+    display: grid !important;
+    place-items: center !important;
+    width: 44px !important;
+    height: 44px !important;
+    flex: 0 0 44px !important;
+    padding: 9px !important;
+    border-radius: 50% !important;
+    stroke-width: 2.25 !important;
+  }
+
+  .nkj-owner-sidebar.is-collapsed .nkj-owner-nav a .nkj-owner-nav-short-label {
+    display: block !important;
+    width: 100% !important;
+    font-size: 9px !important;
+    font-weight: 850 !important;
+    line-height: 1.05 !important;
+    text-align: center !important;
+    white-space: nowrap !important;
+  }
+
+  .nkj-owner-sidebar.is-collapsed .nkj-owner-logout {
+    min-height: 72px !important;
+    gap: 4px !important;
+  }
+
+  .nkj-owner-sidebar.is-collapsed .nkj-owner-sidebar-bottom button.nkj-owner-logout span.nkj-owner-logout-icon {
+    box-sizing: border-box !important;
+    width: 44px !important;
+    height: 44px !important;
+    flex: 0 0 44px !important;
+  }
+
+  .nkj-owner-sidebar.is-collapsed .nkj-owner-sidebar-bottom button.nkj-owner-logout span.nkj-owner-logout-icon svg {
+    width: 24px !important;
+    height: 24px !important;
+  }
+}
