@@ -116,15 +116,17 @@ public class MetalRateService {
      * rate history, manual-mode, and realtime publication path.
      */
     @Transactional
-    public Map<String, Object> updateRateBoardRates(BigDecimal gold22kValue, BigDecimal silverValue) {
+    public Map<String, Object> updateRateBoardRates(BigDecimal gold22kValue, BigDecimal silverValue, BigDecimal diamondValue) {
         BigDecimal gold22 = normalize(gold22kValue, "22K gold");
         BigDecimal silver = normalize(silverValue, "999 silver");
+        BigDecimal diamond = diamondValue == null ? null : normalize(diamondValue, "diamond per carat");
         lockRateRow();
         MetalRate current = getOrCreate();
         RateSnapshot before = snapshotOf(current);
 
         current.setGold22kRate(gold22);
         current.setSilverRate(silver);
+        if (diamond != null) current.setDiamondRate(diamond);
         current.setRateMode("MANUAL");
         current.setOwnerVerified(true);
         current.setRateSource("Manual Admin Entry");
@@ -133,8 +135,18 @@ public class MetalRateService {
         current.setRateDate(LocalDate.now(SHOP_ZONE));
 
         MetalRate saved = repository.saveAndFlush(current);
+        if (diamond != null) {
+            BigDecimal persistedDiamond = readPersistedDiamondRate();
+            if (persistedDiamond.compareTo(diamond) != 0) {
+                throw new IllegalStateException("Diamond rate database verification failed. Submitted "
+                        + diamond.toPlainString() + " but PostgreSQL returned " + persistedDiamond.toPlainString() + ".");
+            }
+            saved.setDiamondRate(persistedDiamond);
+        }
         appendHistory(before, snapshotOf(saved), "MANUAL_RATE_UPDATE",
-                "Gold 22K and silver updated from the public Rate Board",
+                diamond == null
+                        ? "Gold 22K and silver updated from the public Rate Board"
+                        : "Gold 22K, silver and diamond per-carat rate updated from the public Rate Board",
                 auth.getUsername());
         publishRatesChangedAfterCommit();
         return toResponse(saved);
