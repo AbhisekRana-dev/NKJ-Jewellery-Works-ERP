@@ -1,6 +1,7 @@
 package com.nkj.billing.controller;
 
 import com.nkj.billing.service.ErpModuleService;
+import com.nkj.billing.service.AuthService;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.*;
 
@@ -8,12 +9,14 @@ import javax.sql.DataSource;
 import java.sql.Connection;
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 @RestController
 @RequestMapping("/api/admin")
 public class ErpModuleController {
     private final ErpModuleService modules;
+    private final AuthService auth;
     private final JdbcTemplate jdbc;
     private final DataSource dataSource;
     private final com.nkj.billing.service.SalesAccountingService salesAccounting;
@@ -21,11 +24,13 @@ public class ErpModuleController {
 
     public ErpModuleController(
             ErpModuleService modules,
+            AuthService auth,
             JdbcTemplate jdbc,
             DataSource dataSource,
             com.nkj.billing.service.SalesAccountingService salesAccounting,
             com.nkj.billing.service.CashFlowService cashFlow) {
         this.modules = modules;
+        this.auth = auth;
         this.jdbc = jdbc;
         this.dataSource = dataSource;
         this.salesAccounting = salesAccounting;
@@ -156,9 +161,24 @@ public class ErpModuleController {
         return modules.delete(module, id, request.getRemoteAddr());
     }
 
+    record PermanentAuditLogDeletion(List<Long> ids) {}
+
+    @PostMapping("/audit-logs/permanent-delete")
+    public Map<String,Object> permanentlyDeleteAuditLogs(
+            @RequestBody PermanentAuditLogDeletion body,
+            @RequestHeader(value = "X-Admin-Password", required = false) String adminPassword,
+            jakarta.servlet.http.HttpServletRequest request) {
+        auth.verifyAdminPasswordForAuditDeletion(adminPassword, request.getRemoteAddr());
+        return modules.permanentlyDeleteAuditLogs(body == null ? null : body.ids());
+    }
+
     @DeleteMapping("/audit-logs/{id}")
-    public Map<String,Object> deleteAuditLog(@PathVariable long id, jakarta.servlet.http.HttpServletRequest request) {
-        return modules.deleteAuditLog(id, request.getRemoteAddr());
+    public Map<String,Object> deleteAuditLog(
+            @PathVariable long id,
+            @RequestHeader(value = "X-Admin-Password", required = false) String adminPassword,
+            jakarta.servlet.http.HttpServletRequest request) {
+        auth.verifyAdminPasswordForAuditDeletion(adminPassword, request.getRemoteAddr());
+        return modules.permanentlyDeleteAuditLogs(List.of(id));
     }
 
     @GetMapping("/reports/summary")
