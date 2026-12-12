@@ -3757,3 +3757,20 @@ body.nkj-mobile-sidebar-open .nkj-mobile-sidebar-backdrop{opacity:1;visibility:v
 .nkj-owner-nav a {
   font-size: 12.5px;
 }
+
+
+/* 30% larger controls in the compact owner sidebar rail. */
+.nkj-owner-sidebar.is-collapsed .nkj-owner-nav a {
+  min-height: 66px !important;
+  gap: 4px !important;
+}
+.nkj-owner-sidebar.is-collapsed .nkj-owner-nav a > svg:first-child {
+  width: 34px !important;
+  height: 34px !important;
+  flex: 0 0 34px !important;
+}
+.nkj-owner-sidebar.is-collapsed .nkj-owner-sidebar-bottom button.nkj-owner-logout .nkj-owner-logout-icon svg {
+  width: 26px !important;
+  height: 26px !important;
+  flex: 0 0 26px !important;
+}

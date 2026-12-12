@@ -71,6 +71,7 @@ public class AuthService {
     private final Map<String, ManagerAttempt> sessionManagerAttempts = new ConcurrentHashMap<>();
     private final Map<String, RateBoardEditGrant> rateBoardEditGrants = new ConcurrentHashMap<>();
     private final Map<String, ManagerAttempt> rateBoardPasswordAttempts = new ConcurrentHashMap<>();
+    private final Map<String, ManagerAttempt> auditDeletePasswordAttempts = new ConcurrentHashMap<>();
     private final SecureRandom random = new SecureRandom();
 
     private record SetupOtp(String codeHash, long expiresAt) {}
@@ -377,6 +378,31 @@ public class AuthService {
      * network address, expires after three minutes, and is accepted only by
      * PUT /api/admin/rates in AuthInterceptor.
      */
+    public void verifyAdminPasswordForAuditDeletion(String suppliedPassword, String clientAddress) {
+        if (username == null || username.isBlank() || password == null || password.isBlank()) {
+            throw new IllegalStateException("Administrator credentials are not configured.");
+        }
+        String clientKey = hasText(clientAddress) ? clientAddress.trim() : "unknown-client";
+        String attemptKey = username + "|audit-log-delete|" + clientKey;
+        ManagerAttempt attempt = auditDeletePasswordAttempts.computeIfAbsent(attemptKey, ignored -> new ManagerAttempt());
+        long now = System.currentTimeMillis();
+        synchronized (attempt) {
+            if (attempt.lockedUntil > now) {
+                throw new IllegalArgumentException("Too many incorrect attempts. Try again in 15 minutes.");
+            }
+            if (!constantTimeEquals(password, suppliedPassword)) {
+                attempt.failures++;
+                if (attempt.failures >= MAX_RATE_BOARD_PASSWORD_ATTEMPTS) {
+                    attempt.failures = 0;
+                    attempt.lockedUntil = now + SESSION_MANAGER_LOCK_MILLIS;
+                }
+                throw new IllegalArgumentException("Incorrect administrator password.");
+            }
+            attempt.failures = 0;
+            attempt.lockedUntil = 0;
+        }
+    }
+
     public String unlockRateBoard(String suppliedPassword, String clientAddress) {
         if (username == null || username.isBlank() || password == null || password.isBlank()) {
             throw new IllegalStateException("Administrator credentials are not configured. Set ADMIN_USERNAME and ADMIN_PASSWORD in backend/.env.");
