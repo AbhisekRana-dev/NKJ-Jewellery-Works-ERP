@@ -30,7 +30,7 @@ public class MetalRateController {
     /** Legacy contract: values are per gram to preserve existing invoice calculations. */
     public record RateUpdateRequest(BigDecimal gold24kRate, BigDecimal gold22kRate, BigDecimal silverRate, BigDecimal diamondRate) {}
 
-    /** Narrow update contract for the public rate board; 24K and diamond remain untouched. */
+    /** Public rate-board update: 22K and silver are required; diamond per carat is optional; 24K is untouched. */
     public record RateBoardUpdateRequest(BigDecimal gold22kRate, BigDecimal silverRate, BigDecimal diamondRate) {}
 
     /** Internal ingestion contract from an authorized Kolkata rate-feed adapter. */
