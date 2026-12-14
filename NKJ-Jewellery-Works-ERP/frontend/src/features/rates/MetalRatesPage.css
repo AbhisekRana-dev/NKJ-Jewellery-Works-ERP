@@ -64,11 +64,12 @@
 .nkj-rate-history-panel table { min-width: 1580px; }
 .nkj-rate-history-panel td:nth-child(2),
 .nkj-rate-history-panel td:nth-child(3),
-.nkj-rate-history-panel td:nth-child(4) {
+.nkj-rate-history-panel td:nth-child(4),
+.nkj-rate-history-panel td:nth-child(5) {
   font-weight: 700;
   color: #251c1c;
 }
-.nkj-rate-history-panel td:nth-child(6) {
+.nkj-rate-history-panel td:nth-child(7) {
   white-space: normal;
   min-width: 160px;
 }
