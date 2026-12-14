@@ -23,6 +23,32 @@ jobs:
         working-directory: NKJ-Jewellery-Works-ERP/frontend
       - run: npm run build
         working-directory: NKJ-Jewellery-Works-ERP/frontend
+      - name: Verify independent Pre-Booking valuation and receipt
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          root = Path("NKJ-Jewellery-Works-ERP")
+          service = (root / "backend/src/main/java/com/nkj/billing/service/ErpModuleService.java").read_text()
+          ui = (root / "frontend/src/features/admin/ErpModulePage.jsx").read_text()
+          config = (root / "frontend/src/features/admin/moduleConfig.js").read_text()
+
+          calculator = service.split("private void calculateBooking(Map<String,Object> data)", 1)[1].split("private void calculatePurchase", 1)[0]
+          assert "advanceAmount" not in calculator
+          assert "remainingAmount" not in calculator
+
+          bookings = config.split("  bookings: {", 1)[1].split("  installments: {", 1)[0]
+          columns = bookings.split("columns:", 1)[1]
+          assert '"remainingAmount"' not in columns
+
+          receipt = ui.split("const printBooking = (row) => {", 1)[1].split("  return (", 1)[0]
+          assert "Advance is independent of the estimate." in receipt
+          assert "Advance payment received" in receipt
+          assert "remainingAmount" not in receipt
+          assert "printWindow.print()" in receipt
+          print("Pre-Booking amount independence and print receipt assertions passed.")
+          PY
+
       - name: Verify customer email fields are absent from invoice and customer UI
         run: |
           ! grep -Eq 'Email Address|customerEmail|customer\.email' NKJ-Jewellery-Works-ERP/frontend/src/features/invoices/InvoicePages.jsx
@@ -1123,16 +1149,34 @@ jobs:
                   "estimatedRate": 500,
                   "estimatedValue": 500,
                   "makingEstimate": 0,
-                  "advanceAmount": 120,
-                  "remainingAmount": 380,
+                  "advanceAmount": 1200,
                   "deliveryDate": TODAY,
                   "status": "OPEN"
               },
               "CI-CASH-BOOKING-001"
           )
           booking_txn = cash_row("PREBOOK-ADVANCE:" + str(booking["id"]))
-          assert booking_txn[1] == "INCOMING" and Decimal(booking_txn[2]) == Decimal("120.00")
+          assert booking_txn[1] == "INCOMING" and Decimal(booking_txn[2]) == Decimal("1200.00")
           assert booking_txn[3] == "PRE_BOOKINGS"
+
+          # The advance may be greater than the estimate and must not change
+          # the estimated value or create an estimate-minus-advance balance.
+          saved_booking = next(
+              row for row in api("/api/admin/modules/pre-bookings")
+              if row["id"] == booking["id"]
+          )
+          assert Decimal(str(saved_booking["estimatedValue"])) == Decimal("500.00")
+          assert Decimal(str(saved_booking["advanceAmount"])) == Decimal("1200.00")
+          assert Decimal(str(saved_booking["remainingAmount"])) == Decimal("0.00")
+
+          # Increasing the advance on edit must leave the jewellery estimate unchanged.
+          api("/api/admin/modules/pre-bookings/" + str(booking["id"]), "PUT", {"advanceAmount": 1500})
+          edited_booking = next(
+              row for row in api("/api/admin/modules/pre-bookings")
+              if row["id"] == booking["id"]
+          )
+          assert Decimal(str(edited_booking["estimatedValue"])) == Decimal("500.00")
+          assert Decimal(str(edited_booking["advanceAmount"])) == Decimal("1500.00")
 
           # Pending expenses create no Outgoing row. Only each newly-paid delta does.
           pending_expense = api(
