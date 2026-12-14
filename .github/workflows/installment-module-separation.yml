@@ -644,8 +644,22 @@ jobs:
           # Creating a genuine Pre-Booking must not create or update any EMI data.
           curl -fsS -X POST http://localhost:8086/api/admin/modules/pre-bookings \
             "${AUTH[@]}" -H 'Content-Type: application/json' -H 'Idempotency-Key: CI-PREBOOK-ADVANCE-001' \
-            --data "{\"bookingNo\":\"NKJ-CI-NEW-PREBOOKING\",\"customerName\":\"New Pre-Booking API Customer\",\"mobile\":\"9000000004\",\"bookingDate\":\"$TODAY\",\"description\":\"Independent Pre-Booking API fixture\",\"metalType\":\"GOLD\",\"purity\":\"22K\",\"estimatedWeight\":1,\"estimatedRate\":5000,\"estimatedValue\":5000,\"makingEstimate\":0,\"advanceAmount\":1000,\"remainingAmount\":4000,\"deliveryDate\":\"$FIRST_DUE\",\"status\":\"OPEN\"}" \
+            --data "{\"bookingNo\":\"NKJ-CI-NEW-PREBOOKING\",\"customerName\":\"New Pre-Booking API Customer\",\"mobile\":\"9000000004\",\"bookingDate\":\"$TODAY\",\"description\":\"Independent Pre-Booking API fixture\",\"metalType\":\"GOLD\",\"purity\":\"22K\",\"estimatedWeight\":1,\"estimatedRate\":5000,\"estimatedValue\":5432.10,\"makingEstimate\":0,\"advanceAmount\":1000,\"remainingAmount\":4000,\"deliveryDate\":\"$FIRST_DUE\",\"status\":\"OPEN\"}" \
             > /tmp/nkj-prebooking-create.json
+          NEW_PREBOOK_ID=$(psql "$DB" -tAc "SELECT id FROM pre_booking_bills WHERE customer_name='New Pre-Booking API Customer'")
+          if [ "$(psql "$DB" -tAc "SELECT estimated_value FROM pre_booking_bills WHERE id=$NEW_PREBOOK_ID")" != "5432.10" ]; then
+            echo "Pre-Booking did not save the manually entered Estimated Value."
+            exit 1
+          fi
+          # Updating the entered estimate, alongside weight/rate edits, must not trigger recalculation.
+          curl -fsS -X PUT "http://localhost:8086/api/admin/modules/pre-bookings/$NEW_PREBOOK_ID" \
+            "${AUTH[@]}" -H 'Content-Type: application/json' \
+            --data '{"estimatedValue":6123.45,"estimatedWeight":2,"estimatedRate":6000}' \
+            > /tmp/nkj-prebooking-update-estimate.json
+          if [ "$(psql "$DB" -tAc "SELECT estimated_value FROM pre_booking_bills WHERE id=$NEW_PREBOOK_ID")" != "6123.45" ]; then
+            echo "Pre-Booking update recalculated or lost the manually entered Estimated Value."
+            exit 1
+          fi
           if [ "$(psql "$DB" -tAc "SELECT COUNT(*) FROM installment_accounts")" != "$ACCOUNTS_AFTER_PLAN" ]; then
             echo "Pre-Booking creation unexpectedly changed EMI account rows."
             exit 1
@@ -662,6 +676,7 @@ jobs:
           export PREBOOK_JSON
           python3 - <<'PY'
           import json, os, re
+          from decimal import Decimal
           rows = json.loads(os.environ["PREBOOK_JSON"])
           labels = {row.get("bookingNo") for row in rows}
           assert "NKJ-CI-LEGACY-EMI" not in labels, "Archived EMI booking leaked into Pre-Booking."
@@ -671,6 +686,7 @@ jobs:
           generated_id = str(created.get("bookingNo") or "")
           assert generated_id != "NKJ-CI-NEW-PREBOOKING", "API accepted a manually supplied Booking ID."
           assert re.fullmatch(r"NKJ-BKG-\d{6}-\d{4}", generated_id), f"Booking ID was not generated in the expected format: {generated_id}"
+          assert Decimal(str(created.get("estimatedValue"))) == Decimal("6123.45"), "Manual Estimated Value was changed instead of preserved."
           PY
 
           # Exercise the real public invoice-save endpoint and the protected Customer Management API.
