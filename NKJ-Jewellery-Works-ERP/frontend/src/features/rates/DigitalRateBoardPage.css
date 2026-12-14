@@ -3566,7 +3566,7 @@ body.nkj-owner-layout .nkj-rate-board-page:fullscreen,
     height: 17.5% !important;
   }
   .nkj-rate-board-canvas .nkj-rate-board-header,
-  .nkj-rate-page:fullscreen .nkj-rate-board-canvas .nkj-rate-board-header {
+  .nkj-rate-board-page:fullscreen .nkj-rate-board-canvas .nkj-rate-board-header {
     grid-template-columns: 13% minmax(0, 58%) 25% !important;
   }
 }
