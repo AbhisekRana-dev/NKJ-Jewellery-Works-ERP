@@ -91,7 +91,7 @@ public class ErpModuleService {
             f("estimatedRate","estimated_rate","number","Estimated rate"), f("estimatedValue","estimated_value","number","Estimated value"),
             f("makingEstimate","making_estimate","number","Making estimate"), f("advanceAmount","advance_amount","number","Advance amount"),
             f("remainingAmount","remaining_amount","number","Remaining amount"), f("deliveryDate","delivery_date","date","Expected delivery"), f("status","status","text","Status")
-        ), "bookingNo", "customerName", "mobile");
+        ), "bookingNo", "customerName", "mobile", "estimatedValue");
         register("installments", "installment_schedules", false, List.of(
             f("accountId","account_id","number","Installment Account ID"), f("installmentNo","installment_no","number","Installment no."),
             f("dueDate","due_date","date","Due date"), f("amountDue","amount_due","number","Amount due"),
@@ -1605,18 +1605,20 @@ public class ErpModuleService {
     }
 
     private void calculateBooking(Map<String,Object> data) {
-        BigDecimal weight = nonNegative(data.get("estimatedWeight"), "Estimated weight");
-        BigDecimal rate = nonNegative(data.get("estimatedRate"), "Estimated rate");
-        BigDecimal itemValue = weight.multiply(rate)
+        // Keep weight and rate valid, but do not use them to calculate the amount.
+        nonNegative(data.get("estimatedWeight"), "Estimated weight");
+        nonNegative(data.get("estimatedRate"), "Estimated rate");
+        // Estimated Value is intentionally entered manually by the owner.
+        // Do not derive or overwrite it from weight multiplied by rate.
+        BigDecimal estimatedValue = nonNegative(data.get("estimatedValue"), "Estimated value")
                 .setScale(2, java.math.RoundingMode.HALF_UP);
         BigDecimal making = data.get("makingEstimate") == null
                 ? BigDecimal.ZERO.setScale(2)
                 : nonNegative(data.get("makingEstimate"), "Making estimate")
                         .setScale(2, java.math.RoundingMode.HALF_UP);
 
-        // Booking valuation is independent from advance receipts. Never cap,
-        // subtract, or derive a booking balance from the advance amount.
-        data.put("estimatedValue", itemValue);
+        // Booking valuation remains independent from advance receipts.
+        data.put("estimatedValue", estimatedValue);
         data.put("makingEstimate", making);
     }
 
@@ -1811,25 +1813,18 @@ public class ErpModuleService {
                 throw new IllegalArgumentException("A recorded Pre-Booking advance cannot be reduced. Record a refund separately.");
             }
 
-            BigDecimal oldWeight = decimal(before.get("estimated_weight"));
-            BigDecimal oldRate = decimal(before.get("estimated_rate"));
-            BigDecimal newWeight = normalized.get("estimatedWeight") == null
-                    ? oldWeight : nonNegative(normalized.get("estimatedWeight"), "Estimated weight");
-            BigDecimal newRate = normalized.get("estimatedRate") == null
-                    ? oldRate : nonNegative(normalized.get("estimatedRate"), "Estimated rate");
-
-            // Recalculate jewellery valuation only when its own inputs change.
-            // Changing an advance receipt must never change the estimated value.
-            boolean valuationInputsChanged = newWeight.compareTo(oldWeight) != 0
-                    || newRate.compareTo(oldRate) != 0;
-            if (valuationInputsChanged) {
-                Map<String,Object> bookingAmounts = new LinkedHashMap<>();
-                bookingAmounts.put("estimatedWeight", newWeight);
-                bookingAmounts.put("estimatedRate", newRate);
-                bookingAmounts.put("makingEstimate", before.get("making_estimate"));
-                calculateBooking(bookingAmounts);
-                normalized.put("estimatedValue", bookingAmounts.get("estimatedValue"));
-                normalized.put("makingEstimate", bookingAmounts.get("makingEstimate"));
+            // Keep quantity inputs non-negative, but never derive Estimated Value from them.
+            if (normalized.containsKey("estimatedWeight") && normalized.get("estimatedWeight") != null) {
+                nonNegative(normalized.get("estimatedWeight"), "Estimated weight");
+            }
+            if (normalized.containsKey("estimatedRate") && normalized.get("estimatedRate") != null) {
+                nonNegative(normalized.get("estimatedRate"), "Estimated rate");
+            }
+            // An explicitly entered estimate is saved as entered. Changes to
+            // weight or rate never silently replace this manually entered value.
+            if (normalized.containsKey("estimatedValue") && normalized.get("estimatedValue") != null) {
+                normalized.put("estimatedValue", nonNegative(normalized.get("estimatedValue"), "Estimated value")
+                        .setScale(2, java.math.RoundingMode.HALF_UP));
             }
         }
         if ("salary".equals(module) && normalized.containsKey("amountPaid")
@@ -2052,6 +2047,9 @@ public class ErpModuleService {
             }
         }
 
+        if (data.containsKey("estimatedValue") && data.get("estimatedValue") != null) {
+            nonNegative(data.get("estimatedValue"), "Estimated value");
+        }
         validatePreBookingDate(data.get("bookingDate"), "Booking date");
         validatePreBookingDate(data.get("deliveryDate"), "Expected delivery date");
 
