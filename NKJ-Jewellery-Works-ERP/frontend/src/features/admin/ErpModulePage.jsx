@@ -12,6 +12,25 @@ const emptyForm = (fields) => Object.fromEntries(fields.map((field) => [field[0]
 const businessCodeFields = new Set(["staffCode", "customerCode", "itemCode", "supplierCode", "bookingNo", "orderNo"]);
 const cashCreateModules = new Set(["payments", "bookings", "pre-bookings", "expenses", "purchases", "salary", "salary-payments"]);
 const newIdempotencyKey = (module) => "ERP-" + module + "-" + (globalThis.crypto?.randomUUID?.() || Date.now() + "-" + Math.random().toString(36).slice(2));
+const MIN_BOOKING_DATE = "1900-01-01";
+const MAX_BOOKING_DATE = "2100-12-31";
+const normalizeDateInput = (value) => {
+  const raw = String(value ?? "").slice(0, 10);
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+  if (!match) return "";
+  const [, yearText, monthText, dayText] = match;
+  const year = Number(yearText);
+  const month = Number(monthText);
+  const day = Number(dayText);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  return year >= 1900 && year <= 2100
+      && parsed.getUTCFullYear() === year
+      && parsed.getUTCMonth() + 1 === month
+      && parsed.getUTCDate() === day
+    ? raw
+    : "";
+};
+const isValidBookingDate = (value) => !value || normalizeDateInput(value) === value;
 const currencyFields = new Set([
   "monthlySalary", "openingBalance", "amount", "totalAmount", "paidAmount", "balance",
   "purchasePrice", "makingCharge", "estimatedRate", "estimatedValue", "makingEstimate",
@@ -175,7 +194,9 @@ export default function ErpModulePage({ module }) {
     const nextForm = {};
     config.fields.forEach((field) => {
       const value = row[field[0]];
-      nextForm[field[0]] = value == null ? "" : String(value).slice(0, field[2] === "date" ? 10 : undefined);
+      nextForm[field[0]] = value == null ? "" : field[2] === "date"
+        ? normalizeDateInput(value)
+        : String(value);
     });
     setForm(nextForm);
     setMessage("");
@@ -185,6 +206,16 @@ export default function ErpModulePage({ module }) {
 
   const save = async (event) => {
     event.preventDefault();
+    if (module === "bookings") {
+      if (!isValidBookingDate(form.bookingDate) || !isValidBookingDate(form.deliveryDate)) {
+        setError("Please choose a valid booking / delivery date between 1900 and 2100.");
+        return;
+      }
+      if (form.mobile && !/^[0-9]{1,10}$/.test(form.mobile)) {
+        setError("Mobile number must contain digits only and cannot exceed 10 digits.");
+        return;
+      }
+    }
     if (module === "leaves" && form.fromDate && form.toDate && form.fromDate > form.toDate) {
       setError("Leave From Date cannot be after To Date.");
       return;
@@ -205,6 +236,8 @@ export default function ErpModulePage({ module }) {
       delete payload.estimatedValue;
       delete payload.makingEstimate;
       delete payload.remainingAmount;
+      // Booking IDs are assigned by the backend and are never client-editable.
+      delete payload.bookingNo;
     }
     try {
       const headers = !editingId && cashCreateModules.has(module)
@@ -530,7 +563,18 @@ export default function ErpModulePage({ module }) {
               {formFields.map((field) => (
                 <label key={field[0]}>
                   <span>{field[1]}{field[3] ? " *" : ""}</span>
-                  {field[2] === "file" ? (
+                  {module === "bookings" && field[0] === "bookingNo" ? (
+                    <div className="nkj-auto-code-field">
+                      <span className="nkj-business-code">
+                        {editingId && form.bookingNo ? form.bookingNo : "Assigned automatically on save"}
+                      </span>
+                      <small className="nkj-field-hint">
+                        {editingId
+                          ? "This booking number is system-generated and cannot be changed."
+                          : "A unique booking number will be created automatically after you save."}
+                      </small>
+                    </div>
+                  ) : field[2] === "file" ? (
                     <>
                       <input type="file" accept={field[0] === "purchaseBill" ? "image/*,.pdf" : "image/*"} onChange={(event) => {
                         const file = event.target.files?.[0];
@@ -594,15 +638,29 @@ export default function ErpModulePage({ module }) {
                   ) : (
                     <>
                       <input required={!!field[3]} type={field[2]}
-                        min={field[2] === "number" ? "0" : module === "leaves" && field[0] === "toDate" ? (form.fromDate || undefined) : undefined}
-                        max={module === "leaves" && field[0] === "fromDate" ? (form.toDate || undefined) : undefined}
+                        min={
+                          field[2] === "number" ? "0"
+                            : module === "bookings" && field[0] === "bookingDate" ? MIN_BOOKING_DATE
+                              : module === "bookings" && field[0] === "deliveryDate" ? (form.bookingDate || MIN_BOOKING_DATE)
+                                : module === "leaves" && field[0] === "toDate" ? (form.fromDate || undefined)
+                                  : undefined
+                        }
+                        max={
+                          module === "bookings" && ["bookingDate", "deliveryDate"].includes(field[0]) ? MAX_BOOKING_DATE
+                            : module === "leaves" && field[0] === "fromDate" ? (form.toDate || undefined)
+                              : undefined
+                        }
                         step={field[2] === "number" ? "0.001" : undefined}
-                        placeholder={module === "bookings" && field[0] === "bookingNo" ? "Leave blank to auto-generate" : undefined}
+                        inputMode={module === "bookings" && field[0] === "mobile" ? "numeric" : undefined}
+                        maxLength={module === "bookings" && field[0] === "mobile" ? 10 : undefined}
+                        pattern={module === "bookings" && field[0] === "mobile" ? "[0-9]{1,10}" : undefined}
                         value={form[field[0]]}
-                        onChange={(event) => setForm((current) => ({ ...current, [field[0]]: event.target.value }))} />
-                      {module === "bookings" && field[0] === "bookingNo" && (
-                        <small className="nkj-field-hint">Leave blank to generate a unique booking number automatically when you save. You can also enter your own number.</small>
-                      )}
+                        onChange={(event) => {
+                          const nextValue = module === "bookings" && field[0] === "mobile"
+                            ? event.target.value.replace(/[^0-9]/g, "").slice(0, 10)
+                            : event.target.value;
+                          setForm((current) => ({ ...current, [field[0]]: nextValue }));
+                        }} />
                     </>
                   )}
                 </label>
