@@ -50,6 +50,9 @@ jobs:
           assert "Customer & Booking Information" in receipt
           assert "Important Payment Note" in receipt
           assert "Rate / g" not in receipt
+          assert "font-size:10.5pt;font-weight:900;line-height:1.2;letter-spacing:0;white-space:normal;overflow-wrap:anywhere;word-break:break-word" in receipt, "Booking reference must stay within its reference box."
+          assert "font-size:12pt;white-space:nowrap;overflow:visible" in receipt, "Total Estimated Value currency and amount must stay on one line."
+          assert 'style="width:27%">Estimated Value (₹)' in receipt, "The amount column must have sufficient width."
           assert "customerAddress" in service, "Pre-Booking receipt query must include the saved customer address when available."
           assert "printWindow.print()" in receipt
           print("Pre-Booking manual amount independence and reference receipt assertions passed.")
