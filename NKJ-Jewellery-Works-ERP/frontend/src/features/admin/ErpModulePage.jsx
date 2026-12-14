@@ -484,7 +484,7 @@ export default function ErpModulePage({ module }) {
       '.receipt-caption{margin:2mm 0 0 15mm;color:#4f4542;font-size:8.5pt;font-style:italic}' +
       '.booking-chip{padding:3mm 4mm;border:1px solid #b98a43;border-radius:4mm;background:#fffaf0;text-align:center}' +
       '.booking-chip span{display:block;color:#40302d;font-size:7.5pt;font-weight:800;letter-spacing:.8px;text-transform:uppercase}' +
-      '.booking-chip strong{display:block;margin:1mm 0;color:#790022;font-size:13pt;font-weight:900;white-space:nowrap}' +
+      '.booking-chip strong{display:block;max-width:100%;margin:1mm 0;color:#790022;font-size:10.5pt;font-weight:900;line-height:1.2;letter-spacing:0;white-space:normal;overflow-wrap:anywhere;word-break:break-word}' +
       '.booking-chip small{display:flex;align-items:center;justify-content:center;gap:1.5mm;padding-top:1.5mm;border-top:1px solid #ead9bd;color:#4b4140;font-size:7.8pt}.booking-chip small svg{width:4mm;height:4mm;fill:none;stroke:#7b1932;stroke-width:1.8;flex:none}' +
       '.section-ribbon{display:flex;align-items:center;gap:2mm;width:max-content;max-width:100%;margin:2.6mm 0 1.6mm;padding:1.6mm 6mm 1.6mm 3.5mm;border-radius:2mm 7mm 7mm 2mm;background:linear-gradient(105deg,#760020,#a51c43 72%,#6c001c);color:#fff7e7;font:700 11pt Georgia,"Times New Roman",serif;box-shadow:0 1px 2px rgba(71,0,20,.18)}' +
       '.section-ribbon svg{width:5mm;height:5mm;fill:none;stroke:#fff0d1;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}' +
@@ -501,7 +501,7 @@ export default function ErpModulePage({ module }) {
       '.details td{padding:3mm 2mm;border-right:1px solid #e8dcc5;border-bottom:1px solid #e8dcc5;color:#342a29;text-align:center;vertical-align:middle}' +
       '.details td:last-child,.details th:last-child{border-right:0}.details .desc{text-align:left;font-weight:800;color:#6d1028}.details .muted{display:block;margin-top:1mm;color:#83756d;font-size:7.2pt;font-style:italic;font-weight:500}' +
       '.details .money{text-align:right;font-weight:700;white-space:nowrap}.details .estimate-cell{background:#fff8e8;color:#65001b;font-size:10pt;font-weight:900}' +
-      '.details .total-row td{padding:2.7mm 3mm;background:#fff4dd;color:#790022;font-size:11pt;font-weight:900}.details .total-row td:last-child{text-align:right;font-size:13pt}' +
+      '.details .total-row td{padding:2.7mm 3mm;background:#fff4dd;color:#790022;font-size:11pt;font-weight:900}.details .total-row td:first-child{text-align:left}.details .total-row td:last-child{width:27%;text-align:right;font-size:12pt;white-space:nowrap;overflow:visible}' +
       '.summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:3.5mm;margin-top:3.5mm}' +
       '.summary-card{position:relative;min-height:26mm;padding:3.4mm 4mm;border:1px solid #d4b49b;border-radius:3mm;background:linear-gradient(120deg,#fff7f4,#fffdfa)}' +
       '.summary-card.advance{border-color:#b7c09b;background:linear-gradient(120deg,#f6fbf1,#fffefa)}' +
@@ -547,7 +547,7 @@ export default function ErpModulePage({ module }) {
       '<div class="info-line">' + icons.check + '<b>Booking Status</b><span>:</span><span class="value"><span class="booking-status">' + safe(status) + '</span></span></div></div>' +
       '</section>' +
       '<div class="section-ribbon">' + icons.gem + ' Jewellery Details & Estimated Value</div>' +
-      '<table class="details"><thead><tr><th style="width:8%">Sl. No.</th><th style="width:26%">Description</th><th style="width:16%">Purity</th><th style="width:14%">Weight</th><th style="width:17%">Making (₹)</th><th style="width:19%">Estimated Value (₹)</th></tr></thead><tbody>' +
+      '<table class="details"><thead><tr><th style="width:7%">Sl. No.</th><th style="width:23%">Description</th><th style="width:14%">Purity</th><th style="width:12%">Weight</th><th style="width:17%">Making (₹)</th><th style="width:27%">Estimated Value (₹)</th></tr></thead><tbody>' +
       '<tr><td>01</td><td class="desc">' + safe(row.description) + '<span class="muted">(' + safe(formatLabel(row.metalType)) + ' Jewellery Booking)</span></td>' +
       '<td>' + safe(row.purity) + '</td><td>' + formatWeight(row.estimatedWeight) + ' g</td>' +
       '<td class="money">₹ ' + money(making) + '</td><td class="money estimate-cell">₹ ' + money(estimatedValue) + '</td></tr>' +
