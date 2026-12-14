@@ -3,7 +3,6 @@ import {
   CalendarDays,
   Clock3,
   Maximize2,
-  Minimize2,
   Pencil,
   Save,
   X,
