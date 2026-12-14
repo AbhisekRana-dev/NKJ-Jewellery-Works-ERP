@@ -535,32 +535,32 @@ export default function DigitalRateBoardPage() {
             <span className="nkj-rate-brand-title">NANDIKISHOR</span>
             <div className="nkj-rate-brand-divider"><i /> <b>JEWELLERY WORKS</b> <i /></div>
           </div>
+          {!fullscreen && (
+            <div className="nkj-rate-board-actions">
+              <button className="nkj-rate-action" type="button" onClick={openEditor} aria-label="Edit gold and silver rates">
+                <Pencil size={28} strokeWidth={2.4} />
+                <span>Edit</span>
+              </button>
+              <button className="nkj-rate-action" type="button" onClick={toggleFullscreen} aria-label="Enter full screen">
+                <Maximize2 size={27} />
+                <span>Full Screen</span>
+              </button>
+              <button
+                className={`nkj-rate-diamond-toggle${showDiamondRate ? " is-on" : ""}`}
+                type="button"
+                role="switch"
+                aria-checked={showDiamondRate}
+                aria-label={showDiamondRate ? "Diamond rate is on. Hide diamond row." : "Diamond rate is off. Show diamond row."}
+                onClick={toggleDiamondRate}
+              >
+                <Gem aria-hidden="true" />
+                <span className="nkj-rate-diamond-toggle-label">Diamond Rate</span>
+                <span className="nkj-rate-switch-track" aria-hidden="true"><i /></span>
+                <span className="nkj-rate-diamond-toggle-state">{showDiamondRate ? "ON" : "OFF"}</span>
+              </button>
+            </div>
+          )}
         </header>
-
-        {/* Kept outside the header grid so fullscreen sizing cannot shrink or clip the controls. */}
-        <div className="nkj-rate-board-actions">
-          <button className="nkj-rate-action" type="button" onClick={openEditor} aria-label="Edit gold and silver rates">
-            <Pencil size={28} strokeWidth={2.4} />
-            <span>Edit</span>
-          </button>
-          <button className="nkj-rate-action" type="button" onClick={toggleFullscreen} aria-label={fullscreen ? "Exit full screen" : "Enter full screen"}>
-            {fullscreen ? <Minimize2 size={27} /> : <Maximize2 size={27} />}
-            <span>{fullscreen ? "Exit" : "Full Screen"}</span>
-          </button>
-          <button
-            className={`nkj-rate-diamond-toggle${showDiamondRate ? " is-on" : ""}`}
-            type="button"
-            role="switch"
-            aria-checked={showDiamondRate}
-            aria-label={showDiamondRate ? "Diamond rate is on. Hide diamond row." : "Diamond rate is off. Show diamond row."}
-            onClick={toggleDiamondRate}
-          >
-            <Gem aria-hidden="true" />
-            <span className="nkj-rate-diamond-toggle-label">Diamond Rate</span>
-            <span className="nkj-rate-switch-track" aria-hidden="true"><i /></span>
-            <span className="nkj-rate-diamond-toggle-state">{showDiamondRate ? "ON" : "OFF"}</span>
-          </button>
-        </div>
 
         <div className="nkj-rate-title-row">
           <DecorativeScroll side="left" />
