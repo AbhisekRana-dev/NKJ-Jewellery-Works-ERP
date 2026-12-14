@@ -346,9 +346,95 @@ export default function ErpModulePage({ module }) {
     ["Rejected / Cancelled", rows.filter((row) => ["REJECTED", "CANCELLED", "REVOKED"].includes(String(row.status).toUpperCase())).length, XCircle]
   ] : [];
   const printBooking = (row) => {
-    const safe = (v) => String(v ?? "—").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
-    const content = `<h1>Nandikishor Jewellery Works</h1><h2>Pre-Booking Bill</h2><p><b>Booking No:</b> ${safe(row.bookingNo)}<br><b>Customer:</b> ${safe(row.customerName)}<br><b>Mobile:</b> ${safe(row.mobile)}<br><b>Date:</b> ${safe(row.bookingDate)}</p><hr><p><b>Description:</b> ${safe(row.description)}</p><p><b>Estimated value:</b> ₹ ${safe(row.estimatedValue)}<br><b>Advance received:</b> ₹ ${safe(row.advanceAmount)}<br><b>Balance:</b> ₹ ${safe(row.remainingAmount)}<br><b>Expected delivery:</b> ${safe(row.deliveryDate)}</p><p><b>Status:</b> ${safe(row.status)}</p><p>Thank you.</p>`;
-    const w=window.open("","_blank","width=850,height=700"); if(!w){setError("Allow popups to print this pre-booking bill.");return;} w.document.write(`<!doctype html><html><head><title>Pre-Booking ${safe(row.bookingNo)}</title><style>body{font:14px Arial;padding:32px;color:#241b1b}h1{color:#850d2d}hr{border:0;border-top:1px solid #ddd;margin:24px 0}</style></head><body>${content}<script>window.onload=()=>window.print()</script></body></html>`);w.document.close();
+    const safe = (value) => String(value ?? "—").replace(/[&<>"']/g, (character) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    }[character]));
+    const formatDate = (value) => {
+      if (!value) return "—";
+      const parsed = new Date(String(value).slice(0, 10) + "T00:00:00");
+      return Number.isNaN(parsed.getTime())
+        ? safe(value)
+        : parsed.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+    };
+    const formatWeight = (value) => Number(value || 0).toLocaleString("en-IN", { maximumFractionDigits: 3 });
+    const estimate = Number(row.estimatedValue || 0) + Number(row.makingEstimate || 0);
+    const advance = Number(row.advanceAmount || 0);
+    const status = String(row.status || "OPEN").replaceAll("_", " ").toUpperCase();
+    const logoUrl = window.location.origin + "/nkj-sidebar-logo-ornate.png";
+    const title = "Pre-Booking Receipt " + safe(row.bookingNo);
+
+    const html =
+      '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
+      '<meta name="viewport" content="width=device-width,initial-scale=1"><title>' + title + '</title>' +
+      '<style>' +
+      '@page{size:A4;margin:0}' +
+      '*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+      'html,body{margin:0;padding:0;background:#eee9e1;color:#2b2020;font-family:Arial,Helvetica,sans-serif}' +
+      'body{padding:18px}' +
+      '.sheet{position:relative;width:210mm;min-height:297mm;margin:0 auto;padding:13mm 13mm 11mm;background:#fff;border:1px solid #d6b66d;box-shadow:0 8px 30px rgba(40,20,10,.14);overflow:hidden}' +
+      '.sheet:before{content:"";position:absolute;inset:5mm;border:1px solid #ead9af;pointer-events:none}' +
+      '.topline{height:5px;margin:-13mm -13mm 8mm;background:linear-gradient(90deg,#6b001d,#f0d28a,#8a102b,#e6c77b)}' +
+      '.brand{display:flex;align-items:center;gap:17px;padding:17px 20px;background:linear-gradient(135deg,#760021,#3e0013);border:3px double #d7b45f;border-radius:13px;color:#fff;box-shadow:0 4px 0 #e9d5a4}' +
+      '.brand img{width:72px;height:72px;object-fit:contain;flex:none;border-radius:50%;background:#fff8e8;border:2px solid #dfc16e;padding:3px}' +
+      '.brand-copy{flex:1;min-width:0}.brand-name{margin:0;color:#f7d77f;font-family:Georgia,serif;font-size:25px;font-weight:700;letter-spacing:.7px;text-transform:uppercase}.brand-sub{margin:5px 0 0;color:#fff;font-family:Georgia,serif;font-size:12px;letter-spacing:2.4px;text-transform:uppercase}.brand-address{margin:7px 0 0;color:#f3e6c7;font-size:10px;letter-spacing:.35px}' +
+      '.brand-tag{align-self:flex-start;border:1px solid rgba(239,211,137,.7);border-radius:30px;padding:7px 11px;color:#f7dc96;font-size:9px;font-weight:700;letter-spacing:1.1px;white-space:nowrap}' +
+      '.receipt-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin:24px 0 16px;padding-bottom:13px;border-bottom:2px solid #d8bd7d}' +
+      '.eyebrow{margin:0 0 6px;color:#a27a2c;font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase}.receipt-title{margin:0;color:#69001d;font-family:Georgia,serif;font-size:25px}.receipt-caption{margin:5px 0 0;color:#776c63;font-size:10px}' +
+      '.booking-chip{min-width:190px;padding:10px 14px;border-radius:9px;background:#fff8e9;border:1px solid #e3ce9c;text-align:right}.booking-chip span{display:block;color:#94712c;font-size:8px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase}.booking-chip strong{display:block;margin-top:4px;color:#650019;font-size:14px;letter-spacing:.5px}' +
+      '.section-label{margin:17px 0 8px;color:#7b1730;font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase}' +
+      '.info-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:11px}.info-card{min-height:82px;padding:12px 14px;background:#fcfaf6;border:1px solid #e8dfce;border-radius:8px}.info-title{margin:0 0 8px;color:#9b762d;font-size:8px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase}.customer-name{margin:0 0 5px;color:#3a1820;font-size:14px;font-weight:700}.info-line{margin:3px 0;color:#625950;font-size:10px;line-height:1.45}.info-line b{color:#35292a}' +
+      '.details{width:100%;border-collapse:separate;border-spacing:0;border:1px solid #e2d4b7;border-radius:8px;overflow:hidden;font-size:10px}.details th{padding:10px 9px;background:#6c001d;color:#f9e9bf;text-align:left;font-size:8px;letter-spacing:.65px;text-transform:uppercase}.details td{padding:12px 9px;border-bottom:1px solid #eee6d8;color:#3f3432;vertical-align:top}.details tr:last-child td{border-bottom:0}.details .desc{font-weight:700;color:#650019}.details .muted{display:block;margin-top:4px;color:#82776d;font-size:9px}.details .right{text-align:right;white-space:nowrap}.details .total-row td{background:#fff9eb;font-weight:700;color:#650019}' +
+      '.summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:13px}.summary-card{padding:13px 15px;border:1px solid #dfd2b5;border-radius:9px;background:#fffdf8}.summary-card.advance{border-color:#d8bd7d;background:#fff8e8}.summary-label{color:#85745b;font-size:8px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase}.summary-amount{margin-top:7px;color:#63001b;font-family:Georgia,serif;font-size:22px;font-weight:700}.summary-card.advance .summary-amount{color:#17613f}.summary-hint{margin-top:5px;color:#887d71;font-size:9px;line-height:1.4}' +
+      '.delivery-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}.delivery-box{padding:11px 13px;border-radius:8px;background:#f8f5ef;border:1px solid #e8dfcf}.delivery-box span{display:block;color:#93732e;font-size:8px;font-weight:700;letter-spacing:1px;text-transform:uppercase}.delivery-box strong{display:block;margin-top:5px;color:#48212b;font-size:11px}' +
+      '.notice{margin-top:16px;padding:12px 14px;border-left:3px solid #c69a45;border-radius:0 7px 7px 0;background:#fff9ed;color:#69583f;font-size:9px;line-height:1.55}.notice b{color:#6b001d}' +
+      '.signatures{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:42px}.signature{padding-top:8px;border-top:1px solid #988c79;text-align:center;color:#6e6258;font-size:9px}.signature span{display:block;margin-top:4px;color:#9a8c7d;font-size:8px}' +
+      '.footer{margin-top:28px;padding-top:12px;border-top:1px solid #e4d7bd;text-align:center;color:#876e48;font-size:9px;letter-spacing:.35px}.footer strong{display:block;margin-bottom:4px;color:#69001d;font-family:Georgia,serif;font-size:13px}' +
+      '@media screen and (max-width:760px){body{padding:0}.sheet{width:100%;min-height:100vh;padding:20px;border:0;box-shadow:none}.topline{margin:-20px -20px 14px}.brand{gap:10px;padding:12px}.brand img{width:54px;height:54px}.brand-name{font-size:17px}.brand-tag{display:none}.receipt-title{font-size:21px}.booking-chip{min-width:0}.info-grid{grid-template-columns:1fr}.details{font-size:9px}.details th,.details td{padding:8px 6px}.summary-amount{font-size:19px}}' +
+      '@media print{html,body{width:210mm;height:297mm;background:#fff}body{padding:0}.sheet{width:210mm;min-height:297mm;margin:0;padding:13mm 13mm 11mm;border:0;box-shadow:none;page-break-after:avoid}.topline{margin:-13mm -13mm 8mm}.brand,.details th,.summary-card.advance,.notice{break-inside:avoid}.signatures,.footer{break-inside:avoid}}' +
+      '</style></head><body><main class="sheet">' +
+      '<div class="topline"></div>' +
+      '<header class="brand">' +
+      '<img src="' + safe(logoUrl) + '" alt="NKJ logo" onerror="this.style.display=\'none\'">' +
+      '<div class="brand-copy"><h1 class="brand-name">Nandikishor Jewellery Works</h1><p class="brand-sub">Jewellery • Trust • Tradition</p><p class="brand-address">Sasra, Gopiballavpur, Jhargram</p></div>' +
+      '<div class="brand-tag">NKJ • EST. BOOKING</div></header>' +
+      '<section class="receipt-head"><div><p class="eyebrow">Customer copy</p><h2 class="receipt-title">Pre-Booking Receipt</h2><p class="receipt-caption">A confirmation of your jewellery booking and advance received.</p></div>' +
+      '<div class="booking-chip"><span>Booking number</span><strong>' + safe(row.bookingNo) + '</strong></div></section>' +
+      '<p class="section-label">Customer & booking information</p>' +
+      '<section class="info-grid"><div class="info-card"><p class="info-title">Booked by</p><p class="customer-name">' + safe(row.customerName) + '</p>' +
+      '<p class="info-line"><b>Mobile:</b> ' + safe(row.mobile) + '</p><p class="info-line"><b>Booking date:</b> ' + formatDate(row.bookingDate) + '</p></div>' +
+      '<div class="info-card"><p class="info-title">Booking schedule</p><p class="info-line"><b>Expected delivery:</b> ' + formatDate(row.deliveryDate) + '</p>' +
+      '<p class="info-line"><b>Booking status:</b> ' + safe(status) + '</p><p class="info-line"><b>Metal type:</b> ' + safe(row.metalType) + '</p></div></section>' +
+      '<p class="section-label">Jewellery details & estimate</p>' +
+      '<table class="details"><thead><tr><th style="width:7%">No.</th><th style="width:35%">Description</th><th>Purity</th><th class="right">Weight</th><th class="right">Rate / g</th><th class="right">Est. value</th></tr></thead><tbody>' +
+      '<tr><td>01</td><td class="desc">' + safe(row.description) + '<span class="muted">' + safe(row.metalType) + ' jewellery booking</span></td>' +
+      '<td>' + safe(row.purity) + '</td><td class="right">' + formatWeight(row.estimatedWeight) + ' g</td>' +
+      '<td class="right">₹ ' + money(row.estimatedRate) + '</td><td class="right">₹ ' + money(row.estimatedValue) + '</td></tr>' +
+      '<tr class="total-row"><td colspan="5">Estimated jewellery value</td><td class="right">₹ ' + money(row.estimatedValue) + '</td></tr>' +
+      (Number(row.makingEstimate || 0) > 0
+        ? '<tr><td colspan="5">Estimated making charges</td><td class="right">₹ ' + money(row.makingEstimate) + '</td></tr>'
+        : '') +
+      '</tbody></table>' +
+      '<section class="summary-grid"><div class="summary-card"><div class="summary-label">Estimated booking value</div><div class="summary-amount">₹ ' + money(estimate) + '</div>' +
+      '<div class="summary-hint">Indicative estimate only. Final value may be confirmed at the time of sale.</div></div>' +
+      '<div class="summary-card advance"><div class="summary-label">Advance received</div><div class="summary-amount">₹ ' + money(advance) + '</div>' +
+      '<div class="summary-hint">Recorded separately as an advance against this booking.</div></div></section>' +
+      '<div class="notice"><b>Important:</b> The booking advance is recorded independently and is not capped by the estimated jewellery value. It will be adjusted and shown in the final sales invoice. This document is a booking receipt, not a final tax invoice. GST and final making charges, where applicable, are determined at billing.</div>' +
+      '<section class="signatures"><div class="signature">Customer signature<span>Received booking details</span></div><div class="signature">For Nandikishor Jewellery Works<span>Authorised signatory</span></div></section>' +
+      '<footer class="footer"><strong>Thank you for choosing Nandikishor Jewellery Works</strong>Sasra, Gopiballavpur, Jhargram • Please keep this receipt for your records.</footer>' +
+      '</main></body></html>';
+
+    const printWindow = window.open("", "_blank", "width=900,height=1100");
+    if (!printWindow) {
+      setError("Allow popups to print this Pre-Booking receipt.");
+      return;
+    }
+    printWindow.onload = () => {
+      printWindow.focus();
+      printWindow.print();
+    };
+    printWindow.document.open();
+    printWindow.document.write(html);
+    printWindow.document.close();
   };
 
   return (
