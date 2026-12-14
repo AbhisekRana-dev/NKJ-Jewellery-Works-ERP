@@ -3084,3 +3084,274 @@ body.nkj-owner-layout .nkj-rate-board-page:fullscreen,
     gap: 3px !important;
   }
 }
+
+
+/* FULLSCREEN BRAND HEADER — use the entire first grid row.
+   The previous fullscreen override set the header to height:19%, shrinking
+   its children to a thin strip. The header is a grid item already; its height
+   must be 100% of that row. Give logo, wordmark and controls separate columns. */
+@media screen and (min-width: 621px) {
+  .nkj-rate-board-page:fullscreen .nkj-rate-board-canvas .nkj-rate-board-header {
+    position: relative !important;
+    display: grid !important;
+    grid-template-columns: 14% minmax(0, 62%) minmax(0, 22%) !important;
+    column-gap: 1% !important;
+    row-gap: 0 !important;
+    width: 97% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    align-self: stretch !important;
+    align-items: center !important;
+    overflow: visible !important;
+    transform: none !important;
+  }
+
+  .nkj-rate-board-page:fullscreen .nkj-rate-board-canvas .nkj-rate-board-logo {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    justify-content: center !important;
+    transform: none !important;
+  }
+
+  .nkj-rate-board-page:fullscreen .nkj-rate-board-canvas .nkj-rate-board-brand {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    position: relative !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 88% !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 1.5% 2.2% !important;
+    overflow: visible !important;
+    border: clamp(4px, .32cqw, 7px) double #ffe59a !important;
+    border-radius: clamp(16px, 1.7cqw, 28px) !important;
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(255, 75, 94, .28), transparent 58%),
+      linear-gradient(180deg, #990923 0%, #650018 48%, #310009 100%) !important;
+    box-shadow:
+      0 0 0 2px #8d4e0b,
+      0 5px 0 #713800,
+      0 9px 18px rgba(50, 0, 9, .42),
+      0 0 18px rgba(255, 196, 62, .66),
+      inset 0 0 0 3px rgba(255, 246, 197, .6),
+      inset 0 0 22px rgba(0, 0, 0, .3) !important;
+    transform: none !important;
+  }
+
+  .nkj-rate-board-page:fullscreen .nkj-rate-board-canvas .nkj-rate-brand-title {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    color: #ffe68a !important;
+    font-family: Georgia, "Times New Roman", serif !important;
+    font-size: clamp(38px, 4.2vw, 74px) !important;
+    font-weight: 900 !important;
+    line-height: 1.02 !important;
+    letter-spacing: .045em !important;
+    text-align: center !important;
+    white-space: nowrap !important;
+    background: linear-gradient(
+      180deg,
+      #fffde0 0%,
+      #fff0a0 15%,
+      #ffd23e 37%,
+      #c77808 56%,
+      #fff1a9 74%,
+      #c17a0c 90%,
+      #fff4c4 100%
+    ) !important;
+    -webkit-background-clip: text !important;
+    background-clip: text !important;
+    -webkit-text-fill-color: transparent !important;
+    filter:
+      drop-shadow(0 2px 0 #6c3500)
+      drop-shadow(0 5px 2px rgba(0, 0, 0, .76))
+      drop-shadow(0 0 10px rgba(255, 220, 105, .78)) !important;
+  }
+
+  .nkj-rate-board-page:fullscreen .nkj-rate-board-canvas .nkj-rate-brand-divider {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 88% !important;
+    max-width: 88% !important;
+    margin-top: 1.1% !important;
+    gap: 2.5% !important;
+  }
+
+  .nkj-rate-board-page:fullscreen .nkj-rate-board-canvas .nkj-rate-brand-divider i {
+    flex: 1 1 auto !important;
+    height: 2px !important;
+    background: linear-gradient(90deg, transparent, #d28c1d 12%, #fff0a4 50%, #d28c1d 88%, transparent) !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .5) !important;
+  }
+
+  .nkj-rate-board-page:fullscreen .nkj-rate-board-canvas .nkj-rate-brand-divider b {
+    color: #fff9e9 !important;
+    font-family: Georgia, "Times New Roman", serif !important;
+    font-size: clamp(17px, 1.6vw, 29px) !important;
+    font-weight: 850 !important;
+    line-height: 1.05 !important;
+    letter-spacing: .15em !important;
+    white-space: nowrap !important;
+    text-align: center !important;
+    text-shadow: 0 2px 0 #36000b, 0 0 9px rgba(255, 255, 255, .4) !important;
+  }
+
+  .nkj-rate-board-page:fullscreen .nkj-rate-board-canvas .nkj-rate-board-actions {
+    grid-column: 3 !important;
+    grid-row: 1 !important;
+    position: relative !important;
+    inset: auto !important;
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    grid-template-rows: minmax(0, 1fr) !important;
+    align-items: stretch !important;
+    justify-items: stretch !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: 84% !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    gap: clamp(5px, .48vw, 10px) !important;
+    overflow: visible !important;
+    transform: none !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+
+  .nkj-rate-board-page:fullscreen .nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-action,
+  .nkj-rate-board-page:fullscreen .nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-diamond-toggle {
+    box-sizing: border-box !important;
+    display: flex !important;
+    position: relative !important;
+    inset: auto !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 7px 4px !important;
+    gap: clamp(5px, .45vw, 9px) !important;
+    border: clamp(2px, .2cqw, 4px) double #ffe59b !important;
+    border-radius: clamp(10px, .9cqw, 16px) !important;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.18), transparent 38%),
+      linear-gradient(180deg, #920b2b 0%, #65001c 54%, #34000d 100%) !important;
+    box-shadow:
+      0 4px 0 #86500f,
+      0 0 0 1px rgba(255, 231, 160, .7),
+      0 0 12px rgba(255, 193, 54, .42),
+      inset 0 0 0 2px rgba(255, 250, 219, .2) !important;
+    color: #fff7e7 !important;
+    overflow: visible !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .nkj-rate-board-page:fullscreen .nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-action svg {
+    display: block !important;
+    flex: 0 0 auto !important;
+    width: clamp(24px, 1.55vw, 32px) !important;
+    height: clamp(24px, 1.55vw, 32px) !important;
+    color: #ffe58b !important;
+    stroke-width: 2.3 !important;
+  }
+
+  .nkj-rate-board-page:fullscreen .nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-action span {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    color: #fff8e8 !important;
+    font-family: Georgia, "Times New Roman", serif !important;
+    font-size: clamp(12px, .88vw, 16px) !important;
+    font-weight: 900 !important;
+    line-height: 1.08 !important;
+    white-space: normal !important;
+    text-align: center !important;
+    text-shadow: 0 2px 2px #260008 !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+
+  .nkj-rate-board-page:fullscreen .nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-diamond-toggle {
+    gap: clamp(3px, .35vw, 7px) !important;
+  }
+
+  .nkj-rate-board-page:fullscreen .nkj-rate-board-canvas .nkj-rate-board-actions > .nkj-rate-diamond-toggle > svg {
+    display: block !important;
+    flex: 0 0 auto !important;
+    width: clamp(20px, 1.2vw, 27px) !important;
+    height: clamp(20px, 1.2vw, 27px) !important;
+    color: #ffe58b !important;
+  }
+
+  .nkj-rate-board-page:fullscreen .nkj-rate-board-canvas .nkj-rate-diamond-toggle-label {
+    display: block !important;
+    width: 100% !important;
+    color: #fff8e8 !important;
+    font-size: clamp(10px, .72vw, 14px) !important;
+    font-weight: 900 !important;
+    line-height: 1.05 !important;
+    text-align: center !important;
+    white-space: normal !important;
+  }
+
+  .nkj-rate-board-page:fullscreen .nkj-rate-board-canvas .nkj-rate-switch-track {
+    display: block !important;
+    width: clamp(38px, 2.6vw, 52px) !important;
+    height: 15px !important;
+    min-height: 15px !important;
+    flex: 0 0 15px !important;
+  }
+
+  .nkj-rate-board-page:fullscreen .nkj-rate-board-canvas .nkj-rate-diamond-toggle-state {
+    display: block !important;
+    min-width: 34% !important;
+    padding: 3px 8px !important;
+    border: 1px solid rgba(255, 227, 150, .55) !important;
+    border-radius: 999px !important;
+    color: #fff5d8 !important;
+    font-size: clamp(9px, .62vw, 12px) !important;
+    font-weight: 900 !important;
+    line-height: 1 !important;
+    text-align: center !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+}
+
+@media screen and (min-width: 621px) and (max-width: 1100px) {
+  .nkj-rate-board-page:fullscreen .nkj-rate-board-canvas .nkj-rate-board-header {
+    grid-template-columns: 13% minmax(0, 58%) minmax(0, 25%) !important;
+    column-gap: 1.5% !important;
+  }
+  .nkj-rate-board-page:fullscreen .nkj-rate-board-canvas .nkj-rate-brand-title {
+    font-size: clamp(30px, 4.1vw, 48px) !important;
+  }
+  .nkj-rate-board-page:fullscreen .nkj-rate-board-canvas .nkj-rate-board-actions {
+    gap: 4px !important;
+  }
+}
