@@ -425,7 +425,12 @@ public class ErpModuleService {
         // so empty date/time values do not reach PostgreSQL CAST operations.
         data.replaceAll((key, value) -> value instanceof String text && text.isBlank() ? null : value);
         if (module.equals("staff-notes")) data.putIfAbsent("createdBy", auth.getUsername());
-        if (module.equals("pre-bookings") && data.get("bookingNo") == null) data.put("bookingNo", "PENDING-" + UUID.randomUUID());
+        if (module.equals("pre-bookings")) {
+            validatePreBookingInputs(data);
+            // Never trust a client-supplied booking number. The final readable
+            // NKJ-BKG number is assigned after the database returns the new ID.
+            data.put("bookingNo", "PENDING-" + UUID.randomUUID());
+        }
         if (module.equals("repairs") && data.get("orderNo") == null) data.put("orderNo", "PENDING-" + UUID.randomUUID());
         validate(d, data);
         if (module.equals("attendance")) validateAttendanceForWrite(data, null);
@@ -1712,6 +1717,11 @@ public class ErpModuleService {
         // Pre-Bookings are loaded and updated only from pre_booking_bills.
         Map<String,Object> normalized = new LinkedHashMap<>(body);
         normalized.replaceAll((key, value) -> value instanceof String text && text.isBlank() ? null : value);
+        if ("pre-bookings".equals(module)) {
+            // A saved booking ID is immutable, even if a client sends a modified value.
+            normalized.remove("bookingNo");
+            validatePreBookingInputs(normalized);
+        }
 
         if ("attendance".equals(module)) {
             if (Boolean.TRUE.equals(before.get("is_locked")) || Boolean.TRUE.equals(before.get("is_system_generated"))
@@ -2034,6 +2044,37 @@ public class ErpModuleService {
         if (!d.writable()) throw new IllegalArgumentException("This module is read-only.");
         return d;
     }
+    private void validatePreBookingInputs(Map<String,Object> data) {
+        Object mobileValue = data.get("mobile");
+        if (mobileValue != null && !String.valueOf(mobileValue).isBlank()
+                && !String.valueOf(mobileValue).matches("[0-9]{1,10}")) {
+            throw new IllegalArgumentException(
+                    "Mobile number must contain digits only and cannot exceed 10 digits.");
+        }
+
+        validatePreBookingDate(data.get("bookingDate"), "Booking date");
+        validatePreBookingDate(data.get("deliveryDate"), "Expected delivery date");
+    }
+
+    private void validatePreBookingDate(Object value, String label) {
+        if (value == null || String.valueOf(value).isBlank()) return;
+        String raw = String.valueOf(value).trim();
+        if (!raw.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")) {
+            throw new IllegalArgumentException(
+                    label + " must be a valid date between 1900 and 2100.");
+        }
+        try {
+            java.time.LocalDate date = java.time.LocalDate.parse(raw);
+            if (date.getYear() < 1900 || date.getYear() > 2100) {
+                throw new IllegalArgumentException(
+                        label + " must be a valid date between 1900 and 2100.");
+            }
+        } catch (java.time.format.DateTimeParseException ex) {
+            throw new IllegalArgumentException(
+                    label + " must be a valid date between 1900 and 2100.");
+        }
+    }
+
     private void validate(Definition d, Map<String,Object> body) {
         for (String required : d.required()) {
             Object value = body.get(required);
