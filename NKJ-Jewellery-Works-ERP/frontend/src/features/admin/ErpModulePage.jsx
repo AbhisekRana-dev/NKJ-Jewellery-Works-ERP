@@ -426,13 +426,35 @@ export default function ErpModulePage({ module }) {
         : parsed.toLocaleDateString("en-IN", { day: "2-digit", month: "long", year: "numeric" });
     };
     const formatWeight = (value) => Number(value || 0).toLocaleString("en-IN", { maximumFractionDigits: 3 });
-    const itemValue = Number(row.estimatedValue || 0);
+    const formatLabel = (value) => String(value ?? "—")
+      .replaceAll("_", " ")
+      .toLowerCase()
+      .replace(/\b\w/g, (letter) => letter.toUpperCase());
+    const estimatedValue = Number(row.estimatedValue || 0);
     const making = Number(row.makingEstimate || 0);
-    const estimate = itemValue + making;
     const advance = Number(row.advanceAmount || 0);
-    const status = String(row.status || "OPEN").replaceAll("_", " ").toUpperCase();
+    const status = formatLabel(row.status || "OPEN");
     const logoUrl = window.location.origin + "/nkj-sidebar-logo-ornate.png";
-    const title = "Pre-Booking & Advance Receipt " + safe(row.bookingNo);
+    const necklaceUrl = window.location.origin + "/collection-necklaces.png";
+    const leftFlourishUrl = window.location.origin + "/invoice-flourish-left.png";
+    const rightFlourishUrl = window.location.origin + "/invoice-flourish-right.png";
+    const title = "Pre-Booking Receipt " + safe(row.bookingNo);
+    const icon = (body) => '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + body + '</svg>';
+    const icons = {
+      calendar: icon('<rect x="3.5" y="5" width="17" height="16" rx="2.2"/><path d="M7.5 3v4M16.5 3v4M3.5 9.5h17M8 13h.01M12 13h.01M16 13h.01M8 17h.01M12 17h.01"/>'),
+      user: icon('<circle cx="12" cy="8" r="3.2"/><path d="M5.2 20c.6-3.1 3.1-5 6.8-5s6.2 1.9 6.8 5"/>'),
+      phone: icon('<path d="M7 3.8 4.8 5c-.9.5-1.2 1.6-.8 2.6 2.1 5.2 6.2 9.3 11.4 11.4 1 .4 2.1.1 2.6-.8l1.2-2.2-4-2.2-1.4 1.5a13.8 13.8 0 0 1-5.1-5.1l1.5-1.4-2.2-4Z"/>'),
+      pin: icon('<path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.2"/>'),
+      layers: icon('<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/>'),
+      gem: icon('<path d="m6 3 12 0 4 6-10 12L2 9l4-6Z"/><path d="m2 9 20 0M6 3l3 6 3 12 3-12 3-6"/>'),
+      check: icon('<circle cx="12" cy="12" r="9"/><path d="m8 12 2.6 2.6L16.5 9"/>'),
+      bookmark: icon('<path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-4-6 4V4.5Z"/>'),
+      calculator: icon('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M14 11h2M8 15h2M14 15h2M8 18h8"/>'),
+      rupee: icon('<path d="M6 4h12M6 8h12M8 4c5 0 7 2 7 5s-2 5-7 5l7 6"/>'),
+      truck: icon('<path d="M3 6h11v11H3zM14 10h4l3 3v4h-7z"/><circle cx="7" cy="19" r="1.8"/><circle cx="18" cy="19" r="1.8"/>'),
+      tag: icon('<path d="M3 12.5 12.5 3H21v8.5L11.5 21 3 12.5Z"/><circle cx="16.2" cy="7.8" r="1.2"/>'),
+      info: icon('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5h.01"/>')
+    };
 
     const html =
       '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
@@ -440,63 +462,109 @@ export default function ErpModulePage({ module }) {
       '<style>' +
       '@page{size:A4;margin:0}' +
       '*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
-      'html,body{margin:0;padding:0;background:#eee9e0;color:#302329;font-family:Arial,Helvetica,sans-serif}' +
-      'body{padding:18px}' +
-      '.sheet{position:relative;width:210mm;min-height:297mm;margin:0 auto;padding:13mm 13mm 11mm;background:#fffdf9;border:1px solid #d5b66c;box-shadow:0 8px 30px rgba(40,20,10,.14);overflow:hidden}' +
-      '.sheet:before{content:"";position:absolute;inset:5mm;border:1px solid #ead9b3;pointer-events:none}' +
-      '.topline{height:6px;margin:-13mm -13mm 8mm;background:linear-gradient(90deg,#69001c,#f1d58d,#8b102c,#dfbd6c)}' +
-      '.brand{display:flex;align-items:center;gap:16px;padding:16px 19px;background:linear-gradient(125deg,#790020 0%,#4b0017 62%,#31000f 100%);border:3px double #d7b45f;border-radius:13px;color:#fff;box-shadow:0 4px 0 #ead8ad}' +
-      '.brand img{width:70px;height:70px;object-fit:contain;flex:none;border-radius:50%;background:#fff8e8;border:2px solid #dfc16e;padding:3px}' +
-      '.brand-copy{flex:1;min-width:0}.brand-name{margin:0;color:#f7d77f;font-family:Georgia,serif;font-size:24px;font-weight:700;letter-spacing:.55px;text-transform:uppercase}.brand-sub{margin:5px 0 0;color:#fff;font-family:Georgia,serif;font-size:11px;letter-spacing:2.2px;text-transform:uppercase}.brand-address{margin:7px 0 0;color:#f3e6c7;font-size:10px;letter-spacing:.3px}' +
-      '.brand-tag{align-self:flex-start;border:1px solid rgba(239,211,137,.7);border-radius:30px;padding:7px 10px;color:#f7dc96;font-size:8px;font-weight:700;letter-spacing:1px;white-space:nowrap}' +
-      '.receipt-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:23px 0 15px;padding-bottom:13px;border-bottom:2px solid #d8bd7d}' +
-      '.eyebrow{margin:0 0 6px;color:#a27a2c;font-size:8px;font-weight:700;letter-spacing:2px;text-transform:uppercase}.receipt-title{margin:0;color:#69001d;font-family:Georgia,serif;font-size:24px}.receipt-caption{margin:5px 0 0;color:#776c63;font-size:10px;line-height:1.45}' +
-      '.booking-chip{min-width:185px;padding:10px 13px;border-radius:9px;background:#fff7e7;border:1px solid #e3ce9c;text-align:right}.booking-chip span{display:block;color:#94712c;font-size:8px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase}.booking-chip strong{display:block;margin-top:4px;color:#650019;font-size:14px;letter-spacing:.4px}.booking-chip small{display:block;margin-top:5px;color:#776c63;font-size:9px}' +
-      '.section-label{margin:17px 0 8px;color:#7b1730;font-size:8px;font-weight:700;letter-spacing:1.45px;text-transform:uppercase}' +
-      '.info-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:11px}.info-card{min-height:82px;padding:12px 14px;background:#fcfaf6;border:1px solid #e8dfce;border-radius:8px}.info-title{margin:0 0 8px;color:#9b762d;font-size:8px;font-weight:700;letter-spacing:1.15px;text-transform:uppercase}.customer-name{margin:0 0 5px;color:#3a1820;font-size:14px;font-weight:700}.info-line{margin:3px 0;color:#625950;font-size:10px;line-height:1.45}.info-line b{color:#35292a}' +
-      '.details{width:100%;border-collapse:separate;border-spacing:0;border:1px solid #e2d4b7;border-radius:8px;overflow:hidden;font-size:9px}.details th{padding:10px 8px;background:#6c001d;color:#f9e9bf;text-align:left;font-size:7.5px;letter-spacing:.55px;text-transform:uppercase}.details td{padding:12px 8px;border-bottom:1px solid #eee6d8;color:#3f3432;vertical-align:top}.details tr:last-child td{border-bottom:0}.details .desc{font-weight:700;color:#650019}.details .muted{display:block;margin-top:4px;color:#82776d;font-size:8px}.details .right{text-align:right;white-space:nowrap}.details .total-row td{background:#fff9eb;font-weight:700;color:#650019}' +
-      '.summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}.summary-card{padding:14px 15px;border:1px solid #dfd2b5;border-radius:9px;background:#fffdf8}.summary-card.advance{border-color:#d4b66c;background:linear-gradient(135deg,#fff8e8,#fffdf8)}.summary-label{color:#85745b;font-size:8px;font-weight:700;letter-spacing:1.05px;text-transform:uppercase}.summary-amount{margin-top:7px;color:#63001b;font-family:Georgia,serif;font-size:22px;font-weight:700}.summary-card.advance .summary-amount{color:#17613f}.summary-hint{margin-top:5px;color:#887d71;font-size:8px;line-height:1.45}.recorded{display:inline-block;margin-top:8px;padding:4px 7px;border-radius:20px;background:#e8f3eb;color:#17613f;font-size:7px;font-weight:700;letter-spacing:.65px;text-transform:uppercase}' +
-      '.notice{margin-top:16px;padding:13px 15px;border:1px solid #e7d6ae;border-left:4px solid #b78a34;border-radius:0 8px 8px 0;background:#fff9ed;color:#69583f;font-size:9px;line-height:1.6}.notice b{color:#6b001d}.notice-title{display:block;margin-bottom:4px;color:#6b001d;font-size:8px;font-weight:700;letter-spacing:1px;text-transform:uppercase}' +
-      '.delivery-row{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:13px}.delivery-box{padding:10px 13px;border-radius:8px;background:#f8f5ef;border:1px solid #e8dfcf}.delivery-box span{display:block;color:#93732e;font-size:7.5px;font-weight:700;letter-spacing:1px;text-transform:uppercase}.delivery-box strong{display:block;margin-top:5px;color:#48212b;font-size:10px}' +
-      '.signatures{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:38px}.signature{padding-top:8px;border-top:1px solid #988c79;text-align:center;color:#6e6258;font-size:9px}.signature span{display:block;margin-top:4px;color:#9a8c7d;font-size:8px}' +
-      '.footer{margin-top:25px;padding-top:12px;border-top:1px solid #e4d7bd;text-align:center;color:#876e48;font-size:8px;letter-spacing:.3px;line-height:1.5}.footer strong{display:block;margin-bottom:4px;color:#69001d;font-family:Georgia,serif;font-size:12px}' +
-      '@media screen and (max-width:760px){body{padding:0}.sheet{width:100%;min-height:100vh;padding:20px;border:0;box-shadow:none}.topline{margin:-20px -20px 14px}.brand{gap:10px;padding:12px}.brand img{width:54px;height:54px}.brand-name{font-size:17px}.brand-tag{display:none}.receipt-head{align-items:flex-start;flex-direction:column}.booking-chip{width:100%;text-align:left}.info-grid{grid-template-columns:1fr}.details{font-size:8px}.details th,.details td{padding:8px 5px}.summary-amount{font-size:19px}.delivery-row{grid-template-columns:1fr}}' +
-      '@media print{html,body{width:210mm;height:297mm;background:#fff}body{padding:0}.sheet{width:210mm;min-height:297mm;margin:0;padding:13mm 13mm 11mm;border:0;box-shadow:none;page-break-after:avoid}.topline{margin:-13mm -13mm 8mm}.brand,.details th,.summary-card,.notice,.signatures,.footer{break-inside:avoid}}' +
+      'html,body{margin:0;padding:0;background:#eee9df;color:#302229;font-family:Arial,Helvetica,sans-serif}' +
+      'body{padding:15px}' +
+      '.sheet{position:relative;width:210mm;min-height:297mm;margin:0 auto;padding:7mm 7mm 6mm;background:#fffdf8;border:1.2px solid #c99c4e;box-shadow:0 8px 30px rgba(40,20,10,.15);overflow:hidden}' +
+      '.sheet:before{content:"";position:absolute;inset:2.2mm;border:1px solid #ead7ad;pointer-events:none}' +
+      '.topline{height:2.3mm;margin:-7mm -7mm 0;background:linear-gradient(90deg,#6c001e,#e3bd69,#8a1232,#e6c67d)}' +
+      '.brand{position:relative;display:flex;align-items:center;gap:5mm;min-height:34mm;margin:0 -7mm;padding:4mm 8mm;background:linear-gradient(115deg,#74001f 0%,#4b0018 58%,#27000e 100%);border-bottom:2px solid #d5ad5d;color:#fff;overflow:hidden}' +
+      '.brand:after{content:"";position:absolute;right:0;top:0;width:45%;height:100%;background:linear-gradient(90deg,rgba(74,0,20,0),rgba(40,0,12,.18));pointer-events:none}' +
+      '.brand-logo{position:relative;z-index:1;width:27mm;height:27mm;flex:0 0 27mm;object-fit:contain;border-radius:50%;background:#fff8e9;border:1.1mm solid #d9b75f;padding:1mm;box-shadow:0 2px 8px rgba(0,0,0,.3)}' +
+      '.brand-copy{position:relative;z-index:2;flex:1;min-width:0;border-left:1px solid rgba(241,212,142,.8);padding-left:6mm}' +
+      '.brand-name{margin:0;color:#f5d47c;font:700 21pt/1.02 Georgia,"Times New Roman",serif;letter-spacing:.6px;text-transform:uppercase}' +
+      '.brand-sub{margin:2mm 0 0;color:#fff;font:700 8.5pt Georgia,serif;letter-spacing:1.4px;text-transform:uppercase}' +
+      '.brand-address{margin:1.5mm 0 0;color:#f4e8cc;font-size:8.5pt;font-weight:600;letter-spacing:.2px}' +
+      '.brand-art{position:relative;z-index:2;width:34mm;height:30mm;flex:0 0 34mm;object-fit:contain;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}' +
+      '.receipt-head{display:grid;grid-template-columns:1fr 58mm;align-items:center;gap:5mm;margin:4mm 0 3mm;padding:0 1mm 3mm;border-bottom:1px solid #cdb47f}' +
+      '.receipt-kicker{display:flex;align-items:center;justify-content:center;gap:3mm;margin:0 0 2.5mm;color:#39242b;font-size:7.3pt;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;text-align:center}' +
+      '.receipt-kicker:before,.receipt-kicker:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,#bd8a34)}.receipt-kicker:after{background:linear-gradient(90deg,#bd8a34,transparent)}' +
+      '.receipt-title-row{display:flex;align-items:center;gap:3mm}' +
+      '.receipt-title-icon{width:12mm;height:12mm;color:#76001f;flex:none}' +
+      '.receipt-title{margin:0;color:#76001f;font:700 23pt/1 Georgia,"Times New Roman",serif}' +
+      '.receipt-caption{margin:2mm 0 0 15mm;color:#4f4542;font-size:8.5pt;font-style:italic}' +
+      '.booking-chip{padding:3mm 4mm;border:1px solid #b98a43;border-radius:4mm;background:#fffaf0;text-align:center}' +
+      '.booking-chip span{display:block;color:#40302d;font-size:7.5pt;font-weight:800;letter-spacing:.8px;text-transform:uppercase}' +
+      '.booking-chip strong{display:block;margin:1mm 0;color:#790022;font-size:13pt;font-weight:900;white-space:nowrap}' +
+      '.booking-chip small{display:flex;align-items:center;justify-content:center;gap:1.5mm;padding-top:1.5mm;border-top:1px solid #ead9bd;color:#4b4140;font-size:7.8pt}.booking-chip small svg{width:4mm;height:4mm;fill:none;stroke:#7b1932;stroke-width:1.8;flex:none}' +
+      '.section-ribbon{display:flex;align-items:center;gap:2mm;width:max-content;max-width:100%;margin:2.6mm 0 1.6mm;padding:1.6mm 6mm 1.6mm 3.5mm;border-radius:2mm 7mm 7mm 2mm;background:linear-gradient(105deg,#760020,#a51c43 72%,#6c001c);color:#fff7e7;font:700 11pt Georgia,"Times New Roman",serif;box-shadow:0 1px 2px rgba(71,0,20,.18)}' +
+      '.section-ribbon svg{width:5mm;height:5mm;fill:none;stroke:#fff0d1;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}' +
+      '.info-grid{display:grid;grid-template-columns:1.12fr .95fr;gap:3mm}' +
+      '.info-card{position:relative;min-height:27mm;padding:7mm 3.5mm 2.5mm;border:1px solid #d3b77f;border-radius:3mm;background:linear-gradient(120deg,#fffefa,#fcf8ef)}' +
+      '.info-card-title{position:absolute;top:-2.1mm;left:3mm;display:flex;align-items:center;gap:2mm;padding:1.5mm 4mm;border-radius:2mm 5mm 5mm 2mm;background:linear-gradient(100deg,#71001d,#99173a);color:#fff7e9;font:700 10pt Georgia,serif}' +
+      '.info-card-title svg{width:4.5mm;height:4.5mm;fill:none;stroke:#fff1d5;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}' +
+      '.info-line{display:grid;grid-template-columns:7mm 27mm 3mm minmax(0,1fr);align-items:center;gap:1.2mm;min-height:7mm;border-bottom:1px solid #e9dfcc;color:#241f20;font-size:8.3pt}' +
+      '.info-line:last-child{border-bottom:0}.info-line svg{width:5mm;height:5mm;fill:none;stroke:#7c1731;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}' +
+      '.info-line b{font-size:8pt}.info-line .value{min-width:0;overflow-wrap:anywhere;font-weight:600}' +
+      '.booking-status{display:inline-block;padding:.7mm 2.5mm;border:1px solid #72a37b;border-radius:4mm;background:#edf8ee;color:#226536;font-size:8pt;font-weight:800}' +
+      '.details{width:100%;border-collapse:separate;border-spacing:0;border:1px solid #d3b77f;border-radius:3mm;overflow:hidden;font-size:8.2pt}' +
+      '.details th{padding:2.5mm 2mm;background:linear-gradient(100deg,#790020,#560018);color:#fff5df;text-align:center;font-size:8pt;font-weight:800;border-right:1px solid rgba(255,255,255,.2)}' +
+      '.details td{padding:3mm 2mm;border-right:1px solid #e8dcc5;border-bottom:1px solid #e8dcc5;color:#342a29;text-align:center;vertical-align:middle}' +
+      '.details td:last-child,.details th:last-child{border-right:0}.details .desc{text-align:left;font-weight:800;color:#6d1028}.details .muted{display:block;margin-top:1mm;color:#83756d;font-size:7.2pt;font-style:italic;font-weight:500}' +
+      '.details .money{text-align:right;font-weight:700;white-space:nowrap}.details .estimate-cell{background:#fff8e8;color:#65001b;font-size:10pt;font-weight:900}' +
+      '.details .total-row td{padding:2.7mm 3mm;background:#fff4dd;color:#790022;font-size:11pt;font-weight:900}.details .total-row td:last-child{text-align:right;font-size:13pt}' +
+      '.summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:3.5mm;margin-top:3.5mm}' +
+      '.summary-card{position:relative;min-height:26mm;padding:3.4mm 4mm;border:1px solid #d4b49b;border-radius:3mm;background:linear-gradient(120deg,#fff7f4,#fffdfa)}' +
+      '.summary-card.advance{border-color:#b7c09b;background:linear-gradient(120deg,#f6fbf1,#fffefa)}' +
+      '.summary-title{display:flex;align-items:center;gap:2mm;color:#711027;font:700 10.5pt Georgia,serif}' +
+      '.summary-card.advance .summary-title{color:#205c35}.summary-title svg{width:6mm;height:6mm;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}' +
+      '.summary-amount{margin:1.5mm 0 0 10mm;color:#76001f;font:700 19pt/1 Georgia,"Times New Roman",serif}' +
+      '.summary-card.advance .summary-amount{color:#176232}.summary-hint{margin:1.5mm 0 0;color:#514947;font-size:7.5pt;line-height:1.35}' +
+      '.recorded{position:absolute;right:3mm;top:3mm;display:flex;align-items:center;gap:1mm;padding:1mm 2mm;border:1px solid #8daf91;border-radius:4mm;background:#eff8ef;color:#286239;font-size:6.5pt;font-weight:800}.recorded svg{width:3.5mm;height:3.5mm;fill:none;stroke:currentColor;stroke-width:2}' +
+      '.delivery-row{display:grid;grid-template-columns:1fr 1fr;gap:3.5mm;margin-top:3mm}' +
+      '.delivery-box{display:flex;align-items:center;gap:3mm;min-height:16mm;padding:2.5mm 4mm;border:1px solid #d9c39c;border-radius:3mm;background:#fffaf3}' +
+      '.delivery-box svg{width:7mm;height:7mm;fill:none;stroke:#7c1731;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}' +
+      '.delivery-box span{display:block;color:#78142e;font:700 10pt Georgia,serif}.delivery-box strong{display:block;margin-top:1mm;color:#302229;font:700 12pt Georgia,serif}' +
+      '.notice{display:grid;grid-template-columns:8mm 1fr;gap:2mm;margin-top:3.2mm;padding:3mm 4mm;border:1px solid #dfbb6d;border-radius:3mm;background:#fff6df;color:#40372e;font-size:8pt;line-height:1.45}' +
+      '.notice svg{width:7mm;height:7mm;fill:none;stroke:#9c6a17;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}' +
+      '.notice-title{display:block;margin:0 0 1mm;color:#74001e;font:700 11pt Georgia,serif}.notice b{color:#74001e}' +
+      '.signatures{display:grid;grid-template-columns:1fr 1fr;gap:16mm;margin:7mm 10mm 0}' +
+      '.signature{padding-top:2mm;border-top:1px solid #4d4540;text-align:center;color:#292525;font-size:8pt;font-weight:700}.signature span{display:block;margin-top:1mm;font-size:7.5pt;font-weight:400}' +
+      '.footer{position:relative;margin-top:5mm;padding-top:3mm;border-top:1px solid #dccda9;text-align:center;color:#4c423a;font-size:7.5pt}' +
+      '.footer-pill{display:inline-block;margin:0 auto 2mm;padding:2mm 12mm;border:1px solid #dbb962;border-radius:8mm;background:linear-gradient(105deg,#6d001d,#8c0c30,#5d0019);color:#fff2d2;font:italic 700 13pt Georgia,serif;box-shadow:0 2px 0 #ead5a1}' +
+      '.footer-ornaments{display:flex;align-items:center;justify-content:space-between;gap:5mm}.footer-ornaments img{width:25mm;height:9mm;object-fit:contain}.footer-copy{flex:1}' +
+      '@media screen and (max-width:760px){body{padding:0}.sheet{width:100%;min-height:100vh;padding:12px;border:0;box-shadow:none}.topline{margin:-12px -12px 0}.brand{margin:0 -12px;gap:9px;padding:12px}.brand-logo{width:54px;height:54px;flex-basis:54px}.brand-name{font-size:16px}.brand-sub{font-size:7px;letter-spacing:.6px}.brand-address{font-size:7px}.brand-art{width:58px;height:52px;flex-basis:58px}.receipt-head{grid-template-columns:1fr;gap:10px}.booking-chip{text-align:left}.section-ribbon{font-size:10px}.info-grid{grid-template-columns:1fr}.info-card{margin-top:3px}.summary-grid,.delivery-row{grid-template-columns:1fr}.signatures{gap:18px;margin-left:3mm;margin-right:3mm}.footer-ornaments img{width:16mm}}' +
+      '@media print{html,body{width:210mm;min-height:297mm;background:#fff}body{padding:0}.sheet{width:210mm;height:297mm;min-height:297mm;margin:0;padding:7mm 7mm 6mm;border:1px solid #c99c4e;box-shadow:none;page-break-after:avoid}.topline{margin:-7mm -7mm 0}.brand{margin:0 -7mm}.brand,.receipt-head,.info-card,.details,.summary-card,.delivery-box,.notice,.signatures,.footer{break-inside:avoid}.signatures{margin-top:7mm}}' +
       '</style></head><body><main class="sheet">' +
       '<div class="topline"></div>' +
       '<header class="brand">' +
-      '<img src="' + safe(logoUrl) + '" alt="NKJ logo" onerror="this.style.display=\'none\'">' +
-      '<div class="brand-copy"><h1 class="brand-name">Nandikishor Jewellery Works</h1><p class="brand-sub">Jewellery • Trust • Tradition</p><p class="brand-address">Sasra, Gopiballavpur, Jhargram</p></div>' +
-      '<div class="brand-tag">NKJ • CUSTOMER COPY</div></header>' +
-      '<section class="receipt-head"><div><p class="eyebrow">Booking confirmation & payment acknowledgement</p><h2 class="receipt-title">Pre-Booking Receipt</h2><p class="receipt-caption">A record of the jewellery booking details and advance payment received.</p></div>' +
-      '<div class="booking-chip"><span>Booking reference</span><strong>' + safe(row.bookingNo) + '</strong><small>Booking date: ' + formatDate(row.bookingDate) + '</small></div></section>' +
-      '<p class="section-label">Customer & booking information</p>' +
-      '<section class="info-grid"><div class="info-card"><p class="info-title">Customer details</p><p class="customer-name">' + safe(row.customerName) + '</p>' +
-      '<p class="info-line"><b>Mobile:</b> ' + safe(row.mobile) + '</p><p class="info-line"><b>Booking date:</b> ' + formatDate(row.bookingDate) + '</p></div>' +
-      '<div class="info-card"><p class="info-title">Booking details</p><p class="info-line"><b>Metal type:</b> ' + safe(row.metalType) + '</p>' +
-      '<p class="info-line"><b>Purity:</b> ' + safe(row.purity) + '</p><p class="info-line"><b>Status:</b> ' + safe(status) + '</p></div></section>' +
-      '<p class="section-label">Jewellery details & Estimated Value</p>' +
-      '<table class="details"><thead><tr><th style="width:6%">No.</th><th style="width:31%">Description</th><th>Purity</th><th class="right">Weight</th><th class="right">Rate / g</th><th class="right">Estimated value</th></tr></thead><tbody>' +
-      '<tr><td>01</td><td class="desc">' + safe(row.description) + '<span class="muted">' + safe(row.metalType) + ' jewellery booking</span></td>' +
-      '<td>' + safe(row.purity) + '</td><td class="right">' + formatWeight(row.estimatedWeight) + ' g</td>' +
-      '<td class="right">₹ ' + money(row.estimatedRate) + '</td><td class="right">₹ ' + money(itemValue) + '</td></tr>' +
-      (making > 0
-        ? '<tr><td colspan="5">Estimated making charges</td><td class="right">₹ ' + money(making) + '</td></tr>'
-        : '') +
-      '<tr class="total-row"><td colspan="5">Total estimated value including making</td><td class="right">₹ ' + money(estimate) + '</td></tr>' +
+      '<img class="brand-logo" src="' + safe(logoUrl) + '" alt="NKJ" onerror="this.style.display=\'none\'">' +
+      '<div class="brand-copy"><h1 class="brand-name">Nandikishor</h1><h1 class="brand-name">Jewellery Works</h1><p class="brand-sub">◆ Jewellery • Trust • Tradition ◆</p><p class="brand-address">Sasra, Gopiballavpur, Jhargram</p></div>' +
+      '<img class="brand-art" src="' + safe(necklaceUrl) + '" alt="" onerror="this.style.display=\'none\'">' +
+      '</header>' +
+      '<section class="receipt-head">' +
+      '<div><p class="receipt-kicker">Booking confirmation & payment acknowledgement</p><div class="receipt-title-row">' + icons.calendar + '<h2 class="receipt-title">Pre-Booking Receipt</h2></div><p class="receipt-caption">A record of the jewellery booking details and advance payment received.</p></div>' +
+      '<div class="booking-chip"><span>Booking reference</span><strong>' + safe(row.bookingNo) + '</strong><small>' + icons.calendar + ' Booking Date: ' + formatDate(row.bookingDate) + '</small></div>' +
+      '</section>' +
+      '<div class="section-ribbon">' + icons.user + ' Customer & Booking Information</div>' +
+      '<section class="info-grid">' +
+      '<div class="info-card"><div class="info-card-title">' + icons.user + ' Customer Details</div>' +
+      '<div class="info-line">' + icons.user + '<b>Customer Name</b><span>:</span><span class="value">' + safe(row.customerName) + '</span></div>' +
+      '<div class="info-line">' + icons.phone + '<b>Mobile No.</b><span>:</span><span class="value">' + safe(row.mobile) + '</span></div>' +
+      '<div class="info-line">' + icons.pin + '<b>Address</b><span>:</span><span class="value">' + safe(row.customerAddress) + '</span></div></div>' +
+      '<div class="info-card"><div class="info-card-title">' + icons.bookmark + ' Booking Details</div>' +
+      '<div class="info-line">' + icons.layers + '<b>Metal Type</b><span>:</span><span class="value">' + safe(formatLabel(row.metalType)) + '</span></div>' +
+      '<div class="info-line">' + icons.gem + '<b>Purity</b><span>:</span><span class="value">' + safe(row.purity) + '</span></div>' +
+      '<div class="info-line">' + icons.check + '<b>Booking Status</b><span>:</span><span class="value"><span class="booking-status">' + safe(status) + '</span></span></div></div>' +
+      '</section>' +
+      '<div class="section-ribbon">' + icons.gem + ' Jewellery Details & Estimated Value</div>' +
+      '<table class="details"><thead><tr><th style="width:8%">Sl. No.</th><th style="width:26%">Description</th><th style="width:16%">Purity</th><th style="width:14%">Weight</th><th style="width:17%">Making (₹)</th><th style="width:19%">Estimated Value (₹)</th></tr></thead><tbody>' +
+      '<tr><td>01</td><td class="desc">' + safe(row.description) + '<span class="muted">(' + safe(formatLabel(row.metalType)) + ' Jewellery Booking)</span></td>' +
+      '<td>' + safe(row.purity) + '</td><td>' + formatWeight(row.estimatedWeight) + ' g</td>' +
+      '<td class="money">₹ ' + money(making) + '</td><td class="money estimate-cell">₹ ' + money(estimatedValue) + '</td></tr>' +
+      '<tr class="total-row"><td colspan="5">Total Estimated Value</td><td>₹ ' + money(estimatedValue) + '</td></tr>' +
       '</tbody></table>' +
-      '<section class="summary-grid"><div class="summary-card"><div class="summary-label">Estimated Value</div><div class="summary-amount">₹ ' + money(itemValue) + '</div>' +
-      '<div class="summary-hint">Amount entered manually at booking. Making estimate, if any, is listed separately. Final value is confirmed at billing.</div></div>' +
-      '<div class="summary-card advance"><div class="summary-label">Advance payment received</div><div class="summary-amount">₹ ' + money(advance) + '</div>' +
-      '<div class="summary-hint">This payment is recorded separately and is not calculated from the estimated value.</div><span class="recorded">Payment recorded</span></div></section>' +
-      '<section class="delivery-row"><div class="delivery-box"><span>Expected delivery</span><strong>' + formatDate(row.deliveryDate) + '</strong></div>' +
-      '<div class="delivery-box"><span>Booking status</span><strong>' + safe(status) + '</strong></div></section>' +
-      '<div class="notice"><span class="notice-title">Important payment note</span><b>Advance is independent of the estimate.</b> The advance received is not capped by, or subtracted from, the manually entered Estimated Value on this receipt. It is recorded separately and will be reconciled when the final sales invoice is prepared. This document is a booking and advance receipt, not a final tax invoice. Final weight, rate, making charges and applicable taxes are confirmed at billing.</div>' +
-      '<section class="signatures"><div class="signature">Customer signature<span>Confirmation of booking details</span></div><div class="signature">For Nandikishor Jewellery Works<span>Authorised signatory</span></div></section>' +
-      '<footer class="footer"><strong>Thank you for choosing Nandikishor Jewellery Works</strong>Sasra, Gopiballavpur, Jhargram • Please keep this receipt for your records.</footer>' +
+      '<section class="summary-grid">' +
+      '<div class="summary-card"><div class="summary-title">' + icons.calculator + ' Estimated Value</div><div class="summary-amount">₹ ' + money(estimatedValue) + '</div><p class="summary-hint">Amount entered manually at booking. Final value may be confirmed or revised at billing.</p></div>' +
+      '<div class="summary-card advance"><span class="recorded">' + icons.check + ' Payment Received</span><div class="summary-title">' + icons.rupee + ' Advance Payment Received</div><div class="summary-amount">₹ ' + money(advance) + '</div><p class="summary-hint">This payment is recorded independently from the Estimated Value.</p></div>' +
+      '</section>' +
+      '<section class="delivery-row"><div class="delivery-box">' + icons.truck + '<div><span>Expected Delivery</span><strong>' + formatDate(row.deliveryDate) + '</strong></div></div>' +
+      '<div class="delivery-box">' + icons.tag + '<div><span>Booking Status</span><strong>' + safe(status) + '</strong></div></section>' +
+      '<div class="notice">' + icons.info + '<div><span class="notice-title">Important Payment Note</span><b>Advance is independent of the Estimated Value.</b> The advance is not capped by or deducted from the Estimated Value. It is recorded separately and will be reconciled when the final sales invoice is prepared. This receipt is a booking and advance acknowledgement, not a final tax invoice. Final weight, rate, making charges and applicable taxes are confirmed at billing.</div></div>' +
+      '<section class="signatures"><div class="signature">Customer Signature<span>Confirmation of booking details</span></div><div class="signature">For Nandikishor Jewellery Works<span>Authorised Signatory</span></div></section>' +
+      '<footer class="footer"><div class="footer-ornaments"><img src="' + safe(leftFlourishUrl) + '" alt="" onerror="this.style.display=\'none\'"><div class="footer-copy"><div class="footer-pill">Thank you for choosing Nandikishor Jewellery Works</div><div>Sasra, Gopiballavpur, Jhargram &nbsp; | &nbsp; Please keep this receipt for your records.</div></div><img src="' + safe(rightFlourishUrl) + '" alt="" onerror="this.style.display=\'none\'"></div></footer>' +
       '</main></body></html>';
 
-    const printWindow = window.open("", "_blank", "width=900,height=1100");
+        const printWindow = window.open("", "_blank", "width=900,height=1100");
     if (!printWindow) {
       setError("Allow popups to print this Pre-Booking receipt.");
       return;
