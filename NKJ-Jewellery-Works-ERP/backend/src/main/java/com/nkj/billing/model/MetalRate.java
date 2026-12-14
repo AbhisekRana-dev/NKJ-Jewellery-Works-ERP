@@ -12,7 +12,7 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 
-/** Singleton active metal rates. Stored internally per gram to preserve invoice calculations. */
+/** Singleton active rates: gold and silver are stored per gram; diamond is stored per carat. */
 @Entity
 @Table(name = "metal_rates", schema = "public")
 public class MetalRate {

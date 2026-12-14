@@ -27,7 +27,7 @@ public class MetalRateController {
         this.dailyRateJob = dailyRateJob;
     }
 
-    /** Legacy contract: values are per gram to preserve existing invoice calculations. */
+    /** Gold/silver values are per gram; the optional owner-managed diamond rate is per carat. */
     public record RateUpdateRequest(BigDecimal gold24kRate, BigDecimal gold22kRate, BigDecimal silverRate, BigDecimal diamondRate) {}
 
     /** Public rate-board update: 22K and silver are required; diamond per carat is optional; 24K is untouched. */

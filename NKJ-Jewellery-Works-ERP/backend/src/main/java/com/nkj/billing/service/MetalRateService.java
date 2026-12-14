@@ -50,6 +50,27 @@ public class MetalRateService {
 
     public List<Map<String, Object>> getHistory() {
         return jdbc.queryForList("""
+            WITH ordered_history AS (
+                SELECT id,
+                       new_gold_24k_rate,
+                       new_gold_22k_rate,
+                       new_silver_rate,
+                       new_diamond_rate,
+                       change_type,
+                       change_note,
+                       COALESCE(new_rate_source, rate_source) AS rate_source,
+                       COALESCE(new_source_reference, source_reference) AS source_reference,
+                       new_rate_date,
+                       new_source_published_at,
+                       changed_by,
+                       changed_at,
+                       ROW_NUMBER() OVER (ORDER BY changed_at DESC, id DESC) AS history_position,
+                       LAG(new_gold_24k_rate) OVER (ORDER BY changed_at DESC, id DESC) AS prior_gold_24k_rate,
+                       LAG(new_gold_22k_rate) OVER (ORDER BY changed_at DESC, id DESC) AS prior_gold_22k_rate,
+                       LAG(new_silver_rate) OVER (ORDER BY changed_at DESC, id DESC) AS prior_silver_rate,
+                       LAG(new_diamond_rate) OVER (ORDER BY changed_at DESC, id DESC) AS prior_diamond_rate
+                  FROM metal_rate_history
+            )
             SELECT id,
                    new_gold_24k_rate AS "newGold24kRate",
                    new_gold_22k_rate AS "newGold22kRate",
@@ -57,14 +78,19 @@ public class MetalRateService {
                    new_diamond_rate AS "newDiamondRate",
                    change_type AS "changeType",
                    change_note AS "changeNote",
-                   COALESCE(new_rate_source, rate_source) AS "rateSource",
-                   COALESCE(new_source_reference, source_reference) AS "sourceReference",
+                   rate_source AS "rateSource",
+                   source_reference AS "sourceReference",
                    new_rate_date AS "newRateDate",
                    new_source_published_at AS "sourcePublishedAt",
                    changed_by AS "changedBy",
                    changed_at AS "changedAt"
-              FROM metal_rate_history
-             ORDER BY changed_at DESC
+              FROM ordered_history
+             WHERE history_position = 1
+                OR new_gold_24k_rate IS DISTINCT FROM prior_gold_24k_rate
+                OR new_gold_22k_rate IS DISTINCT FROM prior_gold_22k_rate
+                OR new_silver_rate IS DISTINCT FROM prior_silver_rate
+                OR new_diamond_rate IS DISTINCT FROM prior_diamond_rate
+             ORDER BY changed_at DESC, id DESC
             """);
     }
 
@@ -105,9 +131,15 @@ public class MetalRateService {
         }
         saved.setDiamondRate(persistedDiamond);
 
-        appendHistory(before, snapshotOf(saved), "MANUAL_RATE_UPDATE", "Manual rate update by administrator", auth.getUsername());
+        RateSnapshot after = snapshotOf(saved);
+        boolean historyEntryCreated = rateValuesChanged(before, after);
+        if (historyEntryCreated) {
+            appendHistory(before, after, "MANUAL_RATE_UPDATE", "Manual rate update by administrator", auth.getUsername());
+        }
         publishRatesChangedAfterCommit();
-        return toResponse(saved);
+        Map<String, Object> response = toResponse(saved);
+        response.put("historyEntryCreated", historyEntryCreated);
+        return response;
     }
 
     /**
@@ -144,13 +176,19 @@ public class MetalRateService {
             }
             saved.setDiamondRate(persistedDiamond);
         }
-        appendHistory(before, snapshotOf(saved), "MANUAL_RATE_UPDATE",
-                diamond == null
-                        ? "Gold 22K and silver updated from the public Rate Board"
-                        : "Gold 22K, silver and diamond per-carat rate updated from the public Rate Board",
-                auth.getUsername());
+        RateSnapshot after = snapshotOf(saved);
+        boolean historyEntryCreated = rateValuesChanged(before, after);
+        if (historyEntryCreated) {
+            appendHistory(before, after, "MANUAL_RATE_UPDATE",
+                    diamond == null
+                            ? "Gold 22K and silver updated from the public Rate Board"
+                            : "Gold 22K, silver and diamond per-carat rate updated from the public Rate Board",
+                    auth.getUsername());
+        }
         publishRatesChangedAfterCommit();
-        return toResponse(saved);
+        Map<String, Object> response = toResponse(saved);
+        response.put("historyEntryCreated", historyEntryCreated);
+        return response;
     }
 
     @Transactional
@@ -361,6 +399,19 @@ public class MetalRateService {
         return new RateSnapshot(rate.getGold24kRate(), rate.getGold22kRate(), rate.getSilverRate(), rate.getDiamondRate(),
                 rate.getRateMode(), rate.getRateSource(), rate.getSourceReference(),
                 rate.getRateDate(), rate.getSourcePublishedAt());
+    }
+
+    private boolean rateValuesChanged(RateSnapshot before, RateSnapshot after) {
+        return differs(before.gold24(), after.gold24())
+                || differs(before.gold22(), after.gold22())
+                || differs(before.silver(), after.silver())
+                || differs(before.diamond(), after.diamond());
+    }
+
+    private boolean differs(BigDecimal before, BigDecimal after) {
+        if (before == null) return after != null;
+        if (after == null) return true;
+        return before.compareTo(after) != 0;
     }
 
     private void appendHistory(RateSnapshot before, RateSnapshot after, String type, String note, String changedBy) {
