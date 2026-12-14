@@ -181,8 +181,11 @@ public class ErpModuleService {
                        b.estimated_weight AS "estimatedWeight", b.estimated_rate AS "estimatedRate",
                        b.estimated_value AS "estimatedValue", b.making_estimate AS "makingEstimate",
                        b.advance_amount AS "advanceAmount", b.remaining_amount AS "remainingAmount",
-                       b.delivery_date AS "deliveryDate", b.status, b.created_at AS "createdAt"
+                       b.delivery_date AS "deliveryDate", b.status,
+                       COALESCE(c.address, '') AS "customerAddress",
+                       b.created_at AS "createdAt"
                   FROM pre_booking_bills b
+                  LEFT JOIN customers c ON c.normalized_phone = b.mobile
                  ORDER BY b.booking_date DESC,b.id DESC
                  LIMIT 1000
                 """);
