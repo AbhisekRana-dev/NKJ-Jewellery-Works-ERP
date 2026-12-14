@@ -75,7 +75,7 @@ const display = (key, value) => {
 export default function ErpModulePage({ module }) {
   const config = moduleConfig[module];
   const formFields = module === "bookings"
-    ? config.fields.filter(([key]) => !["bookingNo", "estimatedValue", "makingEstimate", "remainingAmount"].includes(key))
+    ? config.fields.filter(([key]) => !["bookingNo", "makingEstimate", "remainingAmount"].includes(key))
     : config.fields;
   const auditDeleteOnly = module === "audit-logs";
   const auditPageSize = 15;
@@ -102,14 +102,6 @@ export default function ErpModulePage({ module }) {
   const [pendingAuditDeleteIds, setPendingAuditDeleteIds] = useState([]);
   const createRequestKeyRef = useRef("");
   const bookingDatePickerRefs = useRef({});
-
-  const estimatedValuePreview = (() => {
-    if (module !== "bookings" || form.estimatedWeight === "" || form.estimatedRate === "") return null;
-    const weight = Number(form.estimatedWeight);
-    const rate = Number(form.estimatedRate);
-    if (!Number.isFinite(weight) || !Number.isFinite(rate) || weight < 0 || rate < 0) return null;
-    return weight * rate;
-  })();
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -273,12 +265,11 @@ export default function ErpModulePage({ module }) {
       }
       if (payload[field[0]] === "") payload[field[0]] = null;
     }
-    // These values are calculated by the server for Pre-Booking records,
-    // not entered manually in the form.
+    // The estimated value is entered by the owner. The server validates and
+    // stores that amount without recalculating it from weight and rate.
     if (module === "bookings") {
       payload.bookingDate = form.bookingDate ? parseBookingDateInput(form.bookingDate) : null;
       payload.deliveryDate = form.deliveryDate ? parseBookingDateInput(form.deliveryDate) : null;
-      delete payload.estimatedValue;
       delete payload.makingEstimate;
       delete payload.remainingAmount;
       // Booking IDs are assigned by the backend and are never client-editable.
@@ -492,12 +483,12 @@ export default function ErpModulePage({ module }) {
       (making > 0
         ? '<tr><td colspan="5">Estimated making charges</td><td class="right">₹ ' + money(making) + '</td></tr>'
         : '') +
-      '<tr class="total-row"><td colspan="5">Total provisional booking estimate</td><td class="right">₹ ' + money(estimate) + '</td></tr>' +
+      '<tr class="total-row"><td colspan="5">Total estimated value including making</td><td class="right">₹ ' + money(estimate) + '</td></tr>' +
       '</tbody></table>' +
-      '<section class="summary-grid"><div class="summary-card"><div class="summary-label">Provisional jewellery estimate</div><div class="summary-amount">₹ ' + money(estimate) + '</div>' +
-      '<div class="summary-hint">Indicative estimate based on the booking details. Final value is confirmed at billing.</div></div>' +
+      '<section class="summary-grid"><div class="summary-card"><div class="summary-label">Estimated Value</div><div class="summary-amount">₹ ' + money(itemValue) + '</div>' +
+      '<div class="summary-hint">Amount entered manually at booking. Making estimate, if any, is listed separately. Final value is confirmed at billing.</div></div>' +
       '<div class="summary-card advance"><div class="summary-label">Advance payment received</div><div class="summary-amount">₹ ' + money(advance) + '</div>' +
-      '<div class="summary-hint">This payment is recorded independently from the provisional jewellery estimate.</div><span class="recorded">Payment recorded</span></div></section>' +
+      '<div class="summary-hint">This payment is recorded separately and is not calculated from the estimated value.</div><span class="recorded">Payment recorded</span></div></section>' +
       '<section class="delivery-row"><div class="delivery-box"><span>Expected delivery</span><strong>' + formatDate(row.deliveryDate) + '</strong></div>' +
       '<div class="delivery-box"><span>Booking status</span><strong>' + safe(status) + '</strong></div></section>' +
       '<div class="notice"><span class="notice-title">Important payment note</span><b>Advance is independent of the estimate.</b> The advance received is not capped by, or subtracted from, the provisional jewellery estimate on this receipt. It is recorded separately and will be reconciled when the final sales invoice is prepared. This document is a booking and advance receipt, not a final tax invoice. Final weight, rate, making charges and applicable taxes are confirmed at billing.</div>' +
@@ -748,8 +739,9 @@ export default function ErpModulePage({ module }) {
                             : module === "leaves" && field[0] === "fromDate" ? (form.toDate || undefined)
                               : undefined
                         }
-                        step={field[2] === "number" ? "0.001" : undefined}
-                        inputMode={module === "bookings" && field[0] === "mobile" ? "numeric" : undefined}
+                        step={module === "bookings" && field[0] === "estimatedValue" ? "0.01" : field[2] === "number" ? "0.001" : undefined}
+                        placeholder={module === "bookings" && field[0] === "estimatedValue" ? "Enter estimated value" : undefined}
+                        inputMode={module === "bookings" && field[0] === "estimatedValue" ? "decimal" : module === "bookings" && field[0] === "mobile" ? "numeric" : undefined}
                         autoComplete={module === "bookings" && field[0] === "mobile" ? "tel-national" : undefined}
                         maxLength={module === "bookings" && field[0] === "mobile" ? 10 : undefined}
                         minLength={module === "bookings" && field[0] === "mobile" ? 10 : undefined}
@@ -764,17 +756,6 @@ export default function ErpModulePage({ module }) {
                     </>
                   )}
                 </label>
-                {module === "bookings" && field[0] === "estimatedRate" && (
-                  <div className="nkj-estimated-value-preview" aria-live="polite">
-                    <div>
-                      <span>ESTIMATED VALUE</span>
-                      <small>Estimated weight × estimated rate</small>
-                    </div>
-                    <strong>
-                      {estimatedValuePreview == null ? "—" : `₹ ${money(estimatedValuePreview)}`}
-                    </strong>
-                  </div>
-                )}
                 </React.Fragment>
               ))}
             </div>
