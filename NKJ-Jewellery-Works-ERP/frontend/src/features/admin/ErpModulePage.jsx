@@ -475,7 +475,7 @@ export default function ErpModulePage({ module }) {
       '<p class="info-line"><b>Mobile:</b> ' + safe(row.mobile) + '</p><p class="info-line"><b>Booking date:</b> ' + formatDate(row.bookingDate) + '</p></div>' +
       '<div class="info-card"><p class="info-title">Booking details</p><p class="info-line"><b>Metal type:</b> ' + safe(row.metalType) + '</p>' +
       '<p class="info-line"><b>Purity:</b> ' + safe(row.purity) + '</p><p class="info-line"><b>Status:</b> ' + safe(status) + '</p></div></section>' +
-      '<p class="section-label">Jewellery details & provisional estimate</p>' +
+      '<p class="section-label">Jewellery details & Estimated Value</p>' +
       '<table class="details"><thead><tr><th style="width:6%">No.</th><th style="width:31%">Description</th><th>Purity</th><th class="right">Weight</th><th class="right">Rate / g</th><th class="right">Estimated value</th></tr></thead><tbody>' +
       '<tr><td>01</td><td class="desc">' + safe(row.description) + '<span class="muted">' + safe(row.metalType) + ' jewellery booking</span></td>' +
       '<td>' + safe(row.purity) + '</td><td class="right">' + formatWeight(row.estimatedWeight) + ' g</td>' +
@@ -491,7 +491,7 @@ export default function ErpModulePage({ module }) {
       '<div class="summary-hint">This payment is recorded separately and is not calculated from the estimated value.</div><span class="recorded">Payment recorded</span></div></section>' +
       '<section class="delivery-row"><div class="delivery-box"><span>Expected delivery</span><strong>' + formatDate(row.deliveryDate) + '</strong></div>' +
       '<div class="delivery-box"><span>Booking status</span><strong>' + safe(status) + '</strong></div></section>' +
-      '<div class="notice"><span class="notice-title">Important payment note</span><b>Advance is independent of the estimate.</b> The advance received is not capped by, or subtracted from, the provisional jewellery estimate on this receipt. It is recorded separately and will be reconciled when the final sales invoice is prepared. This document is a booking and advance receipt, not a final tax invoice. Final weight, rate, making charges and applicable taxes are confirmed at billing.</div>' +
+      '<div class="notice"><span class="notice-title">Important payment note</span><b>Advance is independent of the estimate.</b> The advance received is not capped by, or subtracted from, the manually entered Estimated Value on this receipt. It is recorded separately and will be reconciled when the final sales invoice is prepared. This document is a booking and advance receipt, not a final tax invoice. Final weight, rate, making charges and applicable taxes are confirmed at billing.</div>' +
       '<section class="signatures"><div class="signature">Customer signature<span>Confirmation of booking details</span></div><div class="signature">For Nandikishor Jewellery Works<span>Authorised signatory</span></div></section>' +
       '<footer class="footer"><strong>Thank you for choosing Nandikishor Jewellery Works</strong>Sasra, Gopiballavpur, Jhargram • Please keep this receipt for your records.</footer>' +
       '</main></body></html>';
