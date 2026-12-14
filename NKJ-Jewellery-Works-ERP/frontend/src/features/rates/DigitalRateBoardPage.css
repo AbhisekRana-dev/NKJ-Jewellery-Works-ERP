@@ -3608,3 +3608,186 @@ body.nkj-owner-layout .nkj-rate-board-page:fullscreen,
     height: 92px !important;
   }
 }
+
+
+/* FINAL RATE-BOARD ACTION PLACEMENT
+   Normal mode: keep the controls compactly inside the header's third column.
+   Fullscreen mode: controls are intentionally not rendered (Escape exits). */
+.nkj-rate-board-canvas .nkj-rate-board-header {
+  display: grid !important;
+  grid-template-columns: 14% minmax(0, 60%) minmax(0, 22%) !important;
+  column-gap: 1% !important;
+  align-items: center !important;
+  width: 97% !important;
+  height: 100% !important;
+  margin: 0 auto !important;
+  padding: 0 !important;
+  overflow: visible !important;
+}
+
+.nkj-rate-board-canvas .nkj-rate-board-header > .nkj-rate-board-logo {
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.nkj-rate-board-canvas .nkj-rate-board-header > .nkj-rate-board-brand {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+}
+
+.nkj-rate-board-canvas .nkj-rate-board-header > .nkj-rate-board-actions {
+  position: relative !important;
+  inset: auto !important;
+  grid-column: 3 !important;
+  grid-row: 1 !important;
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  grid-template-rows: minmax(0, 1fr) !important;
+  align-self: center !important;
+  align-items: stretch !important;
+  justify-items: stretch !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  height: 84% !important;
+  max-height: 100% !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  gap: clamp(4px, .45cqw, 9px) !important;
+  transform: none !important;
+  overflow: visible !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+
+.nkj-rate-board-canvas .nkj-rate-board-header > .nkj-rate-board-actions > .nkj-rate-action,
+.nkj-rate-board-canvas .nkj-rate-board-header > .nkj-rate-board-actions > .nkj-rate-diamond-toggle {
+  position: relative !important;
+  inset: auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 5px 3px !important;
+  gap: clamp(3px, .35cqw, 7px) !important;
+  border-radius: clamp(8px, .8cqw, 14px) !important;
+  overflow: hidden !important;
+  transform: none !important;
+}
+
+.nkj-rate-board-canvas .nkj-rate-board-header > .nkj-rate-board-actions > .nkj-rate-action svg {
+  flex: 0 0 auto !important;
+  width: clamp(19px, 1.4cqw, 28px) !important;
+  height: clamp(19px, 1.4cqw, 28px) !important;
+}
+
+.nkj-rate-board-canvas .nkj-rate-board-header > .nkj-rate-board-actions > .nkj-rate-action span {
+  display: block !important;
+  width: 100% !important;
+  font-size: clamp(9px, .78cqw, 14px) !important;
+  line-height: 1.05 !important;
+  white-space: normal !important;
+  text-align: center !important;
+}
+
+.nkj-rate-board-canvas .nkj-rate-board-header > .nkj-rate-board-actions > .nkj-rate-diamond-toggle > svg {
+  width: clamp(17px, 1.05cqw, 23px) !important;
+  height: clamp(17px, 1.05cqw, 23px) !important;
+  flex: 0 0 auto !important;
+}
+
+.nkj-rate-board-canvas .nkj-rate-board-header > .nkj-rate-board-actions .nkj-rate-diamond-toggle-label {
+  display: block !important;
+  font-size: clamp(8px, .65cqw, 12px) !important;
+  line-height: 1.02 !important;
+  text-align: center !important;
+}
+
+.nkj-rate-board-canvas .nkj-rate-board-header > .nkj-rate-board-actions .nkj-rate-switch-track {
+  flex: 0 0 12px !important;
+  width: clamp(30px, 2.1cqw, 42px) !important;
+  height: 12px !important;
+  min-height: 12px !important;
+}
+
+.nkj-rate-board-canvas .nkj-rate-board-header > .nkj-rate-board-actions .nkj-rate-diamond-toggle-state {
+  display: block !important;
+  font-size: clamp(7px, .55cqw, 10px) !important;
+  line-height: 1 !important;
+  padding: 2px 6px !important;
+}
+
+/* Fullscreen is a clean presentation mode: hide all three controls.
+   The user can leave fullscreen with the browser Escape key. */
+.nkj-rate-board-page:fullscreen .nkj-rate-board-canvas .nkj-rate-board-header {
+  grid-template-columns: 14% minmax(0, 84%) !important;
+  column-gap: 1% !important;
+  width: 97% !important;
+  height: 100% !important;
+}
+
+.nkj-rate-board-page:fullscreen .nkj-rate-board-canvas .nkj-rate-board-header > .nkj-rate-board-logo {
+  grid-column: 1 !important;
+}
+
+.nkj-rate-board-page:fullscreen .nkj-rate-board-canvas .nkj-rate-board-header > .nkj-rate-board-brand {
+  grid-column: 2 !important;
+  width: 100% !important;
+  height: 88% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+}
+
+.nkj-rate-board-page:fullscreen .nkj-rate-board-canvas .nkj-rate-board-header > .nkj-rate-board-actions {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+@media screen and (min-width: 621px) and (max-width: 1100px) {
+  .nkj-rate-board-canvas .nkj-rate-board-header {
+    grid-template-columns: 13% minmax(0, 58%) minmax(0, 26%) !important;
+    column-gap: 1% !important;
+  }
+  .nkj-rate-board-canvas .nkj-rate-board-header > .nkj-rate-board-actions {
+    height: 80% !important;
+    gap: 3px !important;
+  }
+}
+
+@media (max-width: 620px) {
+  .nkj-rate-board-canvas .nkj-rate-board-header,
+  .nkj-rate-board-canvas.has-diamond .nkj-rate-board-header {
+    grid-template-columns: 18% minmax(0, 55%) minmax(0, 25%) !important;
+    column-gap: 1% !important;
+  }
+  .nkj-rate-board-canvas .nkj-rate-board-header > .nkj-rate-board-actions {
+    height: 76% !important;
+    gap: 2px !important;
+  }
+  .nkj-rate-board-canvas .nkj-rate-board-header > .nkj-rate-board-actions > .nkj-rate-action,
+  .nkj-rate-board-canvas .nkj-rate-board-header > .nkj-rate-board-actions > .nkj-rate-diamond-toggle {
+    padding: 3px 1px !important;
+    border-radius: 6px !important;
+  }
+  .nkj-rate-board-page:fullscreen .nkj-rate-board-canvas .nkj-rate-board-header {
+    grid-template-columns: 18% minmax(0, 81%) !important;
+  }
+}
