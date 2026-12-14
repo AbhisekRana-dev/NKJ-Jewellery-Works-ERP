@@ -30,7 +30,31 @@ const normalizeDateInput = (value) => {
     ? raw
     : "";
 };
-const isValidBookingDate = (value) => !value || normalizeDateInput(value) === value;
+const parseBookingDateInput = (value) => {
+  const match = /^(\d{2})-(\d{2})-(\d{4})$/.exec(String(value ?? "").trim());
+  if (!match) return "";
+  const [, dayText, monthText, yearText] = match;
+  const day = Number(dayText);
+  const month = Number(monthText);
+  const year = Number(yearText);
+  if (year < 1900 || year > 2100) return "";
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  if (parsed.getUTCFullYear() !== year
+      || parsed.getUTCMonth() + 1 !== month
+      || parsed.getUTCDate() !== day) return "";
+  return `${yearText}-${monthText}-${dayText}`;
+};
+const formatBookingDateInput = (value) => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value ?? "").slice(0, 10));
+  return match ? `${match[3]}-${match[2]}-${match[1]}` : "";
+};
+const formatBookingDateTyping = (value) => {
+  const digits = String(value ?? "").replace(/[^0-9]/g, "").slice(0, 8);
+  if (digits.length <= 2) return digits;
+  if (digits.length <= 4) return `${digits.slice(0, 2)}-${digits.slice(2)}`;
+  return `${digits.slice(0, 2)}-${digits.slice(2, 4)}-${digits.slice(4)}`;
+};
+const isValidBookingDate = (value) => !value || Boolean(parseBookingDateInput(value));
 const currencyFields = new Set([
   "monthlySalary", "openingBalance", "amount", "totalAmount", "paidAmount", "balance",
   "purchasePrice", "makingCharge", "estimatedRate", "estimatedValue", "makingEstimate",
@@ -51,7 +75,7 @@ const display = (key, value) => {
 export default function ErpModulePage({ module }) {
   const config = moduleConfig[module];
   const formFields = module === "bookings"
-    ? config.fields.filter(([key]) => !["estimatedValue", "makingEstimate", "remainingAmount"].includes(key))
+    ? config.fields.filter(([key]) => !["bookingNo", "estimatedValue", "makingEstimate", "remainingAmount"].includes(key))
     : config.fields;
   const auditDeleteOnly = module === "audit-logs";
   const auditPageSize = 15;
@@ -194,9 +218,13 @@ export default function ErpModulePage({ module }) {
     const nextForm = {};
     config.fields.forEach((field) => {
       const value = row[field[0]];
-      nextForm[field[0]] = value == null ? "" : field[2] === "date"
-        ? normalizeDateInput(value)
-        : String(value);
+      nextForm[field[0]] = value == null ? "" : module === "bookings" && field[0] === "mobile"
+        ? String(value).replace(/[^0-9]/g, "").slice(0, 10)
+        : field[2] === "date"
+          ? (module === "bookings" && ["bookingDate", "deliveryDate"].includes(field[0])
+            ? formatBookingDateInput(value)
+            : normalizeDateInput(value))
+          : String(value);
     });
     setForm(nextForm);
     setMessage("");
@@ -207,12 +235,18 @@ export default function ErpModulePage({ module }) {
   const save = async (event) => {
     event.preventDefault();
     if (module === "bookings") {
-      if (!isValidBookingDate(form.bookingDate) || !isValidBookingDate(form.deliveryDate)) {
-        setError("Please choose a valid booking / delivery date between 1900 and 2100.");
+      if (!form.mobile || !/^[0-9]{10}$/.test(form.mobile)) {
+        setError("Enter a valid 10-digit mobile number.");
         return;
       }
-      if (form.mobile && !/^[0-9]{1,10}$/.test(form.mobile)) {
-        setError("Mobile number must contain digits only and cannot exceed 10 digits.");
+      if (!isValidBookingDate(form.bookingDate) || !isValidBookingDate(form.deliveryDate)) {
+        setError("Enter valid dates in DD-MM-YYYY format. The year must be between 1900 and 2100.");
+        return;
+      }
+      const bookingDateIso = parseBookingDateInput(form.bookingDate);
+      const deliveryDateIso = parseBookingDateInput(form.deliveryDate);
+      if (bookingDateIso && deliveryDateIso && deliveryDateIso < bookingDateIso) {
+        setError("Expected delivery date cannot be before the booking date.");
         return;
       }
     }
@@ -233,6 +267,8 @@ export default function ErpModulePage({ module }) {
     // These values are calculated by the server for Pre-Booking records,
     // not entered manually in the form.
     if (module === "bookings") {
+      payload.bookingDate = form.bookingDate ? parseBookingDateInput(form.bookingDate) : null;
+      payload.deliveryDate = form.deliveryDate ? parseBookingDateInput(form.deliveryDate) : null;
       delete payload.estimatedValue;
       delete payload.makingEstimate;
       delete payload.remainingAmount;
@@ -556,24 +592,39 @@ export default function ErpModulePage({ module }) {
         {showForm && !config.readOnly && !auditDeleteOnly && (
           <form className="nkj-module-form" onSubmit={save}>
             <div className="nkj-module-form-head">
-              <h3>{editingId ? "Edit record" : "New record"}</h3>
+              <div>
+                <h3>{editingId ? "Edit record" : "New record"}</h3>
+                {module === "bookings" && (
+                  <p className="nkj-booking-id-note">
+                    Booking ID is generated automatically after saving. No manual ID entry is needed.
+                  </p>
+                )}
+              </div>
               <button type="button" className="icon-btn" onClick={() => setShowForm(false)}><X size={18} /></button>
             </div>
             <div className="nkj-module-fields">
               {formFields.map((field) => (
                 <label key={field[0]}>
                   <span>{field[1]}{field[3] ? " *" : ""}</span>
-                  {module === "bookings" && field[0] === "bookingNo" ? (
-                    <div className="nkj-auto-code-field">
-                      <span className="nkj-business-code">
-                        {editingId && form.bookingNo ? form.bookingNo : "Assigned automatically on save"}
-                      </span>
-                      <small className="nkj-field-hint">
-                        {editingId
-                          ? "This booking number is system-generated and cannot be changed."
-                          : "A unique booking number will be created automatically after you save."}
-                      </small>
-                    </div>
+                  {module === "bookings" && ["bookingDate", "deliveryDate"].includes(field[0]) ? (
+                    <>
+                      <input
+                        required={!!field[3]}
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="off"
+                        placeholder="DD-MM-YYYY"
+                        maxLength={10}
+                        minLength={10}
+                        pattern="[0-9]{2}-[0-9]{2}-[0-9]{4}"
+                        value={form[field[0]]}
+                        onChange={(event) => setForm((current) => ({
+                          ...current,
+                          [field[0]]: formatBookingDateTyping(event.target.value),
+                        }))}
+                      />
+                      <small className="nkj-field-hint">Use DD-MM-YYYY. Only real calendar dates from 1900 to 2100 are accepted.</small>
+                    </>
                   ) : field[2] === "file" ? (
                     <>
                       <input type="file" accept={field[0] === "purchaseBill" ? "image/*,.pdf" : "image/*"} onChange={(event) => {
@@ -652,8 +703,10 @@ export default function ErpModulePage({ module }) {
                         }
                         step={field[2] === "number" ? "0.001" : undefined}
                         inputMode={module === "bookings" && field[0] === "mobile" ? "numeric" : undefined}
+                        autoComplete={module === "bookings" && field[0] === "mobile" ? "tel-national" : undefined}
                         maxLength={module === "bookings" && field[0] === "mobile" ? 10 : undefined}
-                        pattern={module === "bookings" && field[0] === "mobile" ? "[0-9]{1,10}" : undefined}
+                        minLength={module === "bookings" && field[0] === "mobile" ? 10 : undefined}
+                        pattern={module === "bookings" && field[0] === "mobile" ? "[0-9]{10}" : undefined}
                         value={form[field[0]]}
                         onChange={(event) => {
                           const nextValue = module === "bookings" && field[0] === "mobile"

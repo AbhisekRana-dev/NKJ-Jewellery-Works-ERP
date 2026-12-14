@@ -618,6 +618,29 @@ jobs:
           \$\$;
           SQL
 
+          # Reject malformed Pre-Booking inputs at the API boundary.
+          INVALID_MOBILE_HTTP=$(curl -sS -o /tmp/nkj-prebooking-invalid-mobile.json -w '%{http_code}' -X POST http://localhost:8086/api/admin/modules/pre-bookings \
+            "${AUTH[@]}" -H 'Content-Type: application/json' -H 'Idempotency-Key: CI-PREBOOK-INVALID-MOBILE' \
+            --data '{"customerName":"Invalid mobile fixture","mobile":"98765432109"}')
+          if [ "$INVALID_MOBILE_HTTP" -lt 400 ]; then
+            echo "Pre-Booking API accepted an 11-digit mobile number."
+            exit 1
+          fi
+          INVALID_DATE_HTTP=$(curl -sS -o /tmp/nkj-prebooking-invalid-date.json -w '%{http_code}' -X POST http://localhost:8086/api/admin/modules/pre-bookings \
+            "${AUTH[@]}" -H 'Content-Type: application/json' -H 'Idempotency-Key: CI-PREBOOK-INVALID-DATE' \
+            --data '{"customerName":"Invalid date fixture","mobile":"9000000005","bookingDate":"2026-02-30"}')
+          if [ "$INVALID_DATE_HTTP" -lt 400 ]; then
+            echo "Pre-Booking API accepted an impossible calendar date."
+            exit 1
+          fi
+          INVALID_YEAR_HTTP=$(curl -sS -o /tmp/nkj-prebooking-invalid-year.json -w '%{http_code}' -X POST http://localhost:8086/api/admin/modules/pre-bookings \
+            "${AUTH[@]}" -H 'Content-Type: application/json' -H 'Idempotency-Key: CI-PREBOOK-INVALID-YEAR' \
+            --data '{"customerName":"Invalid year fixture","mobile":"9000000006","bookingDate":"222222-12-15"}')
+          if [ "$INVALID_YEAR_HTTP" -lt 400 ]; then
+            echo "Pre-Booking API accepted a six-digit year."
+            exit 1
+          fi
+
           # Creating a genuine Pre-Booking must not create or update any EMI data.
           curl -fsS -X POST http://localhost:8086/api/admin/modules/pre-bookings \
             "${AUTH[@]}" -H 'Content-Type: application/json' -H 'Idempotency-Key: CI-PREBOOK-ADVANCE-001' \
@@ -638,12 +661,16 @@ jobs:
           PREBOOK_JSON=$(curl -fsS http://localhost:8086/api/admin/modules/pre-bookings "${AUTH[@]}")
           export PREBOOK_JSON
           python3 - <<'PY'
-          import json, os
+          import json, os, re
           rows = json.loads(os.environ["PREBOOK_JSON"])
           labels = {row.get("bookingNo") for row in rows}
           assert "NKJ-CI-LEGACY-EMI" not in labels, "Archived EMI booking leaked into Pre-Booking."
           assert "NKJ-CI-GENUINE-BOOKING" in labels, "Genuine Pre-Booking is missing."
-          assert "NKJ-CI-NEW-PREBOOKING" in labels, "New Pre-Booking is missing."
+          created = next((row for row in rows if row.get("customerName") == "New Pre-Booking API Customer"), None)
+          assert created is not None, "New Pre-Booking is missing."
+          generated_id = str(created.get("bookingNo") or "")
+          assert generated_id != "NKJ-CI-NEW-PREBOOKING", "API accepted a manually supplied Booking ID."
+          assert re.fullmatch(r"NKJ-BKG-\d{6}-\d{4}", generated_id), f"Booking ID was not generated in the expected format: {generated_id}"
           PY
 
           # Exercise the real public invoice-save endpoint and the protected Customer Management API.

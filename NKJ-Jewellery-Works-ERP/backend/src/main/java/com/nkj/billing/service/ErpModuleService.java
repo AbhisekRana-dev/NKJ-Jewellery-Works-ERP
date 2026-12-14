@@ -91,7 +91,7 @@ public class ErpModuleService {
             f("estimatedRate","estimated_rate","number","Estimated rate"), f("estimatedValue","estimated_value","number","Estimated value"),
             f("makingEstimate","making_estimate","number","Making estimate"), f("advanceAmount","advance_amount","number","Advance amount"),
             f("remainingAmount","remaining_amount","number","Remaining amount"), f("deliveryDate","delivery_date","date","Expected delivery"), f("status","status","text","Status")
-        ), "bookingNo", "customerName");
+        ), "bookingNo", "customerName", "mobile");
         register("installments", "installment_schedules", false, List.of(
             f("accountId","account_id","number","Installment Account ID"), f("installmentNo","installment_no","number","Installment no."),
             f("dueDate","due_date","date","Due date"), f("amountDue","amount_due","number","Amount due"),
@@ -426,7 +426,7 @@ public class ErpModuleService {
         data.replaceAll((key, value) -> value instanceof String text && text.isBlank() ? null : value);
         if (module.equals("staff-notes")) data.putIfAbsent("createdBy", auth.getUsername());
         if (module.equals("pre-bookings")) {
-            validatePreBookingInputs(data);
+            validatePreBookingInputs(data, true);
             // Never trust a client-supplied booking number. The final readable
             // NKJ-BKG number is assigned after the database returns the new ID.
             data.put("bookingNo", "PENDING-" + UUID.randomUUID());
@@ -1720,7 +1720,7 @@ public class ErpModuleService {
         if ("pre-bookings".equals(module)) {
             // A saved booking ID is immutable, even if a client sends a modified value.
             normalized.remove("bookingNo");
-            validatePreBookingInputs(normalized);
+            validatePreBookingInputs(normalized, false);
         }
 
         if ("attendance".equals(module)) {
@@ -2044,16 +2044,24 @@ public class ErpModuleService {
         if (!d.writable()) throw new IllegalArgumentException("This module is read-only.");
         return d;
     }
-    private void validatePreBookingInputs(Map<String,Object> data) {
-        Object mobileValue = data.get("mobile");
-        if (mobileValue != null && !String.valueOf(mobileValue).isBlank()
-                && !String.valueOf(mobileValue).matches("[0-9]{1,10}")) {
-            throw new IllegalArgumentException(
-                    "Mobile number must contain digits only and cannot exceed 10 digits.");
+    private void validatePreBookingInputs(Map<String,Object> data, boolean requireMobile) {
+        if (requireMobile || data.containsKey("mobile")) {
+            Object mobileValue = data.get("mobile");
+            if (mobileValue == null || !String.valueOf(mobileValue).matches("[0-9]{10}")) {
+                throw new IllegalArgumentException("Enter a valid 10-digit mobile number.");
+            }
         }
 
         validatePreBookingDate(data.get("bookingDate"), "Booking date");
         validatePreBookingDate(data.get("deliveryDate"), "Expected delivery date");
+
+        java.time.LocalDate bookingDate = data.get("bookingDate") == null
+                ? null : java.time.LocalDate.parse(String.valueOf(data.get("bookingDate")).trim());
+        java.time.LocalDate deliveryDate = data.get("deliveryDate") == null
+                ? null : java.time.LocalDate.parse(String.valueOf(data.get("deliveryDate")).trim());
+        if (bookingDate != null && deliveryDate != null && deliveryDate.isBefore(bookingDate)) {
+            throw new IllegalArgumentException("Expected delivery date cannot be before the booking date.");
+        }
     }
 
     private void validatePreBookingDate(Object value, String label) {
