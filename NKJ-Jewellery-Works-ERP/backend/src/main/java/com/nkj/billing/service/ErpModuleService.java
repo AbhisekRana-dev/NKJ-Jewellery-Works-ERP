@@ -1605,6 +1605,9 @@ public class ErpModuleService {
     }
 
     private void calculateBooking(Map<String,Object> data) {
+        // Keep weight and rate valid, but do not use them to calculate the amount.
+        nonNegative(data.get("estimatedWeight"), "Estimated weight");
+        nonNegative(data.get("estimatedRate"), "Estimated rate");
         // Estimated Value is intentionally entered manually by the owner.
         // Do not derive or overwrite it from weight multiplied by rate.
         BigDecimal estimatedValue = nonNegative(data.get("estimatedValue"), "Estimated value")
@@ -1810,6 +1813,13 @@ public class ErpModuleService {
                 throw new IllegalArgumentException("A recorded Pre-Booking advance cannot be reduced. Record a refund separately.");
             }
 
+            // Keep quantity inputs non-negative, but never derive Estimated Value from them.
+            if (normalized.containsKey("estimatedWeight") && normalized.get("estimatedWeight") != null) {
+                nonNegative(normalized.get("estimatedWeight"), "Estimated weight");
+            }
+            if (normalized.containsKey("estimatedRate") && normalized.get("estimatedRate") != null) {
+                nonNegative(normalized.get("estimatedRate"), "Estimated rate");
+            }
             // An explicitly entered estimate is saved as entered. Changes to
             // weight or rate never silently replace this manually entered value.
             if (normalized.containsKey("estimatedValue") && normalized.get("estimatedValue") != null) {
