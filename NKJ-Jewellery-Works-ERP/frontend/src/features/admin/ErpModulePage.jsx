@@ -31,6 +31,9 @@ const display = (key, value) => {
 
 export default function ErpModulePage({ module }) {
   const config = moduleConfig[module];
+  const formFields = module === "bookings"
+    ? config.fields.filter(([key]) => !["estimatedValue", "makingEstimate", "remainingAmount"].includes(key))
+    : config.fields;
   const auditDeleteOnly = module === "audit-logs";
   const auditPageSize = 15;
   const [rows, setRows] = useState([]);
@@ -195,6 +198,13 @@ export default function ErpModulePage({ module }) {
         payload[field[0]] = payload[field[0]] === "" ? null : Number(payload[field[0]]);
       }
       if (payload[field[0]] === "") payload[field[0]] = null;
+    }
+    // These values are calculated by the server for Pre-Booking records,
+    // not entered manually in the form.
+    if (module === "bookings") {
+      delete payload.estimatedValue;
+      delete payload.makingEstimate;
+      delete payload.remainingAmount;
     }
     try {
       const headers = !editingId && cashCreateModules.has(module)
@@ -419,7 +429,7 @@ export default function ErpModulePage({ module }) {
               <button type="button" className="icon-btn" onClick={() => setShowForm(false)}><X size={18} /></button>
             </div>
             <div className="nkj-module-fields">
-              {config.fields.map((field) => (
+              {formFields.map((field) => (
                 <label key={field[0]}>
                   <span>{field[1]}{field[3] ? " *" : ""}</span>
                   {field[2] === "file" ? (
@@ -484,12 +494,18 @@ export default function ErpModulePage({ module }) {
                       {(field[4] || []).map((value) => <option key={value} value={value}>{value.replaceAll("_", " ")}</option>)}
                     </select>
                   ) : (
-                    <input required={!!field[3]} type={field[2]}
-                      min={field[2] === "number" ? "0" : module === "leaves" && field[0] === "toDate" ? (form.fromDate || undefined) : undefined}
-                      max={module === "leaves" && field[0] === "fromDate" ? (form.toDate || undefined) : undefined}
-                      step={field[2] === "number" ? "0.001" : undefined}
-                      value={form[field[0]]}
-                      onChange={(event) => setForm((current) => ({ ...current, [field[0]]: event.target.value }))} />
+                    <>
+                      <input required={!!field[3]} type={field[2]}
+                        min={field[2] === "number" ? "0" : module === "leaves" && field[0] === "toDate" ? (form.fromDate || undefined) : undefined}
+                        max={module === "leaves" && field[0] === "fromDate" ? (form.toDate || undefined) : undefined}
+                        step={field[2] === "number" ? "0.001" : undefined}
+                        placeholder={module === "bookings" && field[0] === "bookingNo" ? "Leave blank to auto-generate" : undefined}
+                        value={form[field[0]]}
+                        onChange={(event) => setForm((current) => ({ ...current, [field[0]]: event.target.value }))} />
+                      {module === "bookings" && field[0] === "bookingNo" && (
+                        <small className="nkj-field-hint">Leave blank to generate a unique booking number automatically when you save. You can also enter your own number.</small>
+                      )}
+                    </>
                   )}
                 </label>
               ))}

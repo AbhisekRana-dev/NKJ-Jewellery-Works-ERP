@@ -1600,15 +1600,24 @@ public class ErpModuleService {
     }
 
     private void calculateBooking(Map<String,Object> data) {
-        BigDecimal estimate = nonNegative(data.get("estimatedValue"), "Estimated value")
-                .add(nonNegative(data.get("makingEstimate"), "Making estimate"));
-        BigDecimal advance = nonNegative(data.get("advanceAmount"), "Advance amount");
+        BigDecimal weight = nonNegative(data.get("estimatedWeight"), "Estimated weight");
+        BigDecimal rate = nonNegative(data.get("estimatedRate"), "Estimated rate");
+        BigDecimal itemValue = data.get("estimatedValue") == null
+                ? weight.multiply(rate).setScale(2, java.math.RoundingMode.HALF_UP)
+                : nonNegative(data.get("estimatedValue"), "Estimated value").setScale(2, java.math.RoundingMode.HALF_UP);
+        BigDecimal making = data.get("makingEstimate") == null
+                ? BigDecimal.ZERO.setScale(2)
+                : nonNegative(data.get("makingEstimate"), "Making estimate").setScale(2, java.math.RoundingMode.HALF_UP);
+        BigDecimal estimate = itemValue.add(making).setScale(2, java.math.RoundingMode.HALF_UP);
+        BigDecimal advance = nonNegative(data.get("advanceAmount"), "Advance amount").setScale(2, java.math.RoundingMode.HALF_UP);
         if (advance.compareTo(estimate) > 0) {
             throw new IllegalArgumentException("Booking advance cannot exceed the estimated booking value.");
         }
-        if (data.get("remainingAmount") == null) {
-            data.put("remainingAmount", estimate.subtract(advance).max(BigDecimal.ZERO));
-        }
+
+        // Estimated value and remaining balance are derived, read-only booking amounts.
+        data.put("estimatedValue", itemValue);
+        data.put("makingEstimate", making);
+        data.put("remainingAmount", estimate.subtract(advance).max(BigDecimal.ZERO).setScale(2, java.math.RoundingMode.HALF_UP));
     }
 
     private void calculatePurchase(Map<String,Object> data) {
@@ -1788,11 +1797,35 @@ public class ErpModuleService {
             normalized.put("paymentStatus", newPaid.signum() == 0 ? "PENDING"
                     : newPaid.compareTo(total) >= 0 ? "PAID" : "PARTIAL");
         }
-        if ("pre-bookings".equals(module) && normalized.containsKey("advanceAmount")) {
+        if ("pre-bookings".equals(module)) {
             BigDecimal oldAdvance = decimal(before.get("advance_amount"));
-            BigDecimal newAdvance = nonNegative(normalized.get("advanceAmount"), "Booking advance");
+            BigDecimal newAdvance = normalized.get("advanceAmount") == null
+                    ? oldAdvance
+                    : nonNegative(normalized.get("advanceAmount"), "Booking advance");
             if (newAdvance.compareTo(oldAdvance) < 0) {
                 throw new IllegalArgumentException("A recorded Pre-Booking advance cannot be reduced. Record a refund separately.");
+            }
+
+            BigDecimal oldWeight = decimal(before.get("estimated_weight"));
+            BigDecimal oldRate = decimal(before.get("estimated_rate"));
+            BigDecimal newWeight = normalized.get("estimatedWeight") == null
+                    ? oldWeight : nonNegative(normalized.get("estimatedWeight"), "Estimated weight");
+            BigDecimal newRate = normalized.get("estimatedRate") == null
+                    ? oldRate : nonNegative(normalized.get("estimatedRate"), "Estimated rate");
+            boolean bookingInputsChanged = newWeight.compareTo(oldWeight) != 0
+                    || newRate.compareTo(oldRate) != 0
+                    || newAdvance.compareTo(oldAdvance) != 0;
+
+            if (bookingInputsChanged) {
+                Map<String,Object> bookingAmounts = new LinkedHashMap<>();
+                bookingAmounts.put("estimatedWeight", newWeight);
+                bookingAmounts.put("estimatedRate", newRate);
+                bookingAmounts.put("makingEstimate", before.get("making_estimate"));
+                bookingAmounts.put("advanceAmount", newAdvance);
+                calculateBooking(bookingAmounts);
+                normalized.put("estimatedValue", bookingAmounts.get("estimatedValue"));
+                normalized.put("makingEstimate", bookingAmounts.get("makingEstimate"));
+                normalized.put("remainingAmount", bookingAmounts.get("remainingAmount"));
             }
         }
         if ("salary".equals(module) && normalized.containsKey("amountPaid")
