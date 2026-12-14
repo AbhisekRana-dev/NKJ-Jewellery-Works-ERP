@@ -41,6 +41,15 @@ jobs:
           columns = bookings.split("columns:", 1)[1]
           assert '"remainingAmount"' not in columns
 
+          rate_page = (root / "frontend/src/features/rates/MetalRatesPage.jsx").read_text()
+          rate_service = (root / "backend/src/main/java/com/nkj/billing/service/MetalRateService.java").read_text()
+          assert 'Diamond (₹ / carat)' in rate_page, "Owner rate management must include a Diamond per-carat input."
+          assert '["Diamond", rates.diamondRate]' in rate_page, "Active rate cards must display Diamond."
+          assert 'key === "diamondRate" ? Number(value) : Number(value) / 10' in rate_page, "Diamond must not be converted from/to the gold/silver per-10g unit."
+          assert '<th>Diamond (₹ / carat)</th>' in rate_page, "Rate history must display Diamond per carat."
+          assert "boolean historyEntryCreated = rateValuesChanged(before, after);" in rate_service, "Unchanged manual rates must not create a history entry."
+          assert "LAG(new_diamond_rate)" in rate_service and "IS DISTINCT FROM prior_diamond_rate" in rate_service, "Consecutive identical historical rates should be collapsed in the history view."
+
           receipt = ui.split("const printBooking = (row) => {", 1)[1].split("  return (", 1)[0]
           assert "Advance is independent of the Estimated Value." in receipt
           assert "Advance Payment Received" in receipt
