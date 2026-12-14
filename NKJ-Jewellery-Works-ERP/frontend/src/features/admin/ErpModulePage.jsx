@@ -478,7 +478,7 @@ export default function ErpModulePage({ module }) {
       '.receipt-head{display:grid;grid-template-columns:1fr 58mm;align-items:center;gap:5mm;margin:4mm 0 3mm;padding:0 1mm 3mm;border-bottom:1px solid #cdb47f}' +
       '.receipt-kicker{display:flex;align-items:center;justify-content:center;gap:3mm;margin:0 0 2.5mm;color:#39242b;font-size:7.3pt;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;text-align:center}' +
       '.receipt-kicker:before,.receipt-kicker:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,#bd8a34)}.receipt-kicker:after{background:linear-gradient(90deg,#bd8a34,transparent)}' +
-      '.receipt-title-row{display:flex;align-items:center;gap:3mm}' +
+      '.receipt-title-row{display:flex;align-items:center;gap:3mm}.receipt-title-row svg{width:12mm;height:12mm;fill:none;stroke:#76001f;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}' +
       '.receipt-title-icon{width:12mm;height:12mm;color:#76001f;flex:none}' +
       '.receipt-title{margin:0;color:#76001f;font:700 23pt/1 Georgia,"Times New Roman",serif}' +
       '.receipt-caption{margin:2mm 0 0 15mm;color:#4f4542;font-size:8.5pt;font-style:italic}' +
@@ -558,7 +558,7 @@ export default function ErpModulePage({ module }) {
       '<div class="summary-card advance"><span class="recorded">' + icons.check + ' Payment Received</span><div class="summary-title">' + icons.rupee + ' Advance Payment Received</div><div class="summary-amount">₹ ' + money(advance) + '</div><p class="summary-hint">This payment is recorded independently from the Estimated Value.</p></div>' +
       '</section>' +
       '<section class="delivery-row"><div class="delivery-box">' + icons.truck + '<div><span>Expected Delivery</span><strong>' + formatDate(row.deliveryDate) + '</strong></div></div>' +
-      '<div class="delivery-box">' + icons.tag + '<div><span>Booking Status</span><strong>' + safe(status) + '</strong></div></section>' +
+      '<div class="delivery-box">' + icons.tag + '<div><span>Booking Status</span><strong>' + safe(status) + '</strong></div></div></section>' +
       '<div class="notice">' + icons.info + '<div><span class="notice-title">Important Payment Note</span><b>Advance is independent of the Estimated Value.</b> The advance is not capped by or deducted from the Estimated Value. It is recorded separately and will be reconciled when the final sales invoice is prepared. This receipt is a booking and advance acknowledgement, not a final tax invoice. Final weight, rate, making charges and applicable taxes are confirmed at billing.</div></div>' +
       '<section class="signatures"><div class="signature">Customer Signature<span>Confirmation of booking details</span></div><div class="signature">For Nandikishor Jewellery Works<span>Authorised Signatory</span></div></section>' +
       '<footer class="footer"><div class="footer-ornaments"><img src="' + safe(leftFlourishUrl) + '" alt="" onerror="this.style.display=\'none\'"><div class="footer-copy"><div class="footer-pill">Thank you for choosing Nandikishor Jewellery Works</div><div>Sasra, Gopiballavpur, Jhargram &nbsp; | &nbsp; Please keep this receipt for your records.</div></div><img src="' + safe(rightFlourishUrl) + '" alt="" onerror="this.style.display=\'none\'"></div></footer>' +
