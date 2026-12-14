@@ -513,7 +513,12 @@ public class ErpModuleService {
             data.put("itemCode", itemCode);
         }
         if (module.equals("pre-bookings")) {
-            String bookingNo = "NKJ-BKG-" + java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")).format(java.time.format.DateTimeFormatter.ofPattern("ddMMyy")) + "-" + String.format("%04d", id);
+            java.time.LocalDate bookingNumberDate = shopToday();
+            String datePart = bookingNumberDate.format(
+                    java.time.format.DateTimeFormatter.ofPattern("ddMMyy", Locale.ROOT));
+            long dailySequence = nextDailyPreBookingSequence(bookingNumberDate);
+            String bookingNo = "NKJ-BKG-" + datePart + "-"
+                    + String.format(Locale.ROOT, "%02d", dailySequence);
             if (String.valueOf(data.get("bookingNo")).startsWith("PENDING-")) {
                 jdbc.update("UPDATE pre_booking_bills SET booking_no=? WHERE id=?", bookingNo, id);
                 data.put("bookingNo", bookingNo);
@@ -1368,6 +1373,49 @@ public class ErpModuleService {
         }
     }
 
+
+    /**
+     * Allocate a per-Kolkata-day booking number. The advisory transaction lock
+     * serializes number allocation for this date across backend instances.
+     * Counting saved references as well as the counter row also protects the
+     * first post-deployment write if an older application instance briefly
+     * writes a legacy-format number during a rolling deployment.
+     */
+    private long nextDailyPreBookingSequence(java.time.LocalDate bookingNumberDate) {
+        String datePart = bookingNumberDate.format(
+                java.time.format.DateTimeFormatter.ofPattern("ddMMyy", Locale.ROOT));
+        String lockKey = "nkj-pre-booking-number:" + datePart;
+        jdbc.query(
+                "SELECT pg_advisory_xact_lock(hashtextextended(?, 0))",
+                rs -> {
+                    if (rs.next()) {
+                        // Force PostgreSQL to acquire the transaction-scoped date lock.
+                    }
+                    return null;
+                },
+                lockKey);
+
+        Long savedForDate = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM public.pre_booking_bills WHERE booking_no LIKE ?",
+                Long.class, "NKJ-BKG-" + datePart + "-%");
+        long alreadyIssued = savedForDate == null ? 0L : savedForDate;
+        Long next = jdbc.queryForObject("""
+            INSERT INTO public.pre_booking_daily_sequences (booking_day, last_number, updated_at)
+            VALUES (?, ?, NOW())
+            ON CONFLICT (booking_day)
+            DO UPDATE SET
+                last_number = GREATEST(
+                    public.pre_booking_daily_sequences.last_number,
+                    EXCLUDED.last_number - 1
+                ) + 1,
+                updated_at = NOW()
+            RETURNING last_number
+            """, Long.class, bookingNumberDate, alreadyIssued + 1L);
+        if (next == null || next <= 0) {
+            throw new IllegalStateException("Could not allocate the next Pre-Booking number for " + datePart + ".");
+        }
+        return next;
+    }
 
     private java.time.LocalDate shopToday() {
         return java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"));

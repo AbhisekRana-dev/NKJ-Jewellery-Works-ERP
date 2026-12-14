@@ -330,6 +330,30 @@ jobs:
           SELECT b.id, 1, CURRENT_DATE + 20, 1000, 0, 1000, 'PENDING'
             FROM bookings b WHERE b.booking_no='NKJ-CI-GENUINE-BOOKING';
 
+          -- Legacy generated number with the old global BIGSERIAL suffix.
+          -- V49 must renumber this first booking of the Kolkata day to -01.
+          INSERT INTO bookings(
+              booking_no, customer_name, mobile, booking_date, description,
+              metal_type, purity, estimated_weight, estimated_rate, estimated_value,
+              making_estimate, advance_amount, remaining_amount, delivery_date,
+              status, is_installment_plan
+          )
+          VALUES (
+              'NKJ-BKG-' || TO_CHAR(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kolkata', 'DDMMYY') || '-0006',
+              'Daily number migration fixture', '9000000007',
+              (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kolkata')::DATE,
+              'Legacy generated number fixture', 'GOLD', '22K',
+              1, 5000, 5000, 0, 100, 4900,
+              (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kolkata')::DATE + 7,
+              'OPEN', FALSE
+          );
+
+          INSERT INTO customer_ledger(entry_type,reference_type,reference_id,credit,notes)
+          SELECT 'BOOKING_ADVANCE', 'BOOKING', b.id, 100,
+                 'Advance received for ' || b.booking_no || ' / ' || b.customer_name
+            FROM bookings b
+           WHERE b.description='Legacy generated number fixture';
+
           -- Existing duplicate phone rows are deliberately retained by V22.
           INSERT INTO customers(customer_code, name, phone, email, address)
           VALUES
@@ -357,7 +381,7 @@ jobs:
           java -jar target/nkj-billing-1.0.0.jar > /tmp/nkj-v20.log 2>&1 &
           echo $! > /tmp/nkj-backend.pid
           for attempt in $(seq 1 90); do
-            if psql "postgresql://postgres:postgres@localhost:5432/nkj_test" -tAc "SELECT COUNT(*) FROM flyway_schema_history WHERE version='23' AND success=true" 2>/dev/null | grep -q '^1$'; then
+            if psql "postgresql://postgres:postgres@localhost:5432/nkj_test" -tAc "SELECT COUNT(*) FROM flyway_schema_history WHERE version='49' AND success=true" 2>/dev/null | grep -q '^1$'; then
               break
             fi
             if ! kill -0 "$(cat /tmp/nkj-backend.pid)" 2>/dev/null; then
@@ -397,7 +421,35 @@ jobs:
 
             SELECT COUNT(*) INTO n
               FROM pre_booking_bills;
-            IF n <> 1 THEN RAISE EXCEPTION 'Expected only the genuine Pre-Booking in the Pre-Booking filter, found %', n; END IF;
+            IF n <> 2 THEN RAISE EXCEPTION 'Expected the genuine and legacy-number Pre-Bookings in the Pre-Booking filter, found %', n; END IF;
+
+            SELECT COUNT(*) INTO n
+              FROM pre_booking_bills
+             WHERE description='Legacy generated number fixture'
+               AND booking_no = 'NKJ-BKG-' || TO_CHAR(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kolkata', 'DDMMYY') || '-01';
+            IF n <> 1 THEN RAISE EXCEPTION 'V49 did not normalize the first daily generated booking number to -01'; END IF;
+
+            SELECT COUNT(*) INTO n
+              FROM pre_booking_daily_sequences
+             WHERE booking_day=(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kolkata')::DATE
+               AND last_number=1;
+            IF n <> 1 THEN RAISE EXCEPTION 'V49 did not seed the daily Pre-Booking counter at 1'; END IF;
+
+            SELECT COUNT(*) INTO n
+              FROM cash_transactions cash
+              JOIN pre_booking_bills booking ON booking.id=cash.source_record_id
+             WHERE cash.source_module='PRE_BOOKINGS'
+               AND booking.description='Legacy generated number fixture'
+               AND cash.source_reference=booking.booking_no;
+            IF n <> 1 THEN RAISE EXCEPTION 'Cashbook source reference did not follow the normalized Pre-Booking number'; END IF;
+
+            SELECT COUNT(*) INTO n
+              FROM customer_ledger ledger
+              JOIN pre_booking_bills booking
+                ON booking.id=ledger.reference_id AND ledger.reference_type='BOOKING'
+             WHERE booking.description='Legacy generated number fixture'
+               AND ledger.notes LIKE '%' || booking.booking_no || '%';
+            IF n <> 1 THEN RAISE EXCEPTION 'Customer ledger note did not follow the normalized Pre-Booking number'; END IF;
 
             SELECT COUNT(*) INTO n FROM legacy_booking_records
              WHERE booking_no='NKJ-CI-LEGACY-EMI';
@@ -533,6 +585,7 @@ jobs:
           AUTH=(-H "Authorization: Bearer $TOKEN")
 
           TODAY=$(psql "$DB" -tAc "SELECT (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kolkata')::DATE")
+          export TODAY
           FIRST_DUE=$(date -u -d "$TODAY + 7 days" +%F)
           DUE_DAY=$(date -u -d "$FIRST_DUE" +%-d)
           INVOICE_ID=$(psql "$DB" -tAc "SELECT id FROM invoices WHERE invoice_no='NKJ-CI-NEW-EMI-002'")
@@ -703,7 +756,11 @@ jobs:
           assert created is not None, "New Pre-Booking is missing."
           generated_id = str(created.get("bookingNo") or "")
           assert generated_id != "NKJ-CI-NEW-PREBOOKING", "API accepted a manually supplied Booking ID."
-          assert re.fullmatch(r"NKJ-BKG-\d{6}-\d{4}", generated_id), f"Booking ID was not generated in the expected format: {generated_id}"
+          import datetime
+          expected_day = datetime.date.fromisoformat(os.environ["TODAY"]).strftime("%d%m%y")
+          expected_id = f"NKJ-BKG-{expected_day}-02"
+          assert generated_id == expected_id, f"Expected the second same-day booking to use {expected_id}, received {generated_id}"
+          assert re.fullmatch(r"NKJ-BKG-\d{6}-\d{2,}", generated_id), f"Booking ID was not generated in the expected format: {generated_id}"
           assert Decimal(str(created.get("estimatedValue"))) == Decimal("6123.45"), "Manual Estimated Value was changed instead of preserved."
           PY
 
