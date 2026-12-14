@@ -1610,10 +1610,9 @@ public class ErpModuleService {
                 : nonNegative(data.get("makingEstimate"), "Making estimate").setScale(2, java.math.RoundingMode.HALF_UP);
         BigDecimal estimate = itemValue.add(making).setScale(2, java.math.RoundingMode.HALF_UP);
         BigDecimal advance = nonNegative(data.get("advanceAmount"), "Advance amount").setScale(2, java.math.RoundingMode.HALF_UP);
-        if (advance.compareTo(estimate) > 0) {
-            throw new IllegalArgumentException("Booking advance cannot exceed the estimated booking value.");
-        }
 
+        // The booking advance is an independent customer payment, not capped by
+        // the estimated jewellery value. The estimated balance never goes negative.
         // Estimated value and remaining balance are derived, read-only booking amounts.
         data.put("estimatedValue", itemValue);
         data.put("makingEstimate", making);
