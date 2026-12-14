@@ -670,7 +670,7 @@ jobs:
           assert created is not None, "New Pre-Booking is missing."
           generated_id = str(created.get("bookingNo") or "")
           assert generated_id != "NKJ-CI-NEW-PREBOOKING", "API accepted a manually supplied Booking ID."
-          assert re.fullmatch(r"NKJ-BKG-\\d{6}-\\d{4}", generated_id), f"Booking ID was not generated in the expected format: {generated_id}"
+          assert re.fullmatch(r"NKJ-BKG-\d{6}-\d{4}", generated_id), f"Booking ID was not generated in the expected format: {generated_id}"
           PY
 
           # Exercise the real public invoice-save endpoint and the protected Customer Management API.
