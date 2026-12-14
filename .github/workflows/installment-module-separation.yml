@@ -58,6 +58,9 @@ jobs:
           assert "Estimated Value (₹)" in receipt
           assert "Customer & Booking Information" in receipt
           assert "Important Payment Note" in receipt
+          assert ".info-card-title{position:absolute;top:1.7mm;" in receipt, "Customer and Booking card title tabs must sit inside their cards, not overlap the section ribbon."
+          assert "min-height:29mm;padding:11mm 3.5mm 2.5mm" in receipt, "Information cards must reserve space below their title tabs."
+          assert ".info-grid{display:grid;grid-template-columns:1.12fr .95fr;gap:3mm;padding-top:2mm}" in receipt, "The information grid must maintain clear separation from its section title."
           assert "Rate / g" not in receipt
           assert "font-size:10.5pt;font-weight:900;line-height:1.2;letter-spacing:0;white-space:normal;overflow-wrap:anywhere;word-break:break-word" in receipt, "Booking reference must stay within its reference box."
           assert "font-size:12pt;white-space:nowrap;overflow:visible" in receipt, "Total Estimated Value currency and amount must stay on one line."
