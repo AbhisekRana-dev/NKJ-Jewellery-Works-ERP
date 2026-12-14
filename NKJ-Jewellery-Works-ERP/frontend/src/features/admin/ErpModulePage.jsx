@@ -101,6 +101,15 @@ export default function ErpModulePage({ module }) {
   const [auditDeletePasswordError, setAuditDeletePasswordError] = useState("");
   const [pendingAuditDeleteIds, setPendingAuditDeleteIds] = useState([]);
   const createRequestKeyRef = useRef("");
+  const bookingDatePickerRefs = useRef({});
+
+  const estimatedValuePreview = (() => {
+    if (module !== "bookings" || form.estimatedWeight === "" || form.estimatedRate === "") return null;
+    const weight = Number(form.estimatedWeight);
+    const rate = Number(form.estimatedRate);
+    if (!Number.isFinite(weight) || !Number.isFinite(rate) || weight < 0 || rate < 0) return null;
+    return weight * rate;
+  })();
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -476,7 +485,7 @@ export default function ErpModulePage({ module }) {
       '<div class="info-card"><p class="info-title">Booking details</p><p class="info-line"><b>Metal type:</b> ' + safe(row.metalType) + '</p>' +
       '<p class="info-line"><b>Purity:</b> ' + safe(row.purity) + '</p><p class="info-line"><b>Status:</b> ' + safe(status) + '</p></div></section>' +
       '<p class="section-label">Jewellery details & provisional estimate</p>' +
-      '<table class="details"><thead><tr><th style="width:6%">No.</th><th style="width:31%">Description</th><th>Purity</th><th class="right">Weight</th><th class="right">Rate / g</th><th class="right">Est. value</th></tr></thead><tbody>' +
+      '<table class="details"><thead><tr><th style="width:6%">No.</th><th style="width:31%">Description</th><th>Purity</th><th class="right">Weight</th><th class="right">Rate / g</th><th class="right">Estimated value</th></tr></thead><tbody>' +
       '<tr><td>01</td><td class="desc">' + safe(row.description) + '<span class="muted">' + safe(row.metalType) + ' jewellery booking</span></td>' +
       '<td>' + safe(row.purity) + '</td><td class="right">' + formatWeight(row.estimatedWeight) + ' g</td>' +
       '<td class="right">₹ ' + money(row.estimatedRate) + '</td><td class="right">₹ ' + money(itemValue) + '</td></tr>' +
@@ -604,26 +613,64 @@ export default function ErpModulePage({ module }) {
             </div>
             <div className="nkj-module-fields">
               {formFields.map((field) => (
-                <label key={field[0]}>
+                <React.Fragment key={field[0]}>
+                <label>
                   <span>{field[1]}{field[3] ? " *" : ""}</span>
                   {module === "bookings" && ["bookingDate", "deliveryDate"].includes(field[0]) ? (
                     <>
-                      <input
-                        required={!!field[3]}
-                        type="text"
-                        inputMode="numeric"
-                        autoComplete="off"
-                        placeholder="DD-MM-YYYY"
-                        maxLength={10}
-                        minLength={10}
-                        pattern="[0-9]{2}-[0-9]{2}-[0-9]{4}"
-                        value={form[field[0]]}
-                        onChange={(event) => setForm((current) => ({
-                          ...current,
-                          [field[0]]: formatBookingDateTyping(event.target.value),
-                        }))}
-                      />
-                      <small className="nkj-field-hint">Use DD-MM-YYYY. Only real calendar dates from 1900 to 2100 are accepted.</small>
+                      <div className="nkj-booking-date-control">
+                        <input
+                          className="nkj-booking-date-text"
+                          required={!!field[3]}
+                          type="text"
+                          inputMode="numeric"
+                          autoComplete="off"
+                          placeholder="DD-MM-YYYY"
+                          maxLength={10}
+                          minLength={10}
+                          pattern="[0-9]{2}-[0-9]{2}-[0-9]{4}"
+                          value={form[field[0]]}
+                          onChange={(event) => setForm((current) => ({
+                            ...current,
+                            [field[0]]: formatBookingDateTyping(event.target.value),
+                          }))}
+                        />
+                        <button
+                          type="button"
+                          className="nkj-booking-date-picker-button"
+                          aria-label={`Choose ${field[1].toLowerCase()}`}
+                          title="Open calendar"
+                          onClick={() => {
+                            const picker = bookingDatePickerRefs.current[field[0]];
+                            if (!picker) return;
+                            try {
+                              if (typeof picker.showPicker === "function") picker.showPicker();
+                              else picker.click();
+                            } catch {
+                              picker.click();
+                            }
+                          }}
+                        >
+                          <CalendarDays size={17} />
+                        </button>
+                        <input
+                          ref={(element) => { bookingDatePickerRefs.current[field[0]] = element; }}
+                          className="nkj-booking-date-native-picker"
+                          type="date"
+                          aria-hidden="true"
+                          tabIndex={-1}
+                          min={field[0] === "deliveryDate"
+                            ? (parseBookingDateInput(form.bookingDate) || MIN_BOOKING_DATE)
+                            : MIN_BOOKING_DATE}
+                          max={MAX_BOOKING_DATE}
+                          value={parseBookingDateInput(form[field[0]])}
+                          onChange={(event) => setForm((current) => ({
+                            ...current,
+                            [field[0]]: formatBookingDateInput(event.target.value),
+                          }))}
+                        />
+                      </div>
+                      <small className="nkj-field-hint">Type DD-MM-YYYY or choose a date from the calendar. Only real dates from 1900 to 2100 are accepted.</small>
                     </>
                   ) : field[2] === "file" ? (
                     <>
@@ -717,6 +764,18 @@ export default function ErpModulePage({ module }) {
                     </>
                   )}
                 </label>
+                {module === "bookings" && field[0] === "estimatedRate" && (
+                  <div className="nkj-estimated-value-preview" aria-live="polite">
+                    <div>
+                      <span>ESTIMATED VALUE</span>
+                      <small>Estimated weight × estimated rate</small>
+                    </div>
+                    <strong>
+                      {estimatedValuePreview == null ? "—" : `₹ ${money(estimatedValuePreview)}`}
+                    </strong>
+                  </div>
+                )}
+                </React.Fragment>
               ))}
             </div>
             {module === "salary" && form.staffId && form.payrollMonth && (
