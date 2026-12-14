@@ -23,6 +23,7 @@ export default function MetalRatesPage() {
     gold24kRate: 0,
     gold22kRate: 0,
     silverRate: 0,
+    diamondRate: 0,
     rateMode: "MANUAL",
     rateSource: "",
     rateDate: null,
@@ -34,7 +35,7 @@ export default function MetalRatesPage() {
     rateFreshToday: false,
     ownerVerified: false,
   });
-  const [form, setForm] = useState({ gold24kRate: "", gold22kRate: "", silverRate: "" });
+  const [form, setForm] = useState({ gold24kRate: "", gold22kRate: "", silverRate: "", diamondRate: "" });
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -54,6 +55,7 @@ export default function MetalRatesPage() {
         gold24kRate: per10(r.gold24kRate),
         gold22kRate: per10(r.gold22kRate),
         silverRate: per10(r.silverRate),
+        diamondRate: Number(r.diamondRate || 0) > 0 ? String(r.diamondRate) : "",
       });
       setHistory(Array.isArray(h) ? h : []);
     } catch (e) {
@@ -74,20 +76,27 @@ export default function MetalRatesPage() {
     const values = Object.fromEntries(
       Object.entries(form).map(([key, value]) => [
         key,
-        value.trim() === "" ? null : Number(value) / 10,
+        value.trim() === "" ? null : key === "diamondRate" ? Number(value) : Number(value) / 10,
       ]),
     );
     if (!(values.gold24kRate > 0) || !(values.gold22kRate > 0) || !(values.silverRate > 0)) {
-      setError("Enter positive 24K, 22K and 999 silver rates. All values are per 10 grams.");
+      setError("Enter positive 24K, 22K and 999 silver rates. Gold and silver values are per 10 grams.");
+      setSaving(false);
+      return;
+    }
+    if (values.diamondRate !== null && !(values.diamondRate > 0)) {
+      setError("Diamond rate must be a positive amount per carat, or leave it blank to keep the saved rate.");
       setSaving(false);
       return;
     }
     try {
-      await request("/admin/rates", {
+      const result = await request("/admin/rates", {
         method: "PUT",
         body: JSON.stringify(values),
       });
-      setMessage("Manual Override Mode enabled. Your entered Kolkata rates are saved and automatic fetching will not overwrite them.");
+      setMessage(result?.historyEntryCreated === false
+        ? "Rates saved. The rate values were unchanged, so no duplicate history entry was added."
+        : "Manual Override Mode enabled. Gold, silver and diamond rates are saved; diamond is stored per carat.");
       await load();
     } catch (e) {
       setError(e.message || "Could not save manual rates.");
@@ -127,8 +136,8 @@ export default function MetalRatesPage() {
         <div className="nkj-module-heading">
           <div>
             <span className="eyebrow">OWNER MASTER DATA</span>
-            <h2>Gold &amp; Silver Rate Management</h2>
-            <p>Manage Kolkata 24K, 22K and 999 silver reference rates. All entry and display values are per 10 grams.</p>
+            <h2>Gold, Silver &amp; Diamond Rate Management</h2>
+            <p>Manage Kolkata 24K, 22K and 999 silver reference rates per 10 grams, plus the owner-managed diamond rate per carat.</p>
           </div>
 
         </div>
@@ -141,7 +150,7 @@ export default function MetalRatesPage() {
           <div>
             <strong>Kolkata daily rate sources</strong>
             <span>
-              Anandabazar Patrika is preferred when an authorized Kolkata feed is connected. If it is unavailable or has no newer issue, the system checks an authorized All India Bullion Kolkata feed. Public website pages and display widgets are not scraped. Until a feed is configured with permission, the last verified rates and their original publication date remain active.
+              Anandabazar Patrika is preferred when an authorized Kolkata feed is connected. If it is unavailable or has no newer issue, the system checks an authorized All India Bullion Kolkata feed. Public website pages and display widgets are not scraped. Authorized daily feeds update gold and silver; the diamond rate is entered by the owner and is maintained separately per carat.
             </span>
           </div>
           <b className={`nkj-rate-mode-pill ${rates.rateFreshToday ? "is-live" : ""}`}>
@@ -153,7 +162,7 @@ export default function MetalRatesPage() {
 
         {!rates.ownerVerified && !rates.rateFreshToday && (
           <p className="warning">
-            The database contains unverified legacy seed values. They are not treated as published Kolkata market prices. Enter the correct 24K, 22K and 999 silver values before using the rate board for new billing.
+            The database contains unverified legacy seed values. They are not treated as published Kolkata market prices. Enter the correct 24K, 22K and 999 silver values before using the rate board for new billing, and set the diamond rate separately per carat when applicable.
           </p>
         )}
         {rates.rateMode === "AUTO" && [
@@ -174,11 +183,12 @@ export default function MetalRatesPage() {
             ["24K Gold", rates.gold24kRate],
             ["22K Gold", rates.gold22kRate],
             ["Silver 999", rates.silverRate],
+            ["Diamond", rates.diamondRate],
           ].map(([label, value]) => (
             <div className="nkj-rate-active-card" key={label}>
               <span>{label}</span>
-              <strong>₹ {fmt(Number(value || 0) * 10)}</strong>
-              <small>per 10 grams</small>
+              <strong>₹ {fmt(label === "Diamond" ? Number(value || 0) : Number(value || 0) * 10)}</strong>
+              <small>{label === "Diamond" ? "per carat" : "per 10 grams"}</small>
             </div>
           ))}
         </div>
@@ -204,7 +214,7 @@ export default function MetalRatesPage() {
         </div>
 
         <form className="nkj-module-form nkj-rates-form nkj-rate-edit-form" onSubmit={save}>
-          <h3><PencilLine size={18} /> Manual Override <small>All values are ₹ per 10 grams</small></h3>
+          <h3><PencilLine size={18} /> Manual Override <small>Gold &amp; silver: ₹ per 10 grams · Diamond: ₹ per carat</small></h3>
           <div className="nkj-module-fields">
             <label>
               <span>Gold 24K (₹ / 10 grams)</span>
@@ -217,6 +227,11 @@ export default function MetalRatesPage() {
             <label>
               <span>Silver 999 (₹ / 10 grams)</span>
               <input type="number" min="0.01" step="0.01" value={form.silverRate} onChange={(e) => setForm({ ...form, silverRate: e.target.value })} placeholder="Enter Silver 999 rate" required />
+            </label>
+            <label className="nkj-rate-diamond-input">
+              <span>Diamond (₹ / carat)</span>
+              <input type="number" min="0.01" step="0.01" value={form.diamondRate} onChange={(e) => setForm({ ...form, diamondRate: e.target.value })} placeholder="Enter diamond rate per carat" />
+              <small>Optional. Leave blank to keep the currently saved diamond rate.</small>
             </label>
           </div>
           <div className="nkj-module-form-actions">
@@ -242,6 +257,7 @@ export default function MetalRatesPage() {
                   <th>24K Gold (₹ / 10g)</th>
                   <th>22K Gold (₹ / 10g)</th>
                   <th>Silver 999 (₹ / 10g)</th>
+                  <th>Diamond (₹ / carat)</th>
                   <th>Original Rate Date</th>
                   <th>Source Published At</th>
                   <th>Source</th>
@@ -256,6 +272,7 @@ export default function MetalRatesPage() {
                     <td>₹ {fmt(Number(row.newGold24kRate || 0) * 10)}</td>
                     <td>₹ {fmt(Number(row.newGold22kRate || 0) * 10)}</td>
                     <td>₹ {fmt(Number(row.newSilverRate || 0) * 10)}</td>
+                    <td>{row.newDiamondRate == null ? "—" : `₹ ${fmt(row.newDiamondRate)}`}</td>
                     <td>{displayDate(row.newRateDate)}</td>
                     <td>{row.sourcePublishedAt ? new Date(row.sourcePublishedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) : "—"}</td>
                     <td>
@@ -271,7 +288,7 @@ export default function MetalRatesPage() {
                   </tr>
                 ))}
                 {!history.length && (
-                  <tr><td colSpan="9" className="empty">No rate changes recorded yet.</td></tr>
+                  <tr><td colSpan="10" className="empty">No rate changes recorded yet.</td></tr>
                 )}
               </tbody>
             </table>
@@ -285,7 +302,7 @@ export default function MetalRatesPage() {
         </div>
 
         <p className="nkj-module-footnote">
-          Active rates remain stored internally per gram so existing invoice calculations are unchanged. This page displays ₹ per 10 grams. The daily job runs once at 06:15 Asia/Kolkata and checks only authorized source adapters. The All India Bullion Kolkata reference derives 22K from its 24K/999 metal reference and publishes silver per kilogram; the authorized adapter must normalize all three fields to the same unit before import. These are indicative reference rates, not final jewellery sale prices. Making charges and applicable taxes remain governed by your existing invoice workflow.
+          Gold and silver remain stored internally per gram so existing invoice calculations are unchanged. This page displays gold and silver per 10 grams and diamond per carat. The daily job runs once at 06:15 Asia/Kolkata and checks only authorized source adapters. Diamond is owner-managed and is not recalculated from a gold or silver rate feed. The All India Bullion Kolkata reference derives 22K from its 24K/999 metal reference and publishes silver per kilogram; the authorized adapter must normalize all three fields to the same unit before import. These are indicative reference rates, not final jewellery sale prices. Making charges and applicable taxes remain governed by your existing invoice workflow.
         </p>
       </section>
     </Page>
