@@ -1602,21 +1602,17 @@ public class ErpModuleService {
     private void calculateBooking(Map<String,Object> data) {
         BigDecimal weight = nonNegative(data.get("estimatedWeight"), "Estimated weight");
         BigDecimal rate = nonNegative(data.get("estimatedRate"), "Estimated rate");
-        BigDecimal itemValue = data.get("estimatedValue") == null
-                ? weight.multiply(rate).setScale(2, java.math.RoundingMode.HALF_UP)
-                : nonNegative(data.get("estimatedValue"), "Estimated value").setScale(2, java.math.RoundingMode.HALF_UP);
+        BigDecimal itemValue = weight.multiply(rate)
+                .setScale(2, java.math.RoundingMode.HALF_UP);
         BigDecimal making = data.get("makingEstimate") == null
                 ? BigDecimal.ZERO.setScale(2)
-                : nonNegative(data.get("makingEstimate"), "Making estimate").setScale(2, java.math.RoundingMode.HALF_UP);
-        BigDecimal estimate = itemValue.add(making).setScale(2, java.math.RoundingMode.HALF_UP);
-        BigDecimal advance = nonNegative(data.get("advanceAmount"), "Advance amount").setScale(2, java.math.RoundingMode.HALF_UP);
+                : nonNegative(data.get("makingEstimate"), "Making estimate")
+                        .setScale(2, java.math.RoundingMode.HALF_UP);
 
-        // The booking advance is an independent customer payment, not capped by
-        // the estimated jewellery value. The estimated balance never goes negative.
-        // Estimated value and remaining balance are derived, read-only booking amounts.
+        // Booking valuation is independent from advance receipts. Never cap,
+        // subtract, or derive a booking balance from the advance amount.
         data.put("estimatedValue", itemValue);
         data.put("makingEstimate", making);
-        data.put("remainingAmount", estimate.subtract(advance).max(BigDecimal.ZERO).setScale(2, java.math.RoundingMode.HALF_UP));
     }
 
     private void calculatePurchase(Map<String,Object> data) {
@@ -1811,20 +1807,19 @@ public class ErpModuleService {
                     ? oldWeight : nonNegative(normalized.get("estimatedWeight"), "Estimated weight");
             BigDecimal newRate = normalized.get("estimatedRate") == null
                     ? oldRate : nonNegative(normalized.get("estimatedRate"), "Estimated rate");
-            boolean bookingInputsChanged = newWeight.compareTo(oldWeight) != 0
-                    || newRate.compareTo(oldRate) != 0
-                    || newAdvance.compareTo(oldAdvance) != 0;
 
-            if (bookingInputsChanged) {
+            // Recalculate jewellery valuation only when its own inputs change.
+            // Changing an advance receipt must never change the estimated value.
+            boolean valuationInputsChanged = newWeight.compareTo(oldWeight) != 0
+                    || newRate.compareTo(oldRate) != 0;
+            if (valuationInputsChanged) {
                 Map<String,Object> bookingAmounts = new LinkedHashMap<>();
                 bookingAmounts.put("estimatedWeight", newWeight);
                 bookingAmounts.put("estimatedRate", newRate);
                 bookingAmounts.put("makingEstimate", before.get("making_estimate"));
-                bookingAmounts.put("advanceAmount", newAdvance);
                 calculateBooking(bookingAmounts);
                 normalized.put("estimatedValue", bookingAmounts.get("estimatedValue"));
                 normalized.put("makingEstimate", bookingAmounts.get("makingEstimate"));
-                normalized.put("remainingAmount", bookingAmounts.get("remainingAmount"));
             }
         }
         if ("salary".equals(module) && normalized.containsKey("amountPaid")
