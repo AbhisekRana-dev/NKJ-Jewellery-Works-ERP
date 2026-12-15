@@ -124,6 +124,15 @@ function apiPayload(path, method) {
   if (path === "/api/admin/installments/plans" || path === "/api/admin/installments/payments") return [];
   if (path === "/api/admin/reports/summary" || path === "/api/admin/dashboard") return {};
   if (path === "/api/admin/database/status") return {};
+  if (path === "/api/admin/modules/customers") {
+    return [{
+      id: "responsive-mobile-customer",
+      customerCode: "NKJ-CUS-MOBILE",
+      name: "Mobile QA Customer",
+      phone: "9876543210",
+      address: "Long West Bengal address used to verify wrapping without horizontal overflow.",
+    }];
+  }
   if (path.startsWith("/api/admin/modules/")) return [];
   if (path.startsWith("/api/admin/transactions")) return [];
   if (path.startsWith("/api/admin/rates/")) return [];
@@ -254,6 +263,20 @@ async function checkViewport(page, path, viewport) {
 
     const renderedText = await page.locator("#root").innerText();
     assert(renderedText.trim().length > 0, path + " rendered an empty application root at " + viewport.name + ".");
+
+    if (path === "/customers" && viewport.width <= 650) {
+      const customerRow = page.locator(".nkj-module-table tbody tr").filter({ has: page.locator('td[data-label="Customer"]') }).first();
+      await customerRow.waitFor({ state: "visible", timeout: 5000 });
+      const card = await customerRow.evaluate((element) => ({
+        display: getComputedStyle(element).display,
+        width: element.getBoundingClientRect().width,
+        labels: Array.from(element.querySelectorAll("td[data-label]")).map((cell) => cell.dataset.label),
+      }));
+      assert(card.display === "grid",
+        "Customer records should render as mobile cards below 650px: " + JSON.stringify(card));
+      assert(card.width <= viewport.width + 1 && card.labels.includes("Customer ID") && card.labels.includes("Phone"),
+        "Mobile customer cards must remain within the viewport and show field labels: " + JSON.stringify(card));
+    }
 
     const result = await page.evaluate(() => {
       const width = document.documentElement.clientWidth;
