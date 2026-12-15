@@ -250,6 +250,7 @@ jobs:
           ADMIN_USERNAME: ci-owner
           ADMIN_PASSWORD: ci-only-password
           TOTP_SECRET: JBSWY3DPEHPK3PXP
+          AUTH_API_TOKEN_ENABLED: "true"
           DESIGNS_MOBILE_UPLOAD_BASE_URL: https://nkj-ci.example
         run: |
           java -jar target/nkj-billing-1.0.0.jar --spring.flyway.target=19 > /tmp/nkj-v19.log 2>&1 &
