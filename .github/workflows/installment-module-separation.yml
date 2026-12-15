@@ -581,7 +581,7 @@ jobs:
           print(f"{binary % 1000000:06d}")
           PY
           )
-          VERIFY_JSON=$(curl -fsS -X POST http://localhost:8086/api/auth/verify \
+          VERIFY_JSON=$(curl -fsS -X POST http://localhost:8086/api/auth/verify-token \
             -H 'Content-Type: application/json' \
             --data "{\"challengeId\":\"$CHALLENGE_ID\",\"code\":\"$OTP\"}")
           TOKEN=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])' <<< "$VERIFY_JSON")
@@ -1494,7 +1494,7 @@ jobs:
           offset = digest[-1] & 0x0F
           binary = int.from_bytes(digest[offset:offset + 4], "big") & 0x7fffffff
           otp = f"{binary % 1000000:06d}"
-          verified = post_auth("/api/auth/verify", {
+          verified = post_auth("/api/auth/verify-token", {
               "challengeId": challenge["challengeId"],
               "code": otp
           })
@@ -1735,7 +1735,7 @@ jobs:
               offset = digest[-1] & 0x0F
               binary = int.from_bytes(digest[offset:offset + 4], "big") & 0x7fffffff
               otp = f"{binary % 1000000:06d}"
-              verified = post("/api/auth/verify", {"challengeId": challenge["challengeId"], "code": otp})
+              verified = post("/api/auth/verify-token", {"challengeId": challenge["challengeId"], "code": otp})
               return verified["token"]
 
           TOKEN = auth_login()
