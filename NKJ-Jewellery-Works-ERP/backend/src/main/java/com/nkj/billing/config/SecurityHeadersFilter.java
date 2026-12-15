@@ -37,7 +37,7 @@ public class SecurityHeadersFilter extends OncePerRequestFilter {
 
         String path = request.getRequestURI();
         if (path.startsWith("/api/admin/") || path.startsWith("/api/auth/")
-                || path.startsWith("/api/invoices/")) {
+                || "/api/invoices".equals(path) || path.startsWith("/api/invoices/")) {
             response.setHeader("Cache-Control", "no-store, no-cache, max-age=0, must-revalidate");
             response.setHeader("Pragma", "no-cache");
         }
