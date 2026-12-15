@@ -252,7 +252,7 @@ jobs:
           TOTP_SECRET: JBSWY3DPEHPK3PXP
           AUTH_API_TOKEN_ENABLED: "true"
           INVOICE_PIN_SALT: bmtqLWNpLWludm9pY2UtcGluLXNhbHQ=
-          INVOICE_PIN_HASH: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+          INVOICE_PIN_HASH: 72PlOtt1DsGYckTMO8gIIpZhZ4UB6Ffo/cgJVlkivMU=
           DESIGNS_MOBILE_UPLOAD_BASE_URL: https://nkj-ci.example
         run: |
           java -jar target/nkj-billing-1.0.0.jar --spring.flyway.target=19 --spring.jpa.hibernate.ddl-auto=none > /tmp/nkj-v19.log 2>&1 &
@@ -379,7 +379,7 @@ jobs:
           TOTP_SECRET: JBSWY3DPEHPK3PXP
           AUTH_API_TOKEN_ENABLED: "true"
           INVOICE_PIN_SALT: bmtqLWNpLWludm9pY2UtcGluLXNhbHQ=
-          INVOICE_PIN_HASH: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+          INVOICE_PIN_HASH: 72PlOtt1DsGYckTMO8gIIpZhZ4UB6Ffo/cgJVlkivMU=
           DESIGNS_MOBILE_UPLOAD_BASE_URL: https://nkj-ci.example
         run: |
           kill "$(cat /tmp/nkj-backend.pid)"
