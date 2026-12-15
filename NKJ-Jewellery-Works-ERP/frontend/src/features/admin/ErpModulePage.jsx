@@ -855,7 +855,7 @@ export default function ErpModulePage({ module }) {
                 {visibleRows.map((row) => (
                   <tr key={row.id}>
                     {auditDeleteOnly && (
-                      <td className="nkj-audit-select-column">
+                      <td className="nkj-audit-select-column" data-label="Select">
                         <input
                           type="checkbox"
                           checked={selectedAuditIds.includes(String(row.id))}
@@ -865,14 +865,14 @@ export default function ErpModulePage({ module }) {
                         />
                       </td>
                     )}
-                    {config.columns.map(([key]) => <td key={key}>
+                    {config.columns.map(([key, label]) => <td key={key} data-label={label}>
                       {key === "staffName" && row.staffId
                         ? <Link className="nkj-module-staff-link" to={`/staff?staffId=${row.staffId}`}>{row[key] || "Staff member"}</Link>
                         : module === "leaves" && key === "status"
                           ? <span className={`nkj-status-pill ${String(row.status || "").toLowerCase()}`}>{String(row.status || "PENDING").replaceAll("_", " ")}</span>
                           : businessCodeFields.has(key) && row[key] ? <span className="nkj-business-code">{row[key]}</span> : display(key, row[key])}
                     </td>)}
-                    {showActions && <td><div className="nkj-row-actions">
+                    {showActions && <td data-label="Actions"><div className="nkj-row-actions">
                       {!auditDeleteOnly && !config.readOnly && !config.appendOnly && <button className="small-action" onClick={() => startEdit(row)}><Pencil size={14} /> Edit</button>}
                       {module === "leaves" && String(row.status).toUpperCase() === "PENDING" && <>
                         <button className="small-action nkj-leave-approve-action" onClick={() => updateLeaveStatus(row, "APPROVED")}>Approve</button>
