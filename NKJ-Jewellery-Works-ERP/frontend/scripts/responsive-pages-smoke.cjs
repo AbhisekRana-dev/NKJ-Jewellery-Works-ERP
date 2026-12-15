@@ -1421,7 +1421,7 @@ async function testOwnerSidebar(browser) {
 
     const ownerShell = await page.locator("#nkj-owner-sidebar").count();
     const authActive = await page.evaluate(() => localStorage.getItem("nkj_auth_active") === "1");
-    const sessionCookies = await context.cookies(BASE_URL);
+    const sessionCookies = await context.cookies(BASE_URL + "/api/auth/session");
     assert(ownerShell === 1 && authActive && sessionCookies.some((cookie) => cookie.name === "nkj_session" && cookie.httpOnly),
       "Owner route was not authenticated with a simulated HttpOnly cookie before sidebar testing.");
     await page.locator(".nkj-mobile-menu-button").waitFor({ state: "visible", timeout: 10000 });
