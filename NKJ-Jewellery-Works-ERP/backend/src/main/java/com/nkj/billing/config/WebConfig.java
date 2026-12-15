@@ -73,7 +73,7 @@ public class WebConfig implements WebMvcConfigurer {
         registry.addMapping("/api/**")
                 .allowedOriginPatterns(allowedOrigins)
                 .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
-                .allowedHeaders("Accept", "Authorization", "Content-Type", "X-NKJ-CSRF",
+                .allowedHeaders("Accept", "Authorization", "Content-Type", "Idempotency-Key", "X-NKJ-CSRF",
                         "X-NKJ-Client-Id", "X-NKJ-Rate-Edit-Token",
                         "X-Owner-Session-Manager", "X-Setup-Token")
                 .allowCredentials(true)
