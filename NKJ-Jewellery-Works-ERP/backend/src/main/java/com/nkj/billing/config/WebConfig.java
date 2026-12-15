@@ -72,7 +72,7 @@ public class WebConfig implements WebMvcConfigurer {
     public void addCorsMappings(CorsRegistry registry) {
         registry.addMapping("/api/**")
                 .allowedOriginPatterns(allowedOrigins)
-                .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
+                .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
                 .allowedHeaders("Accept", "Authorization", "Content-Type", "X-NKJ-CSRF",
                         "X-NKJ-Client-Id", "X-NKJ-Rate-Edit-Token",
                         "X-Owner-Session-Manager", "X-Setup-Token")
