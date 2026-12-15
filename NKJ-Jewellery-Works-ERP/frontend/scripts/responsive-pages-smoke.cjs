@@ -87,7 +87,7 @@ function apiPayload(path, method) {
     return { username: "admin2026", lastActivityAt: Date.now() };
   }
   if (path === "/api/auth/login") return { challengeId: "responsive-login-challenge", requiresTotp: true };
-  if (path === "/api/auth/verify") return { token: "responsive-relogin-token", username: "admin2026" };
+  if (path === "/api/auth/verify") return { username: "admin2026" };
   if (path === "/api/admin/profile") {
     return {
       fullName: "Responsive Test Owner",
@@ -152,6 +152,12 @@ async function installApiRouteMocks(page) {
       });
       return;
     }
+    if (url.pathname === "/api/auth/verify") {
+      await page.context().addCookies([
+        { name: "nkj_session", value: "responsive-test-session", url: BASE_URL, path: "/api", httpOnly: true, secure: false, sameSite: "Lax" },
+        { name: "nkj_csrf", value: "responsive-test-csrf", url: BASE_URL, path: "/", httpOnly: false, secure: false, sameSite: "Strict" },
+      ]);
+    }
     const body = apiPayload(url.pathname, request.method().toUpperCase());
     await route.fulfill({
       status: 200,
@@ -162,8 +168,12 @@ async function installApiRouteMocks(page) {
 }
 
 async function installApiMocks(page) {
+  await page.context().addCookies([
+    { name: "nkj_session", value: "responsive-layout-test-session", url: BASE_URL, path: "/api", httpOnly: true, secure: false, sameSite: "Lax" },
+    { name: "nkj_csrf", value: "responsive-layout-test-csrf", url: BASE_URL, path: "/", httpOnly: false, secure: false, sameSite: "Strict" },
+  ]);
   await page.addInitScript(() => {
-    localStorage.setItem("nkj_token", "responsive-layout-test-token");
+    localStorage.setItem("nkj_auth_active", "1");
     localStorage.setItem("nkj_user", "admin2026");
   });
   await installApiRouteMocks(page);
@@ -1210,7 +1220,7 @@ async function testTenMinuteInactivityLogoutAcrossTabs(browser) {
     // Simulate a successful TOTP login response by restoring the same account's
     // authenticated browser state, then reload the app so AuthProvider validates it.
     await page1.evaluate(() => {
-      localStorage.setItem("nkj_token", "responsive-relogin-token");
+      localStorage.setItem("nkj_auth_active", "1");
       localStorage.setItem("nkj_user", "admin2026");
     });
     await page1.goto(BASE_URL + "/login", { waitUntil: "domcontentloaded" });
@@ -1364,7 +1374,7 @@ async function testOwnerSidebar(browser) {
       return Boolean(root && root.children.length > 0);
     }, { timeout: 10000 });
     await page.evaluate(() => {
-      localStorage.setItem("nkj_token", "responsive-layout-test-token");
+      localStorage.setItem("nkj_auth_active", "1");
       localStorage.setItem("nkj_user", "admin2026");
     });
     await page.goto(BASE_URL + "/dashboard", { waitUntil: "domcontentloaded" });
@@ -1373,7 +1383,7 @@ async function testOwnerSidebar(browser) {
     } catch (error) {
       const diagnostic = await page.evaluate(() => ({
         path: location.pathname,
-        tokenPresent: Boolean(localStorage.getItem("nkj_token")),
+        sessionActive: localStorage.getItem("nkj_auth_active") === "1",
         bodyText: (document.body.innerText || "").slice(0, 700),
         rootMarkup: document.getElementById("root")?.innerHTML.slice(0, 1400) || "",
         scripts: Array.from(document.scripts).map((item) => item.src),
@@ -1383,8 +1393,10 @@ async function testOwnerSidebar(browser) {
     }
 
     const ownerShell = await page.locator("#nkj-owner-sidebar").count();
-    const authToken = await page.evaluate(() => localStorage.getItem("nkj_token"));
-    assert(ownerShell === 1 && Boolean(authToken), "Owner route was not authenticated before sidebar testing.");
+    const authActive = await page.evaluate(() => localStorage.getItem("nkj_auth_active") === "1");
+    const sessionCookies = await context.cookies(BASE_URL);
+    assert(ownerShell === 1 && authActive && sessionCookies.some((cookie) => cookie.name === "nkj_session" && cookie.httpOnly),
+      "Owner route was not authenticated with a simulated HttpOnly cookie before sidebar testing.");
     await page.locator(".nkj-mobile-menu-button").waitFor({ state: "visible", timeout: 10000 });
     for (const width of [320, 360, 390, 430]) {
       await page.setViewportSize({ width, height: 844 });
@@ -1594,9 +1606,14 @@ async function testOwnerLoginSingleClick(browser) {
       "A single Login click must issue exactly one /auth/verify request; got " + verifyRequests.length + ".");
     assert(verifyRequests[0].challengeId === "responsive-login-challenge",
       "Login verification must use the challenge returned by the same /auth/login request.");
-    const storedToken = await page.evaluate(() => localStorage.getItem("nkj_token"));
-    assert(storedToken === "responsive-relogin-token",
-      "A single Login click did not store the authenticated session token.");
+    const authActive = await page.evaluate(() => localStorage.getItem("nkj_auth_active") === "1");
+    const legacyToken = await page.evaluate(() => localStorage.getItem("nkj_token"));
+    const cookies = await context.cookies(BASE_URL);
+    assert(authActive && legacyToken === null,
+      "A single Login click must mark the session active without storing a bearer token.");
+    assert(cookies.some((cookie) => cookie.name === "nkj_session" && cookie.httpOnly) &&
+      cookies.some((cookie) => cookie.name === "nkj_csrf"),
+      "Successful login must receive an HttpOnly session cookie and a CSRF cookie.");
     process.stdout.write("PASS owner login completes from one click using the returned challenge ID\\n");
   } finally {
     await context.close();
