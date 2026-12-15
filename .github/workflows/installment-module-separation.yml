@@ -582,6 +582,40 @@ jobs:
           print(f"{binary % 1000000:06d}")
           PY
           )
+          # Browser login must return only an HttpOnly session cookie plus a CSRF cookie.
+          curl -fsS -D /tmp/nkj-auth-cookie-headers.txt -o /tmp/nkj-auth-cookie-body.json \
+            -X POST http://localhost:8086/api/auth/verify \
+            -H 'Content-Type: application/json' \
+            --data "{\"challengeId\":\"$CHALLENGE_ID\",\"code\":\"$OTP\"}"
+          grep -qi '^Set-Cookie: nkj_session=.*HttpOnly.*Secure.*SameSite=Lax' /tmp/nkj-auth-cookie-headers.txt
+          grep -qi '^Set-Cookie: nkj_csrf=.*Secure.*SameSite=Strict' /tmp/nkj-auth-cookie-headers.txt
+          python3 - <<'PY'
+          import json
+          with open("/tmp/nkj-auth-cookie-body.json", encoding="utf-8") as f:
+              payload = json.load(f)
+          assert payload.get("username") == "ci-owner"
+          assert "token" not in payload, "Browser login must not return an owner bearer token."
+          PY
+          SESSION_COOKIE=$(sed -n 's/^[Ss]et-[Cc]ookie: nkj_session=\\([^;]*\\).*/nkj_session=\\1/p' /tmp/nkj-auth-cookie-headers.txt | head -n1 | tr -d '\\r')
+          CSRF_COOKIE=$(sed -n 's/^[Ss]et-[Cc]ookie: nkj_csrf=\\([^;]*\\).*/nkj_csrf=\\1/p' /tmp/nkj-auth-cookie-headers.txt | head -n1 | tr -d '\\r')
+          CSRF_TOKEN="${CSRF_COOKIE#nkj_csrf=}"
+          COOKIE_HEADER="$SESSION_COOKIE; $CSRF_COOKIE"
+          COOKIE_SESSION_HTTP=$(curl -sS -o /tmp/nkj-cookie-session.json -w '%{http_code}' \
+            -H "Cookie: $COOKIE_HEADER" http://localhost:8086/api/auth/session)
+          test "$COOKIE_SESSION_HTTP" = "200"
+          NO_CSRF_HTTP=$(curl -sS -o /tmp/nkj-no-csrf.json -w '%{http_code}' -X POST \
+            -H "Cookie: $COOKIE_HEADER" http://localhost:8086/api/auth/activity)
+          test "$NO_CSRF_HTTP" = "403"
+          WITH_CSRF_HTTP=$(curl -sS -o /tmp/nkj-with-csrf.json -w '%{http_code}' -X POST \
+            -H "Cookie: $COOKIE_HEADER" -H "X-NKJ-CSRF: $CSRF_TOKEN" \
+            http://localhost:8086/api/auth/activity)
+          test "$WITH_CSRF_HTTP" = "200"
+
+          # Server-side automation must opt in to the separate token endpoint.
+          CHALLENGE_JSON=$(curl -fsS -X POST http://localhost:8086/api/auth/login \
+            -H 'Content-Type: application/json' \
+            --data '{"username":"ci-owner","password":"ci-only-password"}')
+          CHALLENGE_ID=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["challengeId"])' <<< "$CHALLENGE_JSON")
           VERIFY_JSON=$(curl -fsS -X POST http://localhost:8086/api/auth/verify-token \
             -H 'Content-Type: application/json' \
             --data "{\"challengeId\":\"$CHALLENGE_ID\",\"code\":\"$OTP\"}")
