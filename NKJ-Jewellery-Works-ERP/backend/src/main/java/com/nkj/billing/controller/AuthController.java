@@ -75,6 +75,17 @@ public class AuthController {
                 .body(Map.of("username", auth.getUsername()));
     }
 
+    /**
+     * Explicit token response for trusted server-side automation and API clients.
+     * Browser applications must use /verify, which only sets an HttpOnly cookie.
+     */
+    @PostMapping("/verify-token")
+    public Map<String,Object> verifyToken(@RequestBody Verify x, HttpServletRequest request) {
+        String token = auth.verify(x.challengeId(), x.code(),
+                request.getHeader("User-Agent"), clientIp(request));
+        return Map.of("token", token, "username", auth.getUsername());
+    }
+
     @PostMapping("/activity")
     public ResponseEntity<Map<String,Object>> recordActivity(HttpServletRequest request) {
         String token = ownerToken(request);
@@ -165,6 +176,10 @@ public class AuthController {
     }
 
     private String ownerToken(HttpServletRequest request) {
+        String authorization = request.getHeader("Authorization");
+        if (authorization != null && authorization.startsWith("Bearer ")) {
+            return authorization.substring(7);
+        }
         Cookie[] cookies = request.getCookies();
         if (cookies != null) {
             for (Cookie cookie : cookies) {
