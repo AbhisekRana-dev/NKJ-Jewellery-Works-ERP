@@ -1377,6 +1377,10 @@ async function testOwnerSidebar(browser) {
       localStorage.setItem("nkj_auth_active", "1");
       localStorage.setItem("nkj_user", "admin2026");
     });
+    await context.addCookies([
+      { name: "nkj_session", value: "responsive-sidebar-session", url: BASE_URL, path: "/api", httpOnly: true, secure: false, sameSite: "Lax" },
+      { name: "nkj_csrf", value: "responsive-sidebar-csrf", url: BASE_URL, path: "/", httpOnly: false, secure: false, sameSite: "Strict" },
+    ]);
     await page.goto(BASE_URL + "/dashboard", { waitUntil: "domcontentloaded" });
     try {
       await page.locator("#nkj-owner-sidebar").waitFor({ state: "attached", timeout: 10000 });
