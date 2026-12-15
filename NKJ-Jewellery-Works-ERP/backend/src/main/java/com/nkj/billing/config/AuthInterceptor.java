@@ -4,6 +4,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 
 import org.springframework.stereotype.Component;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.servlet.HandlerInterceptor;
 
 import com.nkj.billing.service.AuthService;
@@ -16,6 +17,9 @@ import jakarta.servlet.http.HttpServletResponse;
 public class AuthInterceptor implements HandlerInterceptor {
 
     private final AuthService auth;
+
+    @Value("${nkj.auth.api-token-enabled:false}")
+    private boolean apiTokenEndpointEnabled;
 
     public AuthInterceptor(AuthService auth) {
         this.auth = auth;
@@ -61,7 +65,7 @@ public class AuthInterceptor implements HandlerInterceptor {
         }
 
         String authorization = req.getHeader("Authorization");
-        boolean bearerAuth = authorization != null && authorization.startsWith("Bearer ");
+        boolean bearerAuth = apiTokenEndpointEnabled && authorization != null && authorization.startsWith("Bearer ");
         String token = bearerAuth ? authorization.substring(7) : cookieValue(req, "nkj_session");
 
         if (auth.valid(token)) {
