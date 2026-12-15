@@ -60,14 +60,12 @@ public class AuthInterceptor implements HandlerInterceptor {
             return true;
         }
 
-        String authorization = req.getHeader("Authorization");
-        boolean bearerAuth = authorization != null && authorization.startsWith("Bearer ");
-        String token = bearerAuth ? authorization.substring(7) : cookieValue(req, "nkj_session");
+        String token = cookieValue(req, "nkj_session");
 
         if (auth.valid(token)) {
-            // Authorization headers are not automatically attached by browsers cross-site.
-            // For cookie sessions, require a double-submit CSRF token on all unsafe methods.
-            if (!bearerAuth && !isSafeMethod(req.getMethod()) && !csrfMatches(req)) {
+            // All owner API writes use the same-origin HttpOnly cookie session.
+            // Require a double-submit CSRF token on every unsafe method.
+            if (!isSafeMethod(req.getMethod()) && !csrfMatches(req)) {
                 res.setStatus(HttpServletResponse.SC_FORBIDDEN);
                 res.setContentType("application/json");
                 res.getWriter().write("{\"message\":\"Request verification failed. Refresh the page and try again.\"}");
