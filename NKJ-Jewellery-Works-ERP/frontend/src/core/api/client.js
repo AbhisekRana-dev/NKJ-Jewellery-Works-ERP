@@ -3,9 +3,16 @@ import { getRealtimeClientId } from "../realtime/realtime";
 const API = import.meta.env.VITE_API_BASE_URL || "/api";
 let pendingActivityRequest = Promise.resolve();
 
+function readCookie(name) {
+  if (typeof document === "undefined") return "";
+  const prefix = `${name}=`;
+  const entry = document.cookie.split("; ").find((value) => value.startsWith(prefix));
+  return entry ? decodeURIComponent(entry.slice(prefix.length)) : "";
+}
+
 export function recordAuthenticatedActivity() {
-  const token = localStorage.getItem("nkj_token");
-  if (!token) return Promise.resolve();
+  const authenticated = localStorage.getItem("nkj_auth_active") === "1";
+  if (!authenticated) return Promise.resolve();
   const activity = request("/auth/activity", {
     method: "POST",
     skipActivityBarrier: true,
@@ -21,7 +28,7 @@ export async function request(path, options = {}) {
     skipActivityBarrier = false,
     ...fetchOptions
   } = options;
-  const token = localStorage.getItem("nkj_token");
+  const authenticated = localStorage.getItem("nkj_auth_active") === "1";
   const headers = {
     Accept: "application/json",
     ...(options.body ? { "Content-Type": "application/json" } : {}),
@@ -30,16 +37,13 @@ export async function request(path, options = {}) {
   const method = String(fetchOptions.method || "GET").toUpperCase();
   if (["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
     headers["X-NKJ-Client-Id"] = getRealtimeClientId();
+    const csrfToken = readCookie("nkj_csrf");
+    if (csrfToken) headers["X-NKJ-CSRF"] = csrfToken;
   }
 
-  if (token && !publicRequest) {
-    headers.Authorization = `Bearer ${token}`;
-  }
-
-  // A capture-phase input listener starts /auth/activity before the page's
-  // business handler runs. Wait for it so a click/key action is not rejected
-  // against the previous idle timestamp.
-  if (token && !publicRequest && !skipActivityBarrier) {
+  // The HttpOnly owner session cookie is attached by the browser. Never read
+  // or place the session credential in JavaScript storage or request headers.
+  if (authenticated && !publicRequest && !skipActivityBarrier) {
     await pendingActivityRequest;
   }
 
@@ -48,6 +52,7 @@ export async function request(path, options = {}) {
     response = await fetch(`${API}${path}`, {
       ...fetchOptions,
       headers,
+      credentials: "include",
     });
   } catch (error) {
     throw new Error("Cannot connect to the server. Check that the backend is running.");
@@ -63,12 +68,10 @@ export async function request(path, options = {}) {
     }
   }
 
-  if (response.status === 401 && !suppressSessionExpiry) {
-    // Preserve the account identity before clearing shared auth storage so
-    // the first tab loading an already-expired session can still display the
-    // correct inactivity-specific login notice.
+  if (response.status === 401 && !suppressSessionExpiry && authenticated) {
     const expiredUsername = localStorage.getItem("nkj_user") || "";
-    localStorage.removeItem("nkj_token");
+    localStorage.removeItem("nkj_auth_active");
+    localStorage.removeItem("nkj_token"); // Remove legacy bearer credentials from previous versions.
     localStorage.removeItem("nkj_user");
     window.dispatchEvent(new CustomEvent("nkj:session-expired", {
       detail: {
