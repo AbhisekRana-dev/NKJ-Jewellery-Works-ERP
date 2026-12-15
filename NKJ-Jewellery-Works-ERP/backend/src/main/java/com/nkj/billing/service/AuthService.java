@@ -40,10 +40,12 @@ public class AuthService {
     private static final long IDLE_EXPIRY_REASON_TTL_MILLIS = 60 * 1000L;
     private static final long SESSION_MANAGER_LOCK_MILLIS = 15 * 60 * 1000L;
     private static final int MAX_SESSION_MANAGER_ATTEMPTS = 5;
+    private static final int MAX_LOGIN_FAILURES = 5;
+    private static final long LOGIN_LOCK_MILLIS = 15 * 60 * 1000L;
     private static final long RATE_BOARD_EDIT_GRANT_TTL_MILLIS = 5 * 60 * 1000L;
     private static final int MAX_RATE_BOARD_PASSWORD_ATTEMPTS = 5;
 
-    @Value("${nkj.admin.username:admin2026}") private String username;
+    @Value("${nkj.admin.username:}") private String username;
     @Value("${nkj.auth.session-idle-timeout-ms:900000}") private long sessionIdleTimeoutMillis = 900_000L;
     @Value("${nkj.admin.password:}") private String password;
     @Value("${nkj.admin.session-manager-password:}") private String sessionManagerPassword;
@@ -72,6 +74,8 @@ public class AuthService {
     private final Map<String, RateBoardEditGrant> rateBoardEditGrants = new ConcurrentHashMap<>();
     private final Map<String, ManagerAttempt> rateBoardPasswordAttempts = new ConcurrentHashMap<>();
     private final Map<String, ManagerAttempt> auditDeletePasswordAttempts = new ConcurrentHashMap<>();
+    // One owner account is configured for this deployment; this state is bounded and process-local.
+    private final ManagerAttempt loginAttempts = new ManagerAttempt();
     private final SecureRandom random = new SecureRandom();
 
     private record SetupOtp(String codeHash, long expiresAt) {}
@@ -102,8 +106,14 @@ public class AuthService {
     }
 
     public String login(String suppliedUsername, String suppliedPassword) {
+        ensureLoginAllowed();
         requireConfigured();
-        validateCredentials(suppliedUsername, suppliedPassword);
+        try {
+            validateCredentials(suppliedUsername, suppliedPassword);
+        } catch (IllegalArgumentException ex) {
+            recordLoginFailure();
+            throw ex;
+        }
         long now = System.currentTimeMillis();
         challenges.entrySet().removeIf(entry -> entry.getValue() < now);
         String challengeId = randomToken();
@@ -116,16 +126,18 @@ public class AuthService {
     }
 
     public String verify(String challengeId, String code, String userAgent, String ipAddress) {
+        ensureLoginAllowed();
         requireConfigured();
         if (challengeId == null || challengeId.isBlank()) throw new IllegalArgumentException("Your login challenge is missing. Please sign in again.");
         Long challengeExpiresAt = challenges.remove(challengeId);
         long now = System.currentTimeMillis();
         if (challengeExpiresAt == null || challengeExpiresAt < now) throw new IllegalArgumentException("Login challenge expired. Please sign in again.");
-        if (code == null || !code.matches("\\d{6}")) throw new IllegalArgumentException("Enter a valid 6-digit authenticator code.");
+        if (code == null || !code.matches("\\d{6}")) { recordLoginFailure(); throw new IllegalArgumentException("Enter a valid 6-digit authenticator code."); }
         final int otp;
         try { otp = Integer.parseInt(code); }
-        catch (NumberFormatException ex) { throw new IllegalArgumentException("Enter a valid 6-digit authenticator code."); }
-        if (!authenticator.authorize(secret, otp)) throw new IllegalArgumentException("Incorrect or expired authenticator code.");
+        catch (NumberFormatException ex) { recordLoginFailure(); throw new IllegalArgumentException("Enter a valid 6-digit authenticator code."); }
+        if (!authenticator.authorize(secret, otp)) { recordLoginFailure(); throw new IllegalArgumentException("Incorrect or expired authenticator code."); }
+        clearLoginFailures();
 
         String token = randomToken();
         UUID sessionId = UUID.randomUUID();
@@ -687,6 +699,43 @@ public class AuthService {
     public boolean credentials(String suppliedUsername, String suppliedPassword) {
         try { validateCredentials(suppliedUsername, suppliedPassword); return true; }
         catch (RuntimeException ex) { return false; }
+    }
+
+    /**
+     * Five failed password/TOTP attempts lock the single owner login for fifteen minutes.
+     * Multi-instance deployments should move this state to a shared store such as Redis.
+     */
+    private void ensureLoginAllowed() {
+        long now = System.currentTimeMillis();
+        synchronized (loginAttempts) {
+            if (loginAttempts.lockedUntil > now) {
+                long minutes = Math.max(1L, (loginAttempts.lockedUntil - now + 59_999L) / 60_000L);
+                throw new IllegalArgumentException("Too many failed login or authenticator attempts. Try again in " + minutes + " minutes.");
+            }
+            if (loginAttempts.lockedUntil > 0L) {
+                loginAttempts.failures = 0;
+                loginAttempts.lockedUntil = 0L;
+            }
+        }
+    }
+
+    private void recordLoginFailure() {
+        long now = System.currentTimeMillis();
+        synchronized (loginAttempts) {
+            if (loginAttempts.lockedUntil > now) return;
+            loginAttempts.failures++;
+            if (loginAttempts.failures >= MAX_LOGIN_FAILURES) {
+                loginAttempts.failures = 0;
+                loginAttempts.lockedUntil = now + LOGIN_LOCK_MILLIS;
+            }
+        }
+    }
+
+    private void clearLoginFailures() {
+        synchronized (loginAttempts) {
+            loginAttempts.failures = 0;
+            loginAttempts.lockedUntil = 0L;
+        }
     }
 
     private void validateCredentials(String suppliedUsername, String suppliedPassword) {
