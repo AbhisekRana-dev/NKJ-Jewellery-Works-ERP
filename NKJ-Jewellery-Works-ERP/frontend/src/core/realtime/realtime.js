@@ -105,8 +105,8 @@ export function useRealtimeRefresh(load, topics = ["*"]) {
 
 /**
  * Authenticated fetch-based SSE client. Fetch is used instead of native
- * EventSource so the existing bearer token can be sent in an Authorization
- * header rather than exposed in a URL query parameter.
+ * EventSource so the HttpOnly session cookie can be attached without exposing
+ * any authentication credential to JavaScript or a URL query parameter.
  */
 export function connectRealtimeStream(publicOnly = false) {
   let stopped = false;
@@ -145,19 +145,19 @@ export function connectRealtimeStream(publicOnly = false) {
 
   const connect = async () => {
     if (stopped) return;
-    const token = window.localStorage.getItem("nkj_token");
-    if (!publicOnly && !token) return;
+    const authenticated = window.localStorage.getItem("nkj_auth_active") === "1";
+    if (!publicOnly && !authenticated) return;
 
     const controller = new AbortController();
     activeController = controller;
 
     try {
       const headers = { Accept: "text/event-stream" };
-      if (!publicOnly) headers.Authorization = `Bearer ${token}`;
       const endpoint = publicOnly ? "/events/public" : "/events";
       const response = await fetch(`${API}${endpoint}`, {
         method: "GET",
         headers,
+        credentials: "include",
         cache: "no-store",
         signal: controller.signal,
       });
