@@ -49,7 +49,8 @@ export function AuthProvider({ children }) {
     pendingChallengeRef.current = "";
     setPending("");
     setAuthReady(true);
-    localStorage.removeItem("nkj_token");
+    localStorage.removeItem("nkj_auth_active");
+    localStorage.removeItem("nkj_token"); // Remove legacy bearer credentials from previous versions.
     localStorage.removeItem("nkj_user");
 
     if (reason === "inactivity") {
@@ -89,6 +90,7 @@ export function AuthProvider({ children }) {
         idleTimerRef.current = null;
       }
       userRef.current = "";
+      localStorage.removeItem("nkj_auth_active");
       localStorage.removeItem("nkj_token");
       localStorage.removeItem("nkj_user");
       setUser("");
@@ -131,7 +133,7 @@ export function AuthProvider({ children }) {
         return;
       }
 
-      if (event.key === "nkj_token" && event.newValue === null && userRef.current) {
+      if (event.key === "nkj_auth_active" && event.newValue === null && userRef.current) {
         const payload = readJson(localStorage.getItem(LOGOUT_SYNC_KEY));
         applyLocalLogout(
           payload?.reason || "expired",
@@ -143,8 +145,9 @@ export function AuthProvider({ children }) {
     window.addEventListener("nkj:session-expired", handleSessionExpired);
     window.addEventListener("storage", handleStorage);
 
-    const token = localStorage.getItem("nkj_token");
-    if (!token) {
+    const hasActiveSession = localStorage.getItem("nkj_auth_active") === "1";
+    if (!hasActiveSession) {
+      localStorage.removeItem("nkj_token");
       localStorage.removeItem("nkj_user");
       setAuthReady(true);
     } else {
@@ -167,7 +170,7 @@ export function AuthProvider({ children }) {
         .catch(() => {
           // A 401 already removed the token and dispatched the richer reason
           // above. Do not replace an inactivity notice with a generic message.
-          if (active && localStorage.getItem("nkj_token")) {
+          if (active && localStorage.getItem("nkj_auth_active") === "1") {
             applyLocalLogout("expired", GENERIC_SESSION_MESSAGE);
           }
         })
@@ -318,7 +321,8 @@ export function AuthProvider({ children }) {
     });
     const now = Date.now();
     sessionExpiryHandledRef.current = false;
-    localStorage.setItem("nkj_token", result.token);
+    localStorage.removeItem("nkj_token");
+    localStorage.setItem("nkj_auth_active", "1");
     localStorage.setItem("nkj_user", result.username);
     userRef.current = result.username;
     lastActivityAtRef.current = now;

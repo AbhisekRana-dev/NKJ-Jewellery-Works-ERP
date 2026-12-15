@@ -492,3 +492,151 @@
   pointer-events: none;
 }
 
+
+
+/* Mobile record cards: preserve the desktop table while showing labelled,
+   readable records on small touch screens. Invoice/A4 print styles are separate. */
+@media screen and (max-width: 650px) {
+  body.nkj-owner-layout main .nkj-module-table {
+    padding: 0 !important;
+    overflow: visible !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  body.nkj-owner-layout main .nkj-module-table .table-wrap {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow: visible !important;
+  }
+
+  body.nkj-owner-layout main .nkj-module-table table,
+  body.nkj-owner-layout main .nkj-module-table tbody {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  body.nkj-owner-layout main .nkj-module-table thead {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+  }
+
+  body.nkj-owner-layout main .nkj-module-table tbody {
+    display: grid !important;
+    gap: 10px;
+  }
+
+  body.nkj-owner-layout main .nkj-module-table tbody tr {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100% !important;
+    min-width: 0 !important;
+    padding: 4px 10px;
+    border: 1px solid #ead8c8;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(74, 29, 30, .045);
+  }
+
+  body.nkj-owner-layout main .nkj-module-table tbody td {
+    display: grid !important;
+    grid-template-columns: minmax(92px, .78fr) minmax(0, 1.22fr);
+    align-items: start;
+    gap: 9px;
+    min-width: 0 !important;
+    padding: 8px 2px !important;
+    border: 0 !important;
+    border-bottom: 1px solid #f1e8e1 !important;
+    background: transparent !important;
+    color: #403b40;
+    font-size: 11px !important;
+    line-height: 1.4;
+    text-align: left;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    word-break: normal !important;
+  }
+
+  body.nkj-owner-layout main .nkj-module-table tbody td::before {
+    content: attr(data-label);
+    display: block;
+    min-width: 0;
+    color: #7a1c36;
+    font-size: 9px;
+    font-weight: 800;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
+  body.nkj-owner-layout main .nkj-module-table tbody td.nkj-audit-select-column {
+    grid-template-columns: minmax(92px, .78fr) minmax(0, 1.22fr);
+    align-items: center;
+  }
+
+  body.nkj-owner-layout main .nkj-module-table tbody td[data-label="Actions"] {
+    display: flex !important;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 9px 0 5px !important;
+    border-bottom: 0 !important;
+  }
+
+  body.nkj-owner-layout main .nkj-module-table tbody td[data-label="Actions"]::before {
+    margin-right: auto;
+  }
+
+  body.nkj-owner-layout main .nkj-module-table .nkj-row-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+    min-width: 0;
+    white-space: normal;
+  }
+
+  body.nkj-owner-layout main .nkj-module-table .nkj-row-actions button {
+    min-height: 36px;
+    padding: 7px 9px;
+    font-size: 10px;
+  }
+
+  body.nkj-owner-layout main .nkj-module-table .nkj-business-code {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  body.nkj-owner-layout main .nkj-module-table tbody tr:has(> td.empty),
+  body.nkj-owner-layout main .nkj-module-table tbody tr:has(> td[colspan]) {
+    display: block !important;
+    padding: 12px;
+  }
+
+  body.nkj-owner-layout main .nkj-module-table tbody td.empty::before,
+  body.nkj-owner-layout main .nkj-module-table tbody td[colspan]::before {
+    content: none !important;
+  }
+}
+
+@media screen and (max-width: 380px) {
+  body.nkj-owner-layout main .nkj-module-table tbody td,
+  body.nkj-owner-layout main .nkj-module-table tbody td.nkj-audit-select-column {
+    grid-template-columns: minmax(78px, .72fr) minmax(0, 1.28fr);
+    gap: 7px;
+  }
+
+  body.nkj-owner-layout main .nkj-module-table .nkj-row-actions button {
+    flex: 1 1 calc(50% - 6px);
+  }
+}

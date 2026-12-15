@@ -1,6 +1,7 @@
 package com.nkj.billing.service;
 
 import org.springframework.beans.factory.annotation.Value;
+import jakarta.annotation.PostConstruct;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
@@ -27,6 +28,26 @@ public class InvoicePinService {
     private final Map<String, Ticket> tickets = new ConcurrentHashMap<>();
 
     public InvoicePinService(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+
+    @PostConstruct
+    void validatePinConfiguration() {
+        if (configuredSalt == null || configuredSalt.isBlank()
+                || configuredPinHash == null || configuredPinHash.isBlank()) {
+            throw new IllegalStateException(
+                    "Invoice security PIN is not configured. Set INVOICE_PIN_SALT and INVOICE_PIN_HASH in the backend environment.");
+        }
+        try {
+            byte[] salt = Base64.getDecoder().decode(configuredSalt);
+            byte[] hash = Base64.getDecoder().decode(configuredPinHash);
+            if (salt.length < 16 || hash.length != 32) {
+                throw new IllegalStateException(
+                        "Invoice PIN configuration is invalid. Use a Base64 salt of at least 16 bytes and a 32-byte PBKDF2 hash.");
+            }
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalStateException(
+                    "Invoice PIN configuration must contain valid Base64 salt and hash values.", ex);
+        }
+    }
 
     /**
      * Issue a one-time ticket for saving/updating or printing an invoice.

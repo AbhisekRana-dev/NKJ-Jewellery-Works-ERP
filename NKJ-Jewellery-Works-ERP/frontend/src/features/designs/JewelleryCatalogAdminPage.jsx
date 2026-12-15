@@ -4,7 +4,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { Page } from "../../shared/layouts/OwnerShell";
 import { useLocation, useNavigate } from "react-router-dom";
 import { request } from "../../core/api/client";
-import { getRealtimeClientId, useRealtimeRefresh } from "../../core/realtime/realtime";
+import { useRealtimeRefresh } from "../../core/realtime/realtime";
 import "./JewelleryCatalogAdminPage.css";
 import { getPurityOptions, isPurityAllowed } from "./purityOptions";
 
@@ -31,12 +31,10 @@ async function uploadDesignImages(designId, files, imageAdjustments = []) {
   const selectedFiles = Array.from(files || []);
   if (!selectedFiles.length) return null;
 
-  const token = window.localStorage.getItem("nkj_token");
   let latestResult = null;
 
   // The backend accepts 20 files per request (10 MB per image). Split larger
-  // owner selections into sequential batches so a design can have more than
-  // 20 photographs without asking the owner to repeat the selection.
+  // owner selections into sequential batches so the browser remains responsive.
   for (let offset = 0; offset < selectedFiles.length; offset += 20) {
     const formData = new FormData();
     selectedFiles.slice(offset, offset + 20).forEach((file, index) => {
@@ -47,35 +45,10 @@ async function uploadDesignImages(designId, files, imageAdjustments = []) {
       formData.append("cropZooms", String(Number(adjustment.cropZoom) || 1));
     });
 
-    let response;
-    try {
-      response = await fetch(`${API}/admin/designs/${designId}/images`, {
-        method: "POST",
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          "X-NKJ-Client-Id": getRealtimeClientId(),
-        },
-        body: formData,
-      });
-    } catch {
-      throw new Error("Cannot connect to the server while uploading images.");
-    }
-
-    const raw = await response.text();
-    let data = {};
-    if (raw) {
-      try { data = JSON.parse(raw); } catch { data = { message: raw }; }
-    }
-
-    if (response.status === 401) {
-      window.localStorage.removeItem("nkj_token");
-      window.localStorage.removeItem("nkj_user");
-      window.dispatchEvent(new Event("nkj:session-expired"));
-    }
-    if (!response.ok) {
-      throw new Error(data.message || `Image upload failed at photo ${offset + 1} (${response.status}).`);
-    }
-    latestResult = data;
+    latestResult = await request(`/admin/designs/${designId}/images`, {
+      method: "POST",
+      body: formData,
+    });
   }
 
   return latestResult;

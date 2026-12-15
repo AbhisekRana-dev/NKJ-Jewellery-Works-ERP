@@ -250,9 +250,12 @@ jobs:
           ADMIN_USERNAME: ci-owner
           ADMIN_PASSWORD: ci-only-password
           TOTP_SECRET: JBSWY3DPEHPK3PXP
+          AUTH_API_TOKEN_ENABLED: "true"
+          INVOICE_PIN_SALT: bmtqLWNpLWludm9pY2UtcGluLXNhbHQ=
+          INVOICE_PIN_HASH: 72PlOtt1DsGYckTMO8gIIpZhZ4UB6Ffo/cgJVlkivMU=
           DESIGNS_MOBILE_UPLOAD_BASE_URL: https://nkj-ci.example
         run: |
-          java -jar target/nkj-billing-1.0.0.jar --spring.flyway.target=19 > /tmp/nkj-v19.log 2>&1 &
+          java -jar target/nkj-billing-1.0.0.jar --spring.flyway.target=19 --spring.jpa.hibernate.ddl-auto=none > /tmp/nkj-v19.log 2>&1 &
           echo $! > /tmp/nkj-backend.pid
           for attempt in $(seq 1 90); do
             if psql "postgresql://postgres:postgres@localhost:5432/nkj_test" -tAc "SELECT COUNT(*) FROM flyway_schema_history WHERE version='19' AND success=true" 2>/dev/null | grep -q '^1$'; then
@@ -374,6 +377,9 @@ jobs:
           ADMIN_USERNAME: ci-owner
           ADMIN_PASSWORD: ci-only-password
           TOTP_SECRET: JBSWY3DPEHPK3PXP
+          AUTH_API_TOKEN_ENABLED: "true"
+          INVOICE_PIN_SALT: bmtqLWNpLWludm9pY2UtcGluLXNhbHQ=
+          INVOICE_PIN_HASH: 72PlOtt1DsGYckTMO8gIIpZhZ4UB6Ffo/cgJVlkivMU=
           DESIGNS_MOBILE_UPLOAD_BASE_URL: https://nkj-ci.example
         run: |
           kill "$(cat /tmp/nkj-backend.pid)"
@@ -581,7 +587,55 @@ jobs:
           print(f"{binary % 1000000:06d}")
           PY
           )
-          VERIFY_JSON=$(curl -fsS -X POST http://localhost:8086/api/auth/verify \
+          # Browser login must return only an HttpOnly session cookie plus a CSRF cookie.
+          curl -fsS -D /tmp/nkj-auth-cookie-headers.txt -o /tmp/nkj-auth-cookie-body.json \
+            -X POST http://localhost:8086/api/auth/verify \
+            -H 'Content-Type: application/json' \
+            --data "{\"challengeId\":\"$CHALLENGE_ID\",\"code\":\"$OTP\"}"
+          COOKIE_PAIRS=$(python3 - <<'PY'
+          import json
+          with open("/tmp/nkj-auth-cookie-body.json", encoding="utf-8") as f:
+              payload = json.load(f)
+          assert payload.get("username") == "ci-owner"
+          assert "token" not in payload, "Browser login must not return an owner bearer token."
+          with open("/tmp/nkj-auth-cookie-headers.txt", encoding="utf-8") as f:
+              headers = f.read().splitlines()
+          def cookie_header(name):
+              prefix = "set-cookie: " + name + "="
+              return next((item for item in headers if item.lower().startswith(prefix)), None)
+          session_line = cookie_header("nkj_session")
+          csrf_line = cookie_header("nkj_csrf")
+          assert session_line and csrf_line, "Browser login must issue both session and CSRF cookies."
+          session_flags = {part.strip().lower() for part in session_line.split(";")[1:]}
+          csrf_flags = {part.strip().lower() for part in csrf_line.split(";")[1:]}
+          assert {"httponly", "secure", "samesite=lax"}.issubset(session_flags), "Session cookie attributes are not secure."
+          assert {"secure", "samesite=strict"}.issubset(csrf_flags), "CSRF cookie attributes are not secure."
+          def cookie_value(line):
+              return line.split(":", 1)[1].split(";", 1)[0].strip()
+          print(cookie_value(session_line) + ";" + cookie_value(csrf_line))
+          PY
+          )
+          SESSION_COOKIE="${COOKIE_PAIRS%%;*}"
+          CSRF_COOKIE="${COOKIE_PAIRS#*;}"
+          CSRF_TOKEN="${CSRF_COOKIE#nkj_csrf=}"
+          COOKIE_HEADER="$SESSION_COOKIE; $CSRF_COOKIE"
+          COOKIE_SESSION_HTTP=$(curl -sS -o /tmp/nkj-cookie-session.json -w '%{http_code}' \
+            -H "Cookie: $COOKIE_HEADER" http://localhost:8086/api/auth/session)
+          test "$COOKIE_SESSION_HTTP" = "200"
+          NO_CSRF_HTTP=$(curl -sS -o /tmp/nkj-no-csrf.json -w '%{http_code}' -X POST \
+            -H "Cookie: $COOKIE_HEADER" http://localhost:8086/api/auth/activity)
+          test "$NO_CSRF_HTTP" = "403"
+          WITH_CSRF_HTTP=$(curl -sS -o /tmp/nkj-with-csrf.json -w '%{http_code}' -X POST \
+            -H "Cookie: $COOKIE_HEADER" -H "X-NKJ-CSRF: $CSRF_TOKEN" \
+            http://localhost:8086/api/auth/activity)
+          test "$WITH_CSRF_HTTP" = "200"
+
+          # Server-side automation must opt in to the separate token endpoint.
+          CHALLENGE_JSON=$(curl -fsS -X POST http://localhost:8086/api/auth/login \
+            -H 'Content-Type: application/json' \
+            --data '{"username":"ci-owner","password":"ci-only-password"}')
+          CHALLENGE_ID=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["challengeId"])' <<< "$CHALLENGE_JSON")
+          VERIFY_JSON=$(curl -fsS -X POST http://localhost:8086/api/auth/verify-token \
             -H 'Content-Type: application/json' \
             --data "{\"challengeId\":\"$CHALLENGE_ID\",\"code\":\"$OTP\"}")
           TOKEN=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])' <<< "$VERIFY_JSON")
@@ -1494,7 +1548,7 @@ jobs:
           offset = digest[-1] & 0x0F
           binary = int.from_bytes(digest[offset:offset + 4], "big") & 0x7fffffff
           otp = f"{binary % 1000000:06d}"
-          verified = post_auth("/api/auth/verify", {
+          verified = post_auth("/api/auth/verify-token", {
               "challengeId": challenge["challengeId"],
               "code": otp
           })
@@ -1735,7 +1789,7 @@ jobs:
               offset = digest[-1] & 0x0F
               binary = int.from_bytes(digest[offset:offset + 4], "big") & 0x7fffffff
               otp = f"{binary % 1000000:06d}"
-              verified = post("/api/auth/verify", {"challengeId": challenge["challengeId"], "code": otp})
+              verified = post("/api/auth/verify-token", {"challengeId": challenge["challengeId"], "code": otp})
               return verified["token"]
 
           TOKEN = auth_login()
