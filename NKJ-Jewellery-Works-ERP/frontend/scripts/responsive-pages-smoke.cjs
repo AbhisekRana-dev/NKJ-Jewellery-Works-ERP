@@ -163,8 +163,8 @@ async function installApiRouteMocks(page) {
     }
     if (url.pathname === "/api/auth/verify") {
       await page.context().addCookies([
-        { name: "nkj_session", value: "responsive-test-session", url: BASE_URL, path: "/api", httpOnly: true, secure: false, sameSite: "Lax" },
-        { name: "nkj_csrf", value: "responsive-test-csrf", url: BASE_URL, path: "/", httpOnly: false, secure: false, sameSite: "Strict" },
+        { name: "nkj_session", value: "responsive-test-session", domain: "127.0.0.1", path: "/api", httpOnly: true, secure: false, sameSite: "Lax" },
+        { name: "nkj_csrf", value: "responsive-test-csrf", domain: "127.0.0.1", path: "/", httpOnly: false, secure: false, sameSite: "Strict" },
       ]);
     }
     const body = apiPayload(url.pathname, request.method().toUpperCase());
@@ -178,8 +178,8 @@ async function installApiRouteMocks(page) {
 
 async function installApiMocks(page) {
   await page.context().addCookies([
-    { name: "nkj_session", value: "responsive-layout-test-session", url: BASE_URL, path: "/api", httpOnly: true, secure: false, sameSite: "Lax" },
-    { name: "nkj_csrf", value: "responsive-layout-test-csrf", url: BASE_URL, path: "/", httpOnly: false, secure: false, sameSite: "Strict" },
+    { name: "nkj_session", value: "responsive-layout-test-session", domain: "127.0.0.1", path: "/api", httpOnly: true, secure: false, sameSite: "Lax" },
+    { name: "nkj_csrf", value: "responsive-layout-test-csrf", domain: "127.0.0.1", path: "/", httpOnly: false, secure: false, sameSite: "Strict" },
   ]);
   await page.addInitScript(() => {
     localStorage.setItem("nkj_auth_active", "1");
@@ -1401,8 +1401,8 @@ async function testOwnerSidebar(browser) {
       localStorage.setItem("nkj_user", "admin2026");
     });
     await context.addCookies([
-      { name: "nkj_session", value: "responsive-sidebar-session", url: BASE_URL, path: "/api", httpOnly: true, secure: false, sameSite: "Lax" },
-      { name: "nkj_csrf", value: "responsive-sidebar-csrf", url: BASE_URL, path: "/", httpOnly: false, secure: false, sameSite: "Strict" },
+      { name: "nkj_session", value: "responsive-sidebar-session", domain: "127.0.0.1", path: "/api", httpOnly: true, secure: false, sameSite: "Lax" },
+      { name: "nkj_csrf", value: "responsive-sidebar-csrf", domain: "127.0.0.1", path: "/", httpOnly: false, secure: false, sameSite: "Strict" },
     ]);
     await page.goto(BASE_URL + "/dashboard", { waitUntil: "domcontentloaded" });
     try {
