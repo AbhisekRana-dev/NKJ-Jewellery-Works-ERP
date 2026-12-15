@@ -44,18 +44,10 @@ public class WebConfig implements WebMvcConfigurer {
                 "http://172.24.*:*", "http://172.25.*:*", "http://172.26.*:*", "http://172.27.*:*",
                 "http://172.28.*:*", "http://172.29.*:*", "http://172.30.*:*", "http://172.31.*:*"
         };
-        // Always allow the exact Netlify site and this site's deploy-preview
-        // hostname family. Netlify proxies /api requests to the Render API, but
-        // forwards the browser Origin header; without these patterns Spring
-        // rejects the password-unlock OPTIONS preflight as "Invalid CORS request".
-        // These patterns are scoped to this project's Netlify site (never "*").
-        String[] nkjNetlifyOrigins = {
-                "https://nkj-jewellery-works-erp.netlify.app",
-                "https://deploy-preview-*--nkj-jewellery-works-erp.netlify.app"
-        };
-        Stream<String> originStream = Stream.concat(
-                Arrays.stream(configuredOrigins),
-                Arrays.stream(nkjNetlifyOrigins));
+        // Trust only explicit environment-configured origins.
+        // Production uses the Vercel same-origin /api proxy; preview origins
+        // should be added explicitly when they are intentionally enabled.
+        Stream<String> originStream = Arrays.stream(configuredOrigins);
         if (allowPrivateHttpMobileUploads) {
             originStream = Stream.concat(originStream, Arrays.stream(privateLanOrigins));
         }
@@ -81,14 +73,18 @@ public class WebConfig implements WebMvcConfigurer {
         registry.addMapping("/api/**")
                 .allowedOriginPatterns(allowedOrigins)
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
-                .allowedHeaders("*")
-                .maxAge(3600);
+                .allowedHeaders("Accept", "Authorization", "Content-Type", "X-NKJ-CSRF",
+                        "X-NKJ-Client-Id", "X-NKJ-Rate-Edit-Token",
+                        "X-Owner-Session-Manager", "X-Setup-Token")
+                .allowCredentials(true)
+                .maxAge(600);
     }
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(auth)
-                .addPathPatterns("/api/admin/**", "/api/invoices", "/api/invoices/**", "/api/events", "/api/auth/activity");
+                .addPathPatterns("/api/admin/**", "/api/invoices", "/api/invoices/**", "/api/events",
+                        "/api/auth/activity", "/api/auth/logout", "/api/auth/sessions/**");
         registry.addInterceptor(realtimeMutationInterceptor)
                 .addPathPatterns("/api/**");
     }
