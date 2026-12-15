@@ -255,7 +255,7 @@ jobs:
           INVOICE_PIN_HASH: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
           DESIGNS_MOBILE_UPLOAD_BASE_URL: https://nkj-ci.example
         run: |
-          java -jar target/nkj-billing-1.0.0.jar --spring.flyway.target=19 > /tmp/nkj-v19.log 2>&1 &
+          java -jar target/nkj-billing-1.0.0.jar --spring.flyway.target=19 --spring.jpa.hibernate.ddl-auto=none > /tmp/nkj-v19.log 2>&1 &
           echo $! > /tmp/nkj-backend.pid
           for attempt in $(seq 1 90); do
             if psql "postgresql://postgres:postgres@localhost:5432/nkj_test" -tAc "SELECT COUNT(*) FROM flyway_schema_history WHERE version='19' AND success=true" 2>/dev/null | grep -q '^1$'; then
@@ -592,24 +592,27 @@ jobs:
             -X POST http://localhost:8086/api/auth/verify \
             -H 'Content-Type: application/json' \
             --data "{\"challengeId\":\"$CHALLENGE_ID\",\"code\":\"$OTP\"}"
-          grep -qi '^Set-Cookie: nkj_session=.*HttpOnly.*Secure.*SameSite=Lax' /tmp/nkj-auth-cookie-headers.txt
-          grep -qi '^Set-Cookie: nkj_csrf=.*Secure.*SameSite=Strict' /tmp/nkj-auth-cookie-headers.txt
-          python3 - <<'PY'
+          COOKIE_PAIRS=$(python3 - <<'PY'
           import json
           with open("/tmp/nkj-auth-cookie-body.json", encoding="utf-8") as f:
               payload = json.load(f)
           assert payload.get("username") == "ci-owner"
           assert "token" not in payload, "Browser login must not return an owner bearer token."
-          PY
-          COOKIE_PAIRS=$(python3 - <<'PY'
           with open("/tmp/nkj-auth-cookie-headers.txt", encoding="utf-8") as f:
               headers = f.read().splitlines()
-          def cookie(name):
+          def cookie_header(name):
               prefix = "set-cookie: " + name + "="
-              line = next((item for item in headers if item.lower().startswith(prefix)), None)
-              assert line, "Missing Set-Cookie header for " + name
+              return next((item for item in headers if item.lower().startswith(prefix)), None)
+          session_line = cookie_header("nkj_session")
+          csrf_line = cookie_header("nkj_csrf")
+          assert session_line and csrf_line, "Browser login must issue both session and CSRF cookies."
+          session_flags = {part.strip().lower() for part in session_line.split(";")[1:]}
+          csrf_flags = {part.strip().lower() for part in csrf_line.split(";")[1:]}
+          assert {"httponly", "secure", "samesite=lax"}.issubset(session_flags), "Session cookie attributes are not secure."
+          assert {"secure", "samesite=strict"}.issubset(csrf_flags), "CSRF cookie attributes are not secure."
+          def cookie_value(line):
               return line.split(":", 1)[1].split(";", 1)[0].strip()
-          print(cookie("nkj_session") + ";" + cookie("nkj_csrf"))
+          print(cookie_value(session_line) + ";" + cookie_value(csrf_line))
           PY
           )
           SESSION_COOKIE="${COOKIE_PAIRS%%;*}"
