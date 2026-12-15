@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { Page } from "../../shared/layouts/OwnerShell";
 import { request } from "../../core/api/client";
-import { getRealtimeClientId, useRealtimeRefresh } from "../../core/realtime/realtime";
+import { useRealtimeRefresh } from "../../core/realtime/realtime";
 import { useAuth } from "../../core/auth/AuthProvider";
 import { QRCodeSVG } from "qrcode.react";
 import "./JewelleryDesignsPage.css";
@@ -18,32 +18,12 @@ const API_BASE = (import.meta.env.VITE_API_BASE_URL || "/api").replace(/\/$/, ""
 const normalizeCollectionKey = (value) => String(value || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 async function uploadAdminMultipart(path, formData) {
-  const token = window.localStorage.getItem("nkj_token");
-  const response = await fetch(`${API_BASE}${path}`, {
+  return request(path, {
     method: "POST",
-    headers: {
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      "X-NKJ-Client-Id": getRealtimeClientId(),
-      Accept: "application/json",
-    },
     body: formData,
   });
-  const raw = await response.text();
-  let result = {};
-  if (raw) {
-    try { result = JSON.parse(raw); }
-    catch { result = { message: raw }; }
-  }
-  if (response.status === 401) {
-    window.localStorage.removeItem("nkj_token");
-    window.localStorage.removeItem("nkj_user");
-    window.dispatchEvent(new Event("nkj:session-expired"));
-  }
-  if (!response.ok) {
-    throw new Error(result.message || `Image upload failed (${response.status}).`);
-  }
-  return result;
 }
+
 const API_ORIGIN = API_BASE.endsWith("/api") ? API_BASE.slice(0, -4) : API_BASE;
 const assetUrl = (path) => {
   if (!path || typeof path !== "string") return "";
