@@ -31,7 +31,9 @@ export async function request(path, options = {}) {
   const authenticated = localStorage.getItem("nkj_auth_active") === "1";
   const headers = {
     Accept: "application/json",
-    ...(options.body ? { "Content-Type": "application/json" } : {}),
+    ...(options.body && !(typeof FormData !== "undefined" && options.body instanceof FormData)
+      ? { "Content-Type": "application/json" }
+      : {}),
     ...(options.headers || {}),
   };
   const method = String(fetchOptions.method || "GET").toUpperCase();
