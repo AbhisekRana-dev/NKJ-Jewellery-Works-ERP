@@ -36,6 +36,9 @@ public class AuthController {
     @Value("${nkj.auth.cookie-secure:true}")
     private boolean secureCookies;
 
+    @Value("${nkj.auth.api-token-enabled:false}")
+    private boolean apiTokenEndpointEnabled;
+
     public AuthController(AuthService auth, JdbcTemplate jdbc) {
         this.auth = auth;
         this.jdbc = jdbc;
@@ -81,6 +84,9 @@ public class AuthController {
      */
     @PostMapping("/verify-token")
     public Map<String,Object> verifyToken(@RequestBody Verify x, HttpServletRequest request) {
+        if (!apiTokenEndpointEnabled) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Token-based API login is disabled.");
+        }
         String token = auth.verify(x.challengeId(), x.code(),
                 request.getHeader("User-Agent"), clientIp(request));
         return Map.of("token", token, "username", auth.getUsername());
