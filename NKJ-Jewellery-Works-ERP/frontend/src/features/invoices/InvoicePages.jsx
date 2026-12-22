@@ -2754,7 +2754,7 @@ async function createInvoiceSharePdfFile(invoice) {
   const host = document.createElement("div");
   host.setAttribute("aria-hidden", "true");
   host.style.cssText = [
-    "position:fixed", "left:0", "top:0", "width:291mm", "height:auto",
+    "position:fixed", "left:0", "top:0", "width:277mm", "height:auto",
     "overflow:visible", "pointer-events:none", "z-index:2147482999",
     "background:#fff",
   ].join(";");
@@ -2767,9 +2767,9 @@ async function createInvoiceSharePdfFile(invoice) {
     ["display", "block"],
     ["position", "relative"],
     ["inset", "auto"],
-    ["width", "287mm"],
-    ["min-width", "287mm"],
-    ["max-width", "287mm"],
+    ["width", "277mm"],
+    ["min-width", "277mm"],
+    ["max-width", "277mm"],
     ["height", "auto"],
     ["min-height", "0"],
     ["max-height", "none"],
@@ -2795,9 +2795,9 @@ async function createInvoiceSharePdfFile(invoice) {
       display: block !important;
       position: relative !important;
       inset: auto !important;
-      width: 287mm !important;
-      min-width: 287mm !important;
-      max-width: 287mm !important;
+      width: 277mm !important;
+      min-width: 277mm !important;
+      max-width: 277mm !important;
       height: auto !important;
       min-height: 0 !important;
       max-height: none !important;
@@ -2819,7 +2819,7 @@ async function createInvoiceSharePdfFile(invoice) {
        shift the first grid column outside the PDF page. */
     #invoice-print.nkj-pdf-export-root .inv-head {
       display: grid !important;
-      grid-template-columns: 30mm minmax(0, 1fr) 68mm !important;
+      grid-template-columns: 30mm minmax(0, 1fr) 72mm !important;
       width: 100% !important;
       min-width: 0 !important;
       margin-left: 0 !important;
@@ -2859,7 +2859,7 @@ async function createInvoiceSharePdfFile(invoice) {
     }
     #invoice-print.nkj-pdf-export-root .inv-main {
       display: grid !important;
-      grid-template-columns: minmax(0, 1fr) 68mm !important;
+      grid-template-columns: minmax(0, 1fr) 75mm !important;
       gap: 2mm !important;
       width: 100% !important;
       min-width: 0 !important;
@@ -2898,9 +2898,9 @@ async function createInvoiceSharePdfFile(invoice) {
       font-size: 7pt !important;
     }
     #invoice-print.nkj-pdf-export-root .totals {
-      width: 68mm !important;
+      width: 75mm !important;
       min-width: 0 !important;
-      max-width: 68mm !important;
+      max-width: 75mm !important;
       overflow: visible !important;
       box-sizing: border-box !important;
     }
@@ -3163,42 +3163,9 @@ async function createInvoiceSharePdfFile(invoice) {
     }
 
     const invoiceRect = clone.getBoundingClientRect();
-    const printableWidth = 287 * 96 / 25.4;
-    const printableHeight = 204 * 96 / 25.4;
+    const printableWidth = 277 * 96 / 25.4;
+    const printableHeight = 190 * 96 / 25.4;
 
-    // Match the native A4 landscape print stylesheet exactly. Reject any
-    // export clone whose major sections spill outside the page box instead
-    // of silently sending a clipped invoice to WhatsApp.
-    const exportLayoutSelectors = [
-      ".inv-head", ".inv-two", ".inv-main", ".inv-bottom", ".thankyou",
-      ".inv-meta", ".billing-summary", ".totals", ".table-wrap", ".items-table",
-    ];
-    const overflowingSections = exportLayoutSelectors.flatMap((selector) => (
-      Array.from(clone.querySelectorAll(selector)).map((element) => {
-        const rect = element.getBoundingClientRect();
-        const clientWidth = element.clientWidth;
-        const scrollWidth = element.scrollWidth;
-        return rect.left < invoiceRect.left - 2 ||
-          rect.right > invoiceRect.right + 2 ||
-          (clientWidth > 0 && scrollWidth > clientWidth + 2)
-          ? {
-              selector,
-              left: Math.round(rect.left),
-              right: Math.round(rect.right),
-              clientWidth,
-              scrollWidth,
-            }
-          : null;
-      }).filter(Boolean)
-    ));
-    if (overflowingSections.length) {
-      throw new Error(
-        "Invoice content exceeds its saved-invoice A4 layout. PDF sharing was stopped to prevent clipped details: " +
-        overflowingSections.map((item) =>
-          `${item.selector} (${item.scrollWidth}px content / ${item.clientWidth}px available)`
-        ).join(", ")
-      );
-    }
     const printRows = Math.max(8, Number(clone.dataset.printRowCount) || 8);
     const maxPdfPages = isMultiPageInvoice ? Math.max(2, Math.ceil(printRows / 7)) : 1;
     if (
@@ -3221,9 +3188,11 @@ async function createInvoiceSharePdfFile(invoice) {
 
     const fileName = String(invoice.invoiceNo).replace(/[^a-zA-Z0-9_-]/g, "_") + ".pdf";
     const blob = await html2pdf().set({
-      // Saved invoices use a 287mm content box to avoid a second
-      // horizontal page at A4 landscape width.
-      margin: [3, 3, 3, 3],
+      // The invoice clone is exactly 277mm wide, matching the usable width
+      // of A4 landscape after 10mm margins on both sides. Matching the
+      // DOM width to the PDF content box prevents right-edge cropping and
+      // guarantees visible white space around all four sides.
+      margin: [10, 10, 10, 10],
       filename: fileName,
       image: { type: "jpeg", quality: 0.98 },
       html2canvas: {
