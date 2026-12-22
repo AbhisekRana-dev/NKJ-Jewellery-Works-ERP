@@ -1980,6 +1980,14 @@ async function testPublicNavigation(browser) {
     await waitForServer(server);
     browser = await chromium.launch({ headless: true });
 
+    // A focused desktop navbar run can be used before the longer full-page
+    // responsive sweep, so the expanded/collapsed sidebar regression fails fast.
+    if (process.argv.includes("--owner-navbar-only")) {
+      await testOwnerDesktopNavbarLayout(browser);
+      process.stdout.write("PASS expanded/collapsed owner desktop navbar layout.\\n");
+      return;
+    }
+
     // Run the Ctrl+P page-count regression first so failures surface before
     // the much larger all-routes responsive sweep.
     await testNewInvoiceNativePrintSinglePage(browser);
