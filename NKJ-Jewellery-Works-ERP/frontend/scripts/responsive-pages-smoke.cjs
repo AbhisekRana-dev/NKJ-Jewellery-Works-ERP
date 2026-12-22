@@ -2171,7 +2171,7 @@ async function testCustomersDashboard(browser) {
       const importFile = {
         name: "nkj-customer-import.csv",
         mimeType: "text/csv",
-        buffer: Buffer.from("Customer Name,Mobile,Address,Notes\\nIMPORT QA CUSTOMER,9000012346,Jhargram,Imported via customer CSV\\n"),
+        buffer: Buffer.from("Customer Name,Mobile,Address,Notes\nIMPORT QA CUSTOMER,9000012346,Jhargram,Imported via customer CSV\n"),
       };
       await page.locator('input[type="file"][accept=".csv,.txt,text/csv"]').setInputFiles(importFile);
       await page.getByText(/Import completed:/).waitFor({ state: "visible", timeout: 8000 });
