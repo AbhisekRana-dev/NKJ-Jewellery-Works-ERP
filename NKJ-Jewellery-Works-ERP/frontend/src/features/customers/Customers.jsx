@@ -676,6 +676,11 @@ export default function Customers() {
     navigate("/saved-invoices?invoiceId=" + encodeURIComponent(invoice.id));
   };
 
+  const openSavedInvoicePdf = (invoice) => {
+    if (!invoice?.id) return;
+    navigate("/saved-invoices?invoiceId=" + encodeURIComponent(invoice.id) + "&action=print");
+  };
+
   const callCustomer = (customer) => {
     const phone = phoneDigits(customer?.phone);
     if (phone.length !== 10) return;
@@ -753,7 +758,7 @@ export default function Customers() {
                           <td>
                             <div className="nkj-customer-compact-actions">
                               <button type="button" title="View saved invoice" aria-label={"View " + invoice.invoiceNo} onClick={() => openSavedInvoice(invoice)}><Eye size={15} /></button>
-                              <button type="button" title="Open invoice to print or save PDF" aria-label={"Open PDF for " + invoice.invoiceNo} onClick={() => openSavedInvoice(invoice)}><FileText size={15} /></button>
+                              <button type="button" title="Download / Print invoice PDF" aria-label={"Open PDF for " + invoice.invoiceNo} onClick={() => openSavedInvoicePdf(invoice)}><Download size={15} /></button>
                             </div>
                           </td>
                         </tr>
