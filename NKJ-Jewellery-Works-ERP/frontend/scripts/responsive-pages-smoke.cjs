@@ -631,6 +631,12 @@ async function verifyRealSharedPdf(page) {
   const pageHeight = Number(mediaBox[4]) - Number(mediaBox[2]);
   assert(pageWidth > pageHeight && pageWidth >= 840 && pageHeight >= 590,
     "The actual shared PDF is not A4 landscape: " + JSON.stringify({ pageWidth, pageHeight }));
+  assert(Math.abs(pageWidth - 841.89) <= 2 && Math.abs(pageHeight - 595.28) <= 2,
+    "The shared PDF page size must match exact A4 landscape dimensions: " +
+    JSON.stringify({ pageWidth, pageHeight }));
+  const sharedPageCount = [...captured.header.matchAll(/\/Type\\s*\\/Page\\b/g)].length;
+  assert(sharedPageCount === 1,
+    "The controlled invoice must be shared as exactly one A4 page, not " + sharedPageCount + ".");
 }
 
 async function verifyInvoicePrintPdf(page, invoiceKind) {
