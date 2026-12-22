@@ -2210,8 +2210,13 @@ async function testCustomersDashboard(browser) {
       const filteredCustomerRows = testCase.mobile
         ? page.locator(".nkj-customer-mobile-card")
         : page.locator(".nkj-customer-table tbody tr");
-      await filteredCustomerRows.filter({ hasText: "AMAN ASLAM" }).first()
-        .waitFor({ state: "visible", timeout: 5000 });
+      await page.waitForFunction(({ selector, expectedText }) => {
+        const rows = Array.from(document.querySelectorAll(selector));
+        return rows.length === 1 && rows[0].textContent.includes(expectedText);
+      }, {
+        selector: testCase.mobile ? ".nkj-customer-mobile-card" : ".nkj-customer-table tbody tr",
+        expectedText: "AMAN ASLAM",
+      }, { timeout: 5000 });
       assert(await filteredCustomerRows.count() === 1,
         testCase.name + " customer search did not filter the real customer list.");
       await page.locator(".nkj-customer-reset").click();
