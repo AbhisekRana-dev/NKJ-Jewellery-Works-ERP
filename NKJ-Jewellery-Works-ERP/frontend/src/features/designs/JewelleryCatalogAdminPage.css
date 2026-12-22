@@ -2181,3 +2181,33 @@
   .nkj-qr-upload-modal > footer button { flex: 1 1 42%; }
   .nkj-qr-upload-modal > footer .nkj-qr-upload-close-footer { flex-basis: 100%; }
 }
+
+
+/*
+ * The QR uploader is a floating panel, not a blocking modal. The backdrop
+ * remains visually transparent and lets pointer events pass through, so the
+ * exact button that opened it remains clickable and can toggle it closed.
+ * The dialog itself still receives clicks; other outside clicks dismiss it.
+ */
+.nkj-qr-upload-backdrop {
+  display: grid;
+  place-items: start end !important;
+  padding: clamp(12px, 2.5vw, 28px) !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  pointer-events: none !important;
+}
+.nkj-qr-upload-modal {
+  pointer-events: auto;
+  margin: 0;
+}
+@media (max-width: 620px) {
+  .nkj-qr-upload-backdrop {
+    place-items: start center !important;
+    padding: 10px !important;
+  }
+  .nkj-qr-upload-modal {
+    width: min(100%, 430px);
+    max-height: min(68dvh, 560px);
+  }
+}
