@@ -3154,8 +3154,8 @@ async function createInvoiceSharePdfFile(invoice) {
 
     const fileName = String(invoice.invoiceNo).replace(/[^a-zA-Z0-9_-]/g, "_") + ".pdf";
     const blob = await html2pdf().set({
-      // Match the native browser print stylesheet: A4 landscape with 3mm
-      // margins and a 291mm-wide invoice content box.
+      // Saved invoices use a 287mm content box to avoid a second
+      // horizontal page at A4 landscape width.
       margin: [3, 3, 3, 3],
       filename: fileName,
       image: { type: "jpeg", quality: 0.98 },
