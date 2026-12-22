@@ -1885,10 +1885,11 @@ jobs:
               f"/api/admin/design-upload-sessions?designId={design_pk}",
               "POST",
               token=TOKEN,
-              extra_headers={"Origin": "http://localhost:5173"}
+              extra_headers={"Origin": "https://nkj-jewellery-works-erp.vercel.app"}
           )
           assert qr["uploadMode"] == "UPDATE_DESIGN_IMAGES"
           assert int(qr["targetDesignId"]) == design_pk
+          assert qr["uploadUrl"].startswith("https://nkj-jewellery-works-erp.vercel.app/mobile-design-upload/"), "QR must use the active HTTPS Vercel browser origin, not a stale configured domain."
           assert qr["designId"] == original_design_id
           session_id = qr["sessionId"]
           token = qr["uploadUrl"].rsplit("/", 1)[-1]
@@ -1962,8 +1963,9 @@ jobs:
               f"/api/admin/design-upload-sessions?designId={design_pk}",
               "POST",
               token=TOKEN,
-              extra_headers={"Origin": "http://localhost:5173"}
+              extra_headers={"Origin": "https://nkj-jewellery-works-erp.vercel.app"}
           )
+          assert second_qr["uploadUrl"].startswith("https://nkj-jewellery-works-erp.vercel.app/mobile-design-upload/"), "Regenerated QR must also use the active HTTPS Vercel origin."
           second_token = second_qr["uploadUrl"].rsplit("/", 1)[-1]
           ok("/api/auth/logout", "POST", token=TOKEN)
           revoked = ok(f"/api/mobile-design-upload/{second_token}", token=None)
