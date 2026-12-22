@@ -2146,12 +2146,13 @@ async function testCustomersDashboard(browser) {
         testCase.name + " Edit Customer did not call the existing customer update API.");
 
       // Deletion is available only when there are no invoice, booking or ledger references.
+      const deleteDialog = page.waitForEvent("dialog").then((dialog) => dialog.accept());
       if (testCase.mobile) {
         await page.locator(".nkj-customer-mobile-card").nth(1).locator("button").last().click();
       } else {
         await page.locator(".nkj-customer-table tbody tr").nth(1).locator('button[aria-label="Delete customer"]').click();
       }
-      page.once("dialog", (dialog) => dialog.accept());
+      await deleteDialog;
       assert(apiCalls.some((call) => call.method === "DELETE"),
         testCase.name + " Delete Customer did not call the existing delete API.");
 
