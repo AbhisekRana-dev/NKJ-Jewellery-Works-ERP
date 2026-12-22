@@ -5564,3 +5564,16 @@ body.nkj-owner-layout .nkj-saved-panel .nkj-saved-table .empty {
     box-shadow: none !important;
   }
 }
+
+
+/* Keep invoice row removal controls comfortably tappable on touch screens. */
+.items-table td:last-child .icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+}

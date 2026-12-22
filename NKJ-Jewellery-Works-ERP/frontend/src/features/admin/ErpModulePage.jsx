@@ -1,6 +1,6 @@
 import "./ErpModulePage.css";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Plus, Search, Pencil, Trash2, X, Save, Printer, Package, Gem, Users, ShieldCheck, Clock3, Hammer, CalendarCheck, ClipboardList, CalendarDays, CheckCircle2, XCircle, ChevronLeft, ChevronRight } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, X, Save, Printer, Package, Gem, Users, ShieldCheck, Clock3, Hammer, CalendarCheck, ClipboardList, CalendarDays, CheckCircle2, XCircle, ChevronLeft, ChevronRight, Receipt } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Page } from "../../shared/layouts/OwnerShell";
 import { money } from "../../shared/utils/formatters";
@@ -72,6 +72,42 @@ const display = (key, value) => {
   return String(value);
 };
 
+const indiaMonthKey = (value) => {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+  }).formatToParts(date).map((part) => [part.type, part.value]));
+  return `${parts.year}-${parts.month}`;
+};
+
+const formatCustomerInvoiceDate = (value) => {
+  if (!value) return "—";
+  const raw = String(value).slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return String(value);
+  const date = new Date(`${raw}T00:00:00+05:30`);
+  return Number.isNaN(date.getTime())
+    ? String(value)
+    : date.toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      timeZone: "Asia/Kolkata",
+    });
+};
+
+const getCustomerInvoiceStatus = (invoice) => {
+  const total = Number(invoice?.grandTotal || 0);
+  const paid = Number(invoice?.totalPaid || 0);
+  const due = Number(invoice?.dueAmount ?? Math.max(0, total - paid));
+  if (total > 0 && due <= 0.01) return "PAID";
+  if (paid > 0.01) return "PARTIAL";
+  return "PENDING";
+};
+
 export default function ErpModulePage({ module }) {
   const config = moduleConfig[module];
   const formFields = module === "bookings"
@@ -82,6 +118,13 @@ export default function ErpModulePage({ module }) {
   const [rows, setRows] = useState([]);
   const [staffOptions, setStaffOptions] = useState([]);
   const [salaryOptions, setSalaryOptions] = useState([]);
+  const [totalInvoiceCount, setTotalInvoiceCount] = useState(null);
+  const [invoiceCountError, setInvoiceCountError] = useState("");
+  const [customerInvoices, setCustomerInvoices] = useState([]);
+  const [customerInvoiceLoading, setCustomerInvoiceLoading] = useState(false);
+  const [customerInvoiceError, setCustomerInvoiceError] = useState("");
+  const [invoiceHistoryRefreshKey, setInvoiceHistoryRefreshKey] = useState(0);
+  const [selectedCustomerId, setSelectedCustomerId] = useState(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const staffFilter = searchParams.get("staffId") || "";
   const staffLinkedModule = ["attendance", "leaves", "salary", "salary-payments"].includes(module);
@@ -109,14 +152,30 @@ export default function ErpModulePage({ module }) {
     try {
       const needsStaffLookup = ["attendance", "salary", "leaves", "salary-payments"].includes(module);
       const needsSalaryLookup = module === "salary-payments";
-      const [data, staffData, salaryData] = await Promise.all([
+      const invoiceCountRequest = module === "customers"
+        ? request("/invoices/count")
+            .then((value) => ({ value }))
+            .catch((invoiceError) => ({ error: invoiceError }))
+        : Promise.resolve(null);
+      const [data, staffData, salaryData, invoiceCountResult] = await Promise.all([
         request(`/admin/modules/${config.api}`),
         needsStaffLookup ? request("/admin/modules/staff") : Promise.resolve([]),
         needsSalaryLookup ? request("/admin/modules/salary") : Promise.resolve([]),
+        invoiceCountRequest,
       ]);
       setRows(Array.isArray(data) ? data : []);
       if (needsStaffLookup) setStaffOptions(Array.isArray(staffData) ? staffData : []);
       if (needsSalaryLookup) setSalaryOptions(Array.isArray(salaryData) ? salaryData : []);
+      if (module === "customers") {
+        setInvoiceHistoryRefreshKey((current) => current + 1);
+        if (invoiceCountResult?.error) {
+          setTotalInvoiceCount(null);
+          setInvoiceCountError(invoiceCountResult.error.message || "Total invoice count could not be loaded.");
+        } else {
+          setTotalInvoiceCount(Number(invoiceCountResult?.value?.invoiceCount ?? 0));
+          setInvoiceCountError("");
+        }
+      }
     } catch (e) {
       setError(e.message || "Could not load records.");
     } finally {
@@ -125,17 +184,50 @@ export default function ErpModulePage({ module }) {
   }, [config.api, module]);
 
   useEffect(() => { load(); }, [load]);
-  useRealtimeRefresh(load, [config.api, "dashboard", "reports", "transactions", "cashbook"]);
+  useRealtimeRefresh(load, module === "customers" ? [config.api, "invoices", "dashboard", "reports", "transactions", "cashbook"] : [config.api, "dashboard", "reports", "transactions", "cashbook"]);
   useEffect(() => {
     if (module !== "customers") return undefined;
     const refreshCustomers = () => { load(); };
     window.addEventListener("nkj:customers-updated", refreshCustomers);
     return () => window.removeEventListener("nkj:customers-updated", refreshCustomers);
   }, [module, load]);
+
+  useEffect(() => {
+    if (module !== "customers" || selectedCustomerId == null) {
+      setCustomerInvoices([]);
+      setCustomerInvoiceLoading(false);
+      setCustomerInvoiceError("");
+      return undefined;
+    }
+    let active = true;
+    setCustomerInvoiceLoading(true);
+    setCustomerInvoiceError("");
+    request(`/invoices/by-customer/${encodeURIComponent(selectedCustomerId)}`)
+      .then((data) => {
+        if (active) setCustomerInvoices(Array.isArray(data) ? data : []);
+      })
+      .catch((invoiceError) => {
+        if (active) {
+          setCustomerInvoices([]);
+          setCustomerInvoiceError(invoiceError.message || "Could not load this customer's invoice history.");
+        }
+      })
+      .finally(() => {
+        if (active) setCustomerInvoiceLoading(false);
+      });
+    return () => { active = false; };
+  }, [module, selectedCustomerId, invoiceHistoryRefreshKey]);
   useEffect(() => {
     setRows([]);
     setStaffOptions([]);
     setSalaryOptions([]);
+    setTotalInvoiceCount(null);
+    setInvoiceCountError("");
+    setCustomerInvoices([]);
+    setCustomerInvoiceLoading(false);
+    setCustomerInvoiceError("");
+    setInvoiceHistoryRefreshKey(0);
+    setSelectedCustomerId(null);
     setForm(emptyForm(config.fields));
     setEditingId(null);
     setShowForm(false);
@@ -164,6 +256,10 @@ export default function ErpModulePage({ module }) {
       return matchesSearch && matchesStaff;
     });
   }, [rows, search, staffLinkedModule, staffFilter]);
+
+  const selectedCustomer = module === "customers"
+    ? rows.find((row) => String(row.id) === String(selectedCustomerId)) || null
+    : null;
 
   const auditPageCount = auditDeleteOnly
     ? Math.max(1, Math.ceil(filtered.length / auditPageSize))
@@ -401,8 +497,17 @@ export default function ErpModulePage({ module }) {
   };
 
   const showActions = auditDeleteOnly || (!config.readOnly && !config.appendOnly) || module === "bookings";
-  const columnCount = config.columns.length + (showActions ? 1 : 0) + (auditDeleteOnly ? 1 : 0);
-  const stats = module === "inventory" ? [
+  const tableColumns = module === "customers"
+    ? [...config.columns, ["invoiceCount", "Total Invoices"]]
+    : config.columns;
+  const columnCount = tableColumns.length + (showActions ? 1 : 0) + (auditDeleteOnly ? 1 : 0);
+  const currentIndiaMonth = indiaMonthKey(new Date());
+  const stats = module === "customers" ? [
+    ["Total Customers", rows.length, Users],
+    ["Total Invoices", invoiceCountError ? "—" : (totalInvoiceCount ?? 0).toLocaleString("en-IN"), Receipt],
+    ["Repeat Customers", rows.filter((row) => Number(row.invoiceCount || 0) > 1).length, CalendarCheck],
+    ["New This Month", rows.filter((row) => indiaMonthKey(row.createdAt) === currentIndiaMonth).length, Plus]
+  ] : module === "inventory" ? [
     ["Total Items", rows.length, Package], ["Gold Items", rows.filter(x=>String(x.metalType).toUpperCase()==="GOLD").length, Gem],
     ["Silver Items", rows.filter(x=>String(x.metalType).toUpperCase()==="SILVER").length, Gem], ["In Stock", rows.filter(x=>String(x.status).toUpperCase()==="IN_STOCK").length, ShieldCheck]
   ] : module === "karigars" ? [
@@ -597,7 +702,7 @@ export default function ErpModulePage({ module }) {
           </div>
           <div className="nkj-module-actions">
             
-            {!config.readOnly && !config.singleRecord && <button className="primary" onClick={startCreate}><Plus size={17} /> Add Record</button>}
+            {!config.readOnly && !config.singleRecord && <button className="primary" onClick={startCreate}><Plus size={17} /> {module === "customers" ? "Add Customer" : "Add Record"}</button>}
           </div>
         </div>
 
@@ -621,7 +726,7 @@ export default function ErpModulePage({ module }) {
             </label>
           )}
           <Search size={18} />
-          <input value={search} onChange={(event) => { setSearch(event.target.value); if (auditDeleteOnly) { setAuditPage(1); setSelectedAuditIds([]); } }} placeholder={`Search ${config.title.toLowerCase()}...`} />
+          <input value={search} onChange={(event) => { setSearch(event.target.value); if (auditDeleteOnly) { setAuditPage(1); setSelectedAuditIds([]); } }} placeholder={module === "customers" ? "Search customer name, mobile or Customer ID..." : `Search ${config.title.toLowerCase()}...`} />
           <span>{filtered.length} records</span>
         </div>
 
@@ -847,7 +952,7 @@ export default function ErpModulePage({ module }) {
               <thead>
                 <tr>
                   {auditDeleteOnly && <th className="nkj-audit-select-column" aria-label="Select record" />}
-                  {config.columns.map(([key, label]) => <th key={key}>{label}</th>)}
+                  {tableColumns.map(([key, label]) => <th key={key}>{label}</th>)}
                   {showActions && <th>Actions</th>}
                 </tr>
               </thead>
@@ -865,8 +970,21 @@ export default function ErpModulePage({ module }) {
                         />
                       </td>
                     )}
-                    {config.columns.map(([key]) => <td key={key}>
-                      {key === "staffName" && row.staffId
+                    {tableColumns.map(([key]) => <td key={key}>
+                      {module === "customers" && key === "invoiceCount" ? (
+                        <button
+                          type="button"
+                          className="nkj-customer-invoice-count"
+                          onClick={() => setSelectedCustomerId(row.id)}
+                          disabled={loading}
+                          title={`View all invoices for ${row.name || "this customer"}`}
+                          aria-label={`View ${Number(row.invoiceCount || 0)} invoices for ${row.name || "this customer"}`}
+                        >
+                          <Receipt size={14} />
+                          <strong>{Number(row.invoiceCount || 0).toLocaleString("en-IN")}</strong>
+                          <span>View</span>
+                        </button>
+                      ) : key === "staffName" && row.staffId
                         ? <Link className="nkj-module-staff-link" to={`/staff?staffId=${row.staffId}`}>{row[key] || "Staff member"}</Link>
                         : module === "leaves" && key === "status"
                           ? <span className={`nkj-status-pill ${String(row.status || "").toLowerCase()}`}>{String(row.status || "PENDING").replaceAll("_", " ")}</span>
@@ -912,6 +1030,121 @@ export default function ErpModulePage({ module }) {
                 Next <ChevronRight size={16} />
               </button>
             </div>
+          </div>
+        )}
+        {module === "customers" && selectedCustomer && (
+          <div
+            className="nkj-customer-invoices-backdrop"
+            role="presentation"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) setSelectedCustomerId(null);
+            }}
+          >
+            <section
+              className="nkj-customer-invoices-drawer"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="nkj-customer-invoices-title"
+            >
+              <header className="nkj-customer-drawer-header">
+                <div className="nkj-customer-avatar" aria-hidden="true">
+                  {String(selectedCustomer.name || "C").trim().slice(0, 1).toUpperCase()}
+                </div>
+                <div className="nkj-customer-drawer-heading">
+                  <span className="eyebrow">CUSTOMER INVOICE HISTORY</span>
+                  <h3 id="nkj-customer-invoices-title">{selectedCustomer.name || "Customer"}</h3>
+                  <span className="nkj-business-code">{selectedCustomer.customerCode || `NKJ-CUS-${String(selectedCustomer.id).padStart(6, "0")}`}</span>
+                </div>
+                <button
+                  type="button"
+                  className="nkj-customer-drawer-close"
+                  onClick={() => setSelectedCustomerId(null)}
+                  aria-label="Close customer invoice history"
+                >
+                  <X size={20} />
+                </button>
+              </header>
+
+              <div className="nkj-customer-contact-card">
+                <div><span>Mobile number</span><strong>{selectedCustomer.phone || "Not provided"}</strong></div>
+                <div><span>Address</span><strong>{selectedCustomer.address || "Not provided"}</strong></div>
+              </div>
+
+              <div className="nkj-customer-invoice-summary">
+                <Receipt size={21} />
+                <div>
+                  <span>Total Invoices</span>
+                  <strong>{customerInvoiceLoading ? "…" : customerInvoiceError ? "—" : customerInvoices.length.toLocaleString("en-IN")}</strong>
+                </div>
+              </div>
+
+              {customerInvoiceError ? (
+                <p className="nkj-customer-invoice-error" role="alert">{customerInvoiceError}</p>
+              ) : customerInvoiceLoading ? (
+                <div className="nkj-customer-invoice-empty" role="status">
+                  <Receipt size={30} />
+                  <strong>Loading invoice history…</strong>
+                  <p>Getting the saved invoices for this customer.</p>
+                </div>
+              ) : (
+                <div className="nkj-customer-invoice-history">
+                  <div className="nkj-customer-invoice-history-heading">
+                    <div>
+                      <h4>Invoice History</h4>
+                      <p>All saved invoices linked to this customer account.</p>
+                    </div>
+                    <span>{customerInvoices.length} {customerInvoices.length === 1 ? "invoice" : "invoices"}</span>
+                  </div>
+                  {customerInvoices.length ? (
+                    <div className="nkj-customer-invoice-table-wrap">
+                      <table className="nkj-customer-invoice-table">
+                        <thead>
+                          <tr>
+                            <th>Invoice No.</th>
+                            <th>Date</th>
+                            <th>Amount</th>
+                            <th>Paid</th>
+                            <th>Due</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {customerInvoices.map((invoice) => {
+                            const status = getCustomerInvoiceStatus(invoice);
+                            return (
+                              <tr key={invoice.id}>
+                                <td><span className="nkj-business-code">{invoice.invoiceNo || "—"}</span></td>
+                                <td>{formatCustomerInvoiceDate(invoice.invoiceDate || invoice.createdAt)}</td>
+                                <td>₹ {money(invoice.grandTotal)}</td>
+                                <td>₹ {money(invoice.totalPaid || 0)}</td>
+                                <td>₹ {money(invoice.dueAmount || 0)}</td>
+                                <td><span className={`nkj-customer-payment-status ${status.toLowerCase()}`}>{status}</span></td>
+                                <td>
+                                  <Link
+                                    className="nkj-customer-open-invoice"
+                                    to={`/saved-invoices?invoiceId=${encodeURIComponent(invoice.id)}`}
+                                    onClick={() => setSelectedCustomerId(null)}
+                                  >
+                                    Open
+                                  </Link>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : (
+                    <div className="nkj-customer-invoice-empty">
+                      <Receipt size={30} />
+                      <strong>No invoices found</strong>
+                      <p>Invoices saved for this customer will appear here automatically.</p>
+                    </div>
+                  )}
+                </div>
+              )}
+            </section>
           </div>
         )}
         {!auditDeleteOnly && (
