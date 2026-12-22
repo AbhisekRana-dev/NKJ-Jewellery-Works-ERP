@@ -245,6 +245,9 @@ export default function JewelleryDesignsPage() {
   const [qrSession, setQrSession] = useState(null);
   const [qrLoading, setQrLoading] = useState(false);
   const [qrError, setQrError] = useState("");
+  const [qrPanelOpen, setQrPanelOpen] = useState(false);
+  const qrPanelRef = useRef(null);
+  const qrToggleButtonRef = useRef(null);
   const [favorites, setFavorites] = useState(loadFavorites);
   const appliedCollectionRef = useRef("");
 
@@ -480,6 +483,7 @@ export default function JewelleryDesignsPage() {
     setDetailLoading(true);
     setEditMode(false);
     setQrSession(null);
+    setQrPanelOpen(false);
     setQrError("");
     setAdminActionError("");
     setAdminActionMessage("");
@@ -568,6 +572,7 @@ export default function JewelleryDesignsPage() {
     setAdminPhotoExpanded(false);
     setEditMode(false);
     setQrSession(null);
+    setQrPanelOpen(false);
     setQrError("");
     setAdminActionError("");
     setAdminActionMessage("");
@@ -592,6 +597,7 @@ export default function JewelleryDesignsPage() {
     }
     clearPendingImages();
     setQrSession(null);
+    setQrPanelOpen(false);
     setSelected(null);
     setEditMode(false);
     setZoomed(false);
@@ -775,6 +781,35 @@ export default function JewelleryDesignsPage() {
       setQrLoading(false);
     }
   };
+
+  const toggleMobileUploadQr = () => {
+    if (qrPanelOpen) {
+      setQrPanelOpen(false);
+      return;
+    }
+    setQrPanelOpen(true);
+    if (!qrSession && !qrLoading) generateMobileUploadQr();
+  };
+
+  const closeMobileUploadQr = () => setQrPanelOpen(false);
+
+  useEffect(() => {
+    if (!qrPanelOpen) return undefined;
+    const handlePointerDown = (event) => {
+      const target = event.target;
+      if (qrPanelRef.current?.contains(target) || qrToggleButtonRef.current?.contains(target)) return;
+      setQrPanelOpen(false);
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") setQrPanelOpen(false);
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [qrPanelOpen]);
 
   useEffect(() => {
     if (!isAdmin || !selected?.id || !qrSession?.sessionId || !["WAITING", "SCANNED"].includes(qrSession.status)) {
@@ -1272,7 +1307,7 @@ export default function JewelleryDesignsPage() {
                       <button type="button" className="archive" onClick={archiveSelectedDesign}>
                         <Trash2 size={18} /> Delete / Archive
                       </button>
-                      <button type="button" className="mobile-upload" onClick={generateMobileUploadQr} disabled={qrLoading}>
+                      <button type="button" ref={qrToggleButtonRef} className="mobile-upload" onClick={toggleMobileUploadQr} aria-expanded={qrPanelOpen} aria-controls="nkj-mobile-upload-qr-panel">
                         {qrLoading ? <LoaderCircle size={16} className="spin" /> : <QrCode size={19} />}
                         Upload from Mobile (QR Code)
                       </button>
@@ -1325,9 +1360,9 @@ export default function JewelleryDesignsPage() {
                       </div>
                     )}
   
-                    {(qrLoading || qrSession || qrError) && (
-                      <div className="nkj-design-mobile-qr-panel">
-                        <div className="nkj-design-mobile-qr-heading"><div><b>Upload from Mobile</b><small>Scan with your phone camera. This link expires in five minutes and accepts one upload.</small></div><Smartphone size={20} /></div>
+                    {qrPanelOpen && (
+                      <div id="nkj-mobile-upload-qr-panel" ref={qrPanelRef} className="nkj-design-mobile-qr-panel">
+                        <div className="nkj-design-mobile-qr-heading"><div><b>Upload from Mobile</b><small>Scan with your phone camera. This link expires in five minutes and accepts one upload.</small></div><button type="button" className="nkj-design-qr-close" onClick={closeMobileUploadQr} aria-label="Close QR code panel" title="Close"><X size={17} /></button></div>
                         {qrLoading && <p className="nkj-design-qr-status"><LoaderCircle size={14} className="spin" /> Generating secure QR code…</p>}
                         {qrError && <p className="nkj-design-admin-feedback error" role="alert">{qrError}</p>}
                         {qrSession && (
