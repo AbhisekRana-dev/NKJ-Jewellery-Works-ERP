@@ -238,12 +238,12 @@ export default function JewelleryCatalogAdminPage() {
   }, [generateQrSession]);
 
   const toggleQrModal = useCallback(() => {
-    if (qrOpenRef.current) {
+    if (qrOpen) {
       closeQrModal();
       return;
     }
     openQrModal();
-  }, [closeQrModal, openQrModal]);
+  }, [qrOpen, closeQrModal, openQrModal]);
 
   const copyQrLink = async () => {
     if (!qrSession?.uploadUrl) return;
@@ -1041,7 +1041,8 @@ export default function JewelleryCatalogAdminPage() {
                   <X size={20} /><span>Close</span>
                 </button>
               </header>
-              <p className="nkj-qr-upload-description">Scan this QR code using your mobile phone to upload jewellery photographs directly to your Jewellery ERP. The link must use an HTTPS address reachable from your phone; localhost is only accessible on this computer.</p>
+              <div className="nkj-qr-upload-scroll">
+              <p className="nkj-qr-upload-description">Scan this QR code using your mobile phone to upload jewellery photographs directly to your Jewellery ERP. The link expires in five minutes and accepts one upload.</p>
 
               <div className="nkj-qr-upload-body">
                 <div className="nkj-qr-code-frame">
@@ -1091,6 +1092,7 @@ export default function JewelleryCatalogAdminPage() {
                 </div>
               )}
               {qrError && <div className="nkj-qr-upload-error" role="alert">{qrError}</div>}
+              </div>
               <footer>
                 <button type="button" onClick={copyQrLink} disabled={!qrSession?.uploadUrl || qrSession.status !== "WAITING"}>
                   {qrCopied ? <CheckCircle2 size={16} /> : <Copy size={16} />}{qrCopied ? "Copied" : "Copy upload link"}
@@ -1098,8 +1100,8 @@ export default function JewelleryCatalogAdminPage() {
                 <button type="button" className="primary" onClick={generateQrSession} disabled={qrLoading || qrSession?.status === "UPLOADED"}>
                   {qrLoading ? <LoaderCircle className="spin" size={16} /> : <RefreshCw size={16} />} Regenerate QR
                 </button>
-                <button type="button" className="nkj-qr-upload-close-footer" onClick={closeQrModal}>
-                  <X size={15} /> Close QR Upload
+                <button type="button" className="nkj-qr-upload-hide-button" onClick={closeQrModal} title="Hide the QR code and revoke this upload session">
+                  <EyeOff size={16} /> Hide QR Code
                 </button>
               </footer>
             </section>
