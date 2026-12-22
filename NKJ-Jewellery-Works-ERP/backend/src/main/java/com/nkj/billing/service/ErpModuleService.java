@@ -2012,6 +2012,20 @@ public class ErpModuleService {
         Definition d = writableDefinition(module);
         lockStaffForLinkedRecord(module, id);
         Map<String,Object> before = jdbc.queryForMap("SELECT * FROM " + d.table() + " WHERE id=? FOR UPDATE", id);
+        if ("customers".equals(module)) {
+            Boolean hasLinkedHistory = jdbc.queryForObject("""
+                SELECT (
+                    EXISTS (SELECT 1 FROM public.invoices WHERE customer_id = ?)
+                    OR EXISTS (SELECT 1 FROM public.customer_ledger WHERE customer_id = ?)
+                    OR EXISTS (SELECT 1 FROM public.pre_booking_bills WHERE customer_id = ?)
+                    OR EXISTS (SELECT 1 FROM public.bookings WHERE customer_id = ?)
+                )
+                """, Boolean.class, id, id, id, id);
+            if (Boolean.TRUE.equals(hasLinkedHistory)) {
+                throw new IllegalArgumentException(
+                    "This customer has linked invoices or financial records and cannot be deleted. Keep the record to preserve business history.");
+            }
+        }
         if ("attendance".equals(module)) {
             if (Boolean.TRUE.equals(before.get("is_locked")) || Boolean.TRUE.equals(before.get("is_system_generated"))
                     || before.get("leave_id") != null) {
