@@ -153,6 +153,7 @@
 @keyframes nkj-customer-spin{to{transform:rotate(360deg)}}
 @media(max-width:1320px){.nkj-customer-workspace{grid-template-columns:minmax(0,1.35fr) minmax(360px,.95fr)}.nkj-customer-kpi{padding:12px;gap:10px}.nkj-customer-kpi strong{font-size:24px}}
 @media(max-width:1120px){.nkj-customer-page-heading{align-items:flex-start;flex-direction:column}.nkj-customer-page-actions{justify-content:flex-start;width:100%}.nkj-customer-toolbar{grid-template-columns:minmax(0,1fr) minmax(170px,220px)}.nkj-customer-workspace{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:761px) and (max-width:840px){.nkj-customer-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){
 .nkj-customer-page{padding-bottom:35px}
 .nkj-customer-page-heading{gap:13px}
