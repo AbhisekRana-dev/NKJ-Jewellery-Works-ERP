@@ -51,6 +51,29 @@ class JewelleryDesignControllerQrTest {
     }
 
     @Test
+    void prefersCurrentBrowserOriginOverLegacyConfiguredNetlifyUrl() {
+        assertEquals(
+                "https://nkj-jewellery-works-erp.vercel.app",
+                JewelleryDesignController.resolveMobileUploadBaseUrl(
+                        " https://nkj-jewellery-works-erp.vercel.app ",
+                        "https://nkj-jewellery-works-erp.netlify.app"));
+    }
+
+    @Test
+    void usesConfiguredFrontendUrlOnlyWhenBrowserOriginIsMissing() {
+        assertEquals(
+                "https://nkj-jewellery-works-erp.vercel.app",
+                JewelleryDesignController.resolveMobileUploadBaseUrl(
+                        "  ",
+                        " https://nkj-jewellery-works-erp.vercel.app "));
+    }
+
+    @Test
+    void returnsNullWhenNeitherBrowserOriginNorConfiguredUrlExists() {
+        assertNull(JewelleryDesignController.resolveMobileUploadBaseUrl(null, " "));
+    }
+
+    @Test
     void returnsNoResultForAnImageWithoutQrCode() {
         BufferedImage plainImage = new BufferedImage(320, 240, BufferedImage.TYPE_INT_RGB);
         Graphics2D graphics = plainImage.createGraphics();
