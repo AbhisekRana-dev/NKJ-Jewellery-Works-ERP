@@ -1847,6 +1847,14 @@ async function testPublicNavigation(browser) {
     await waitForServer(server);
     browser = await chromium.launch({ headless: true });
 
+    // Keep the WhatsApp PDF parity check independently runnable in CI so it
+    // is not blocked behind the much larger all-routes responsive sweep.
+    if (process.argv.includes("--whatsapp-pdf-only")) {
+      await testSavedInvoiceMobile(browser);
+      process.stdout.write("PASS WhatsApp PDF matches native A4 landscape print geometry.\\n");
+      return;
+    }
+
     // Run the Ctrl+P page-count regression first so failures surface before
     // the much larger all-routes responsive sweep.
     await testNewInvoiceNativePrintSinglePage(browser);
