@@ -2199,6 +2199,9 @@ async function testCustomersDashboard(browser) {
       await page.locator(".nkj-pin-dialog .nkj-pin-close").click();
       await page.goBack();
       await page.getByRole("heading", { name: "Customer Management" }).waitFor({ state: "visible", timeout: 8000 });
+      if (testCase.mobile) {
+        await page.locator(".nkj-customer-detail-panel.is-open .detail-close").click();
+      }
 
       const search = page.locator(".nkj-customer-search input");
       await search.fill("AMAN ASLAM");
