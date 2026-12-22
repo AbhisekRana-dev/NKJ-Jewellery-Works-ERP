@@ -45,6 +45,7 @@ function OwnerOnly({ children }) {
 export default function App() {
   const location = useLocation();
   const isLoginPage = location.pathname === "/login";
+  const isMobileDesignUploadPage = location.pathname.startsWith("/mobile-design-upload/");
 
   return (
     <div className={`app-layout${isLoginPage ? " nkj-login-layout" : ""}`}>
@@ -97,7 +98,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </div>
-      <Footer />
+      {!isMobileDesignUploadPage && <Footer />}
     </div>
   );
 }

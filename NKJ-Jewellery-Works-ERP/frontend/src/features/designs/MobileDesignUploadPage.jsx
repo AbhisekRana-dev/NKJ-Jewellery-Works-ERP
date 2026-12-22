@@ -710,7 +710,6 @@ export default function MobileDesignUploadPage() {
           ? "The photos will be permanently saved to this existing design. Its Design ID and saved details will remain unchanged."
           : "The original photographs and optimized display copies are stored on the Jewellery ERP server."}</p>
       </form>
-      <footer className="nkj-mobile-upload-footer">Nandikishor Jewellery Works · Secure owner upload</footer>
 
       {savedDesign && (
         <div className="nkj-mobile-success-overlay">

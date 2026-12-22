@@ -206,6 +206,11 @@ async function checkViewport(page, path, viewport) {
     await page.locator("#root").waitFor({ state: "attached", timeout: 10000 });
     await page.waitForTimeout(100);
 
+    if (path.startsWith("/mobile-design-upload/")) {
+      const footerCount = await page.locator(".jewellery-footer, .nkj-mobile-upload-footer").count();
+      assert(footerCount === 0, "Secure mobile design upload page must not render either site footer or upload-page footer.");
+    }
+
     const currentPath = await page.evaluate(() => window.location.pathname);
     const expectedPath = expectedRoutePaths[path] || path;
     assert(
