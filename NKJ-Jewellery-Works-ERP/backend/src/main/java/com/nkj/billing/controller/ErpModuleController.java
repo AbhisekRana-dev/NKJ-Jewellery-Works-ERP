@@ -60,8 +60,14 @@ public class ErpModuleController {
                 ) repeat_customers) AS "repeatCustomers",
                 (SELECT COUNT(*)
                    FROM public.customers c
-                  WHERE c.created_at >= date_trunc('month', timezone('Asia/Kolkata', CURRENT_TIMESTAMP))
-                    AND c.created_at < date_trunc('month', timezone('Asia/Kolkata', CURRENT_TIMESTAMP)) + INTERVAL '1 month'
+                  WHERE c.created_at >= (
+                        date_trunc('month', CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kolkata')
+                        AT TIME ZONE 'Asia/Kolkata'
+                    )
+                    AND c.created_at < (
+                        (date_trunc('month', CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kolkata') + INTERVAL '1 month')
+                        AT TIME ZONE 'Asia/Kolkata'
+                    )
                 ) AS "newThisMonth"
             """);
 
@@ -74,7 +80,13 @@ public class ErpModuleController {
                    c.notes,
                    c.created_at AS "createdAt",
                    c.updated_at AS "updatedAt",
-                   COALESCE(invoice_counts.total_invoices, 0) AS "totalInvoices"
+                   COALESCE(invoice_counts.total_invoices, 0) AS "totalInvoices",
+                   (
+                     COALESCE(invoice_counts.total_invoices, 0) = 0
+                     AND NOT EXISTS (SELECT 1 FROM public.customer_ledger cl WHERE cl.customer_id = c.id)
+                     AND NOT EXISTS (SELECT 1 FROM public.pre_booking_bills pb WHERE pb.customer_id = c.id)
+                     AND NOT EXISTS (SELECT 1 FROM public.bookings b WHERE b.customer_id = c.id)
+                   ) AS "canDelete"
               FROM public.customers c
               LEFT JOIN (
                     SELECT customer_id, COUNT(*) AS total_invoices
