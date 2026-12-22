@@ -40,6 +40,10 @@ jobs:
         run: npx playwright install --with-deps chromium
         working-directory: NKJ-Jewellery-Works-ERP/frontend
 
+      - name: Test expanded and collapsed desktop owner navbar
+        run: node scripts/responsive-pages-smoke.cjs --owner-navbar-only
+        working-directory: NKJ-Jewellery-Works-ERP/frontend
+
       - name: Verify WhatsApp invoice PDF matches native A4 print
         run: node scripts/responsive-pages-smoke.cjs --whatsapp-pdf-only
         working-directory: NKJ-Jewellery-Works-ERP/frontend
