@@ -1,6 +1,7 @@
 const { chromium } = require("playwright");
 const { spawn } = require("node:child_process");
 const { setTimeout: delay } = require("node:timers/promises");
+const { deflateRawSync } = require("node:zlib");
 
 const BASE_URL = "http://127.0.0.1:4174";
 const viewports = [
@@ -2028,7 +2029,7 @@ async function testDesignDetailsQrPopupToggle(browser) {
   }
 }
 
-function createStoredZip(entries) {
+function createDeflatedZip(entries) {
   const localParts = [];
   const centralParts = [];
   let localOffset = 0;
@@ -2036,17 +2037,18 @@ function createStoredZip(entries) {
   for (const entry of entries) {
     const name = Buffer.from(entry.name, "utf8");
     const content = Buffer.from(entry.content, "utf8");
-    const local = Buffer.alloc(30 + name.length + content.length);
+    const compressed = deflateRawSync(content);
+    const local = Buffer.alloc(30 + name.length + compressed.length);
     local.writeUInt32LE(0x04034b50, 0);
     local.writeUInt16LE(20, 4);
     local.writeUInt16LE(0, 6);
-    local.writeUInt16LE(0, 8);
-    local.writeUInt32LE(content.length, 18);
+    local.writeUInt16LE(8, 8);
+    local.writeUInt32LE(compressed.length, 18);
     local.writeUInt32LE(content.length, 22);
     local.writeUInt16LE(name.length, 26);
     local.writeUInt16LE(0, 28);
     name.copy(local, 30);
-    content.copy(local, 30 + name.length);
+    compressed.copy(local, 30 + name.length);
     localParts.push(local);
 
     const central = Buffer.alloc(46 + name.length);
@@ -2054,8 +2056,8 @@ function createStoredZip(entries) {
     central.writeUInt16LE(20, 4);
     central.writeUInt16LE(20, 6);
     central.writeUInt16LE(0, 8);
-    central.writeUInt16LE(0, 10);
-    central.writeUInt32LE(content.length, 20);
+    central.writeUInt16LE(8, 10);
+    central.writeUInt32LE(compressed.length, 20);
     central.writeUInt32LE(content.length, 24);
     central.writeUInt16LE(name.length, 28);
     central.writeUInt32LE(localOffset, 42);
@@ -2087,7 +2089,7 @@ function createCustomerXlsxFixture() {
     '<c r="' + String.fromCharCode(65 + index) + '2" t="s"><v>' + (index + 4) + "</v></c>"
   ).join("");
 
-  return createStoredZip([
+  return createDeflatedZip([
     {
       name: "xl/workbook.xml",
       content: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
