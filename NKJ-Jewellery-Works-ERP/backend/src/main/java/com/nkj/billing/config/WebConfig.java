@@ -44,18 +44,21 @@ public class WebConfig implements WebMvcConfigurer {
                 "http://172.24.*:*", "http://172.25.*:*", "http://172.26.*:*", "http://172.27.*:*",
                 "http://172.28.*:*", "http://172.29.*:*", "http://172.30.*:*", "http://172.31.*:*"
         };
-        // Always allow the exact Netlify site and this site's deploy-preview
-        // hostname family. Netlify proxies /api requests to the Render API, but
-        // forwards the browser Origin header; without these patterns Spring
-        // rejects the password-unlock OPTIONS preflight as "Invalid CORS request".
-        // These patterns are scoped to this project's Netlify site (never "*").
+        // Keep the legacy Netlify host working during migration and allow the
+        // active Vercel production hostname plus this project's own deployment
+        // previews. These patterns are scoped to NKJ's site/project; do not use
+        // a global wildcard because the API carries owner-authenticated data.
         String[] nkjNetlifyOrigins = {
                 "https://nkj-jewellery-works-erp.netlify.app",
                 "https://deploy-preview-*--nkj-jewellery-works-erp.netlify.app"
         };
+        String[] nkjVercelOrigins = {
+                "https://nkj-jewellery-works-erp.vercel.app",
+                "https://nkj-jewellery-works-*-rabhisek2030-gmailcoms-projects.vercel.app"
+        };
         Stream<String> originStream = Stream.concat(
                 Arrays.stream(configuredOrigins),
-                Arrays.stream(nkjNetlifyOrigins));
+                Stream.concat(Arrays.stream(nkjNetlifyOrigins), Arrays.stream(nkjVercelOrigins)));
         if (allowPrivateHttpMobileUploads) {
             originStream = Stream.concat(originStream, Arrays.stream(privateLanOrigins));
         }
