@@ -155,18 +155,26 @@
   background:#fff8e9; color:#74132f; font-size:10px; font-weight:900; cursor:pointer;
 }
 .nkj-catalog-qr-button:hover { background:#f5e8ce; border-color:#a77929; }
-.nkj-qr-upload-backdrop { z-index:1500; }
+.nkj-qr-upload-backdrop { z-index:7200 !important; }
 .nkj-qr-upload-modal {
-  width:min(690px,calc(100vw - 28px)); max-height:88vh; overflow:auto;
+  width:min(690px,calc(100vw - 28px)); max-height:88vh; max-height:min(88dvh,760px); overflow:auto;
+  overscroll-behavior:contain;
   padding:20px; border:1px solid #dfca9f; border-radius:16px; background:#fffdf8;
   box-shadow:0 22px 64px rgba(35,7,17,.32);
 }
-.nkj-qr-upload-modal > header { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
+.nkj-qr-upload-modal > header { position:sticky; top:0; z-index:4; display:flex; align-items:flex-start; justify-content:space-between; gap:14px; padding:7px 0 10px; background:#fffdf8; }
 .nkj-qr-upload-modal > header span { color:#a4772a; font-size:8px; font-weight:900; letter-spacing:1.8px; }
 .nkj-qr-upload-modal > header h2 { margin:5px 0; color:#68102a; font:800 22px Georgia,serif; }
 .nkj-qr-upload-modal > header button {
-  display:grid; place-items:center; width:33px; height:33px; flex:0 0 auto;
-  border:1px solid #e6dace; border-radius:50%; background:white; color:#73152f; cursor:pointer;
+  display:inline-flex; align-items:center; justify-content:center; gap:6px; flex:0 0 auto;
+  min-width:38px; min-height:36px; padding:7px 10px;
+  border:1px solid #e6dace; border-radius:9px; background:white; color:#73152f; cursor:pointer;
+  font-size:10px; font-weight:850;
+}
+.nkj-qr-upload-modal > header button span { color:inherit; font-size:10px; letter-spacing:0; }
+.nkj-qr-upload-modal > header button:focus-visible,
+.nkj-qr-upload-modal > footer button:focus-visible {
+  outline:2px solid #b98b43; outline-offset:2px;
 }
 .nkj-qr-upload-description { max-width:540px; margin:8px 0 16px; color:#82736d; font-size:11px; line-height:1.55; }
 .nkj-qr-upload-body { display:grid; grid-template-columns:270px minmax(0,1fr); gap:20px; align-items:center; }
@@ -203,8 +211,9 @@
 .nkj-qr-upload-success small { color:#66866b; font-size:9px; }
 .nkj-qr-upload-error { margin-top:11px; padding:9px 11px; border:1px solid #efc7c4; border-radius:8px; background:#fff3f2; color:#a22c37; font-size:10px; line-height:1.5; }
 .nkj-qr-upload-modal > footer {
-  display:flex; justify-content:flex-end; flex-wrap:wrap; gap:8px; margin-top:17px; padding-top:13px;
-  border-top:1px solid #eee3dc;
+  position:sticky; bottom:0; z-index:4;
+  display:flex; justify-content:flex-end; flex-wrap:wrap; gap:8px; margin-top:17px; padding:13px 0 4px;
+  border-top:1px solid #eee3dc; background:#fffdf8;
 }
 .nkj-qr-upload-modal > footer button {
   display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:36px;
@@ -2146,4 +2155,29 @@
   .nkj-catalog-bulk-review-row {grid-template-columns:62px minmax(0,1fr);gap:8px;}
   .nkj-catalog-bulk-review-row > img {width:62px;height:62px;}
   .nkj-catalog-name-confirm {align-items:flex-start;line-height:1.4;}
+}
+
+
+/* Secure upload must be above the design-detail modal in the stacking order. */
+.nkj-qr-upload-backdrop { z-index: 7200 !important; }
+.nkj-qr-upload-modal > footer .nkj-qr-upload-close-footer {
+  border-color: #76132e;
+  background: #fff6ed;
+  color: #76132e;
+}
+.nkj-qr-upload-modal > footer .nkj-qr-upload-close-footer:hover {
+  background: #f5e8d8;
+}
+@media (max-width: 620px) {
+  .nkj-qr-upload-backdrop { padding: 10px; }
+  .nkj-qr-upload-modal {
+    width: min(100%, 520px);
+    max-height: calc(100dvh - 20px);
+  }
+  .nkj-qr-upload-modal > header { align-items: center; }
+  .nkj-qr-upload-modal > header h2 { font-size: 18px; line-height: 1.2; }
+  .nkj-qr-upload-modal > header button span { display: none; }
+  .nkj-qr-upload-modal > footer { justify-content: stretch; }
+  .nkj-qr-upload-modal > footer button { flex: 1 1 42%; }
+  .nkj-qr-upload-modal > footer .nkj-qr-upload-close-footer { flex-basis: 100%; }
 }
