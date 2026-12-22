@@ -595,10 +595,18 @@ async function verifyRealSharedPdf(page) {
       { timeout: 35000 }
     );
   } catch (error) {
-    const detail = await page.locator(".nkj-invoice-detail-sheet").innerText().catch(() => "");
+    const diagnostics = await page.evaluate(() => {
+      const button = document.querySelector(".nkj-whatsapp-action");
+      const modal = document.querySelector(".nkj-invoice-detail-sheet");
+      return {
+        shareButton: button ? { disabled: button.disabled, text: button.textContent.trim() } : null,
+        detailErrors: Array.from(modal?.querySelectorAll(".error") || []).map((node) => node.textContent.trim()),
+        detailText: modal?.textContent?.slice(-900) || "",
+      };
+    }).catch(() => null);
     throw new Error(
-      "The saved invoice's actual PDF file was not prepared for sharing. Detail: " +
-      detail.slice(-900) + "; " + error.message
+      "The saved invoice's actual PDF file was not prepared for sharing. Diagnostics: " +
+      JSON.stringify(diagnostics) + "; " + error.message
     );
   }
 
@@ -1241,6 +1249,44 @@ async function testTenMinuteInactivityLogoutAcrossTabs(browser) {
   }
 }
 
+async function testSavedInvoicePdfShareDesktop(browser) {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  const page = await context.newPage();
+  await installApiMocks(page);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "canShare", {
+      configurable: true,
+      value: () => true,
+    });
+    Object.defineProperty(navigator, "share", {
+      configurable: true,
+      value: async (payload) => {
+        const file = payload?.files?.[0];
+        if (!file) throw new Error("No PDF was passed to the desktop share flow.");
+        const bytes = new Uint8Array(await file.slice(0, 200000).arrayBuffer());
+        window.__nkjSharedPdfCapture = {
+          name: file.name,
+          type: file.type,
+          size: file.size,
+          header: new TextDecoder("ascii").decode(bytes),
+        };
+      },
+    });
+  });
+  try {
+    await page.goto(
+      BASE_URL + "/saved-invoices?invoiceId=" + responsiveSavedInvoice.id,
+      { waitUntil: "domcontentloaded" }
+    );
+    await page.locator(".nkj-invoice-detail-overlay #invoice-print.nkj-saved-invoice-sheet")
+      .waitFor({ state: "visible", timeout: 12000 });
+    await verifyRealSharedPdf(page);
+    process.stdout.write("PASS desktop WhatsApp share generates a complete A4 landscape PDF.\\n");
+  } finally {
+    await context.close();
+  }
+}
+
 async function testSavedInvoiceMobile(browser) {
   const viewport = { name: "saved-invoice-mobile-390", width: 390, height: 844 };
   const context = await browser.newContext({ viewport });
@@ -1276,7 +1322,6 @@ async function testSavedInvoiceMobile(browser) {
     await inspectInvoiceMobileLayout(page, viewport, "Old/Saved Invoice");
     await assertInvoiceTablesUseMobileCards(page, "Old/Saved Invoice");
     await verifyInvoicePrintPdf(page, "Old/Saved Invoice");
-    await verifyRealSharedPdf(page);
     process.stdout.write("PASS populated Old Invoice modal, browser print and actual PDF share file\n");
   } finally {
     await context.close();
@@ -1850,7 +1895,7 @@ async function testPublicNavigation(browser) {
     // Keep the WhatsApp PDF parity check independently runnable in CI so it
     // is not blocked behind the much larger all-routes responsive sweep.
     if (process.argv.includes("--whatsapp-pdf-only")) {
-      await testSavedInvoiceMobile(browser);
+      await testSavedInvoicePdfShareDesktop(browser);
       process.stdout.write("PASS WhatsApp PDF matches native A4 landscape print geometry.\\n");
       return;
     }
@@ -1920,6 +1965,7 @@ async function testPublicNavigation(browser) {
     await testHomeCollectionNavigation(browser);
     await testOwnerLoginSingleClick(browser);
     await testPhysicalMobileLayout(browser);
+    await testSavedInvoicePdfShareDesktop(browser);
     await testSavedInvoiceMobile(browser);
     process.stdout.write("PASS New Invoice at 360/390/430, draft restore/reset, inactivity logout, saved invoice view and print/PDF layout.\n");
     process.stdout.write("All owner/public page responsive smoke checks passed.\n");

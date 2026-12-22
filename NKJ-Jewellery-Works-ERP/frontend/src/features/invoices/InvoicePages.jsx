@@ -2767,9 +2767,9 @@ async function createInvoiceSharePdfFile(invoice) {
     ["display", "block"],
     ["position", "relative"],
     ["inset", "auto"],
-    ["width", "291mm"],
-    ["min-width", "291mm"],
-    ["max-width", "291mm"],
+    ["width", "287mm"],
+    ["min-width", "287mm"],
+    ["max-width", "287mm"],
     ["height", "auto"],
     ["min-height", "0"],
     ["max-height", "none"],
@@ -2795,9 +2795,9 @@ async function createInvoiceSharePdfFile(invoice) {
       display: block !important;
       position: relative !important;
       inset: auto !important;
-      width: 291mm !important;
-      min-width: 291mm !important;
-      max-width: 291mm !important;
+      width: 287mm !important;
+      min-width: 287mm !important;
+      max-width: 287mm !important;
       height: auto !important;
       min-height: 0 !important;
       max-height: none !important;
@@ -2965,6 +2965,23 @@ async function createInvoiceSharePdfFile(invoice) {
       grid-template-columns: 31mm 3mm minmax(0, 1fr) !important;
       min-width: 0 !important;
     }
+    /* The mobile stylesheet can hide the punctuation (<i>) child. Explicitly
+       keep the actual input/value wrapper in column 3 so it never auto-flows
+       into the narrow 3mm colon column during PDF capture. */
+    #invoice-print.nkj-pdf-export-root .form-grid label > :nth-child(1) {
+      grid-column: 1 !important;
+      min-width: 0 !important;
+    }
+    #invoice-print.nkj-pdf-export-root .form-grid label > :nth-child(2) {
+      grid-column: 2 !important;
+    }
+    #invoice-print.nkj-pdf-export-root .form-grid label > :nth-child(3) {
+      grid-column: 3 !important;
+      width: 100% !important;
+      min-width: 0 !important;
+      max-width: 100% !important;
+      box-sizing: border-box !important;
+    }
     #invoice-print.nkj-pdf-export-root .table-wrap {
       width: 100% !important;
       max-width: 100% !important;
@@ -3095,18 +3112,58 @@ async function createInvoiceSharePdfFile(invoice) {
 
     const label = clone.querySelector(".form-grid label");
     const labelChildren = label ? Array.from(label.children) : [];
-    const labelRects = labelChildren.map((element) => element.getBoundingClientRect());
+    const labelRect = label?.getBoundingClientRect();
+    const labelStyle = label ? getComputedStyle(label) : null;
+    const labelTextRect = labelChildren[0]?.getBoundingClientRect();
+    const valueField = labelChildren[labelChildren.length - 1];
+    const valueFieldRect = valueField?.getBoundingClientRect();
+    const valueFieldStyle = valueField ? getComputedStyle(valueField) : null;
     if (
-      labelChildren.length !== 3 ||
-      labelRects.length !== 3 ||
-      !(labelRects[0].left < labelRects[1].left && labelRects[1].left < labelRects[2].left) ||
-      labelRects.some((rect) => rect.width <= 0 || rect.height <= 0)
+      !labelRect ||
+      labelRect.width <= 0 ||
+      labelRect.height <= 0 ||
+      labelStyle?.display !== "grid" ||
+      !labelTextRect ||
+      labelTextRect.width <= 0 ||
+      !valueFieldRect ||
+      valueFieldRect.width <= 0 ||
+      valueFieldRect.height <= 0 ||
+      valueFieldRect.left <= labelTextRect.left ||
+      valueFieldRect.right > labelRect.right + 2 ||
+      valueFieldStyle?.display === "none"
     ) {
-      throw new Error("Invoice customer/payment fields failed the print-layout check. Nothing was shared.");
+      const fieldLayout = {
+        labelRect: labelRect
+          ? { left: Math.round(labelRect.left), right: Math.round(labelRect.right), width: Math.round(labelRect.width) }
+          : null,
+        display: labelStyle?.display || null,
+        gridTemplateColumns: labelStyle?.gridTemplateColumns || null,
+        children: labelChildren.map((element, index) => {
+          const rect = element.getBoundingClientRect();
+          const style = getComputedStyle(element);
+          return {
+            index,
+            tag: element.tagName,
+            className: typeof element.className === "string" ? element.className : "",
+            text: element.textContent?.trim().slice(0, 60),
+            left: Math.round(rect.left),
+            right: Math.round(rect.right),
+            width: Math.round(rect.width),
+            height: Math.round(rect.height),
+            display: style.display,
+            visibility: style.visibility,
+            gridColumn: style.gridColumn,
+          };
+        }),
+      };
+      throw new Error(
+        "Invoice customer/payment value field failed the print-layout check. Nothing was shared. " +
+        JSON.stringify(fieldLayout)
+      );
     }
 
     const invoiceRect = clone.getBoundingClientRect();
-    const printableWidth = 291 * 96 / 25.4;
+    const printableWidth = 287 * 96 / 25.4;
     const printableHeight = 204 * 96 / 25.4;
 
     // Match the native A4 landscape print stylesheet exactly. Reject any
@@ -3119,15 +3176,27 @@ async function createInvoiceSharePdfFile(invoice) {
     const overflowingSections = exportLayoutSelectors.flatMap((selector) => (
       Array.from(clone.querySelectorAll(selector)).map((element) => {
         const rect = element.getBoundingClientRect();
-        return rect.left < invoiceRect.left - 2 || rect.right > invoiceRect.right + 2
-          ? { selector, left: Math.round(rect.left), right: Math.round(rect.right) }
+        const clientWidth = element.clientWidth;
+        const scrollWidth = element.scrollWidth;
+        return rect.left < invoiceRect.left - 2 ||
+          rect.right > invoiceRect.right + 2 ||
+          (clientWidth > 0 && scrollWidth > clientWidth + 2)
+          ? {
+              selector,
+              left: Math.round(rect.left),
+              right: Math.round(rect.right),
+              clientWidth,
+              scrollWidth,
+            }
           : null;
       }).filter(Boolean)
     ));
     if (overflowingSections.length) {
       throw new Error(
-        "Invoice content exceeds the A4 page width. PDF sharing was stopped to prevent clipped details: " +
-        overflowingSections.map((item) => item.selector).join(", ")
+        "Invoice content exceeds its saved-invoice A4 layout. PDF sharing was stopped to prevent clipped details: " +
+        overflowingSections.map((item) =>
+          `${item.selector} (${item.scrollWidth}px content / ${item.clientWidth}px available)`
+        ).join(", ")
       );
     }
     const printRows = Math.max(8, Number(clone.dataset.printRowCount) || 8);
@@ -3137,13 +3206,23 @@ async function createInvoiceSharePdfFile(invoice) {
       invoiceRect.width > printableWidth + 24 ||
       invoiceRect.height > printableHeight * maxPdfPages
     ) {
-      throw new Error("The invoice does not fit within the allowed A4 PDF page count. PDF sharing was stopped.");
+      throw new Error(
+        "The invoice does not fit within the allowed A4 PDF page count. PDF sharing was stopped. " +
+        JSON.stringify({
+          invoiceWidth: Math.round(invoiceRect.width),
+          invoiceHeight: Math.round(invoiceRect.height),
+          printableWidth: Math.round(printableWidth),
+          printableHeight: Math.round(printableHeight),
+          maxPdfPages,
+          isMultiPageInvoice,
+        })
+      );
     }
 
     const fileName = String(invoice.invoiceNo).replace(/[^a-zA-Z0-9_-]/g, "_") + ".pdf";
     const blob = await html2pdf().set({
-      // Match the native browser print stylesheet: A4 landscape with 3mm
-      // margins and a 291mm-wide invoice content box.
+      // Saved invoices use a 287mm content box to avoid a second
+      // horizontal page at A4 landscape width.
       margin: [3, 3, 3, 3],
       filename: fileName,
       image: { type: "jpeg", quality: 0.98 },

@@ -4650,7 +4650,7 @@ body.nkj-owner-layout .nkj-saved-panel .nkj-saved-table .empty {
 @media print {
   /* Single- and multi-page invoices use the same A4 printable width.
      Do not apply these width overrides to the html2pdf export clone,
-     whose content box is intentionally 277mm wide. */
+     whose saved-invoice content box is intentionally 287mm wide. */
   #invoice-print.nkj-print-single-page:not(.nkj-pdf-export-root),
   #invoice-print.nkj-print-multi-page:not(.nkj-pdf-export-root) {
     width: 291mm !important;
@@ -4839,10 +4839,10 @@ body.nkj-owner-layout .nkj-saved-panel .nkj-saved-table .empty {
 }
 
 @media print {
-  /* Keep all single-page invoices on the same print scale, whether they
-     come from New Invoice or the read-only Saved Invoice sheet. */
-  body:has(#invoice-print.nkj-print-single-page)
-    #invoice-print.nkj-print-single-page:not(.nkj-pdf-export-root) {
+  /* Apply the wide single-page scale only to New Invoice.
+     Saved Invoice has its own 287mm layout and must not inherit this zoom. */
+  body:has(#invoice-print.nkj-print-single-page:not(.nkj-saved-invoice-sheet))
+    #invoice-print.nkj-print-single-page:not(.nkj-pdf-export-root):not(.nkj-saved-invoice-sheet) {
     width: 316.3mm !important;
     min-width: 316.3mm !important;
     max-width: 316.3mm !important;
