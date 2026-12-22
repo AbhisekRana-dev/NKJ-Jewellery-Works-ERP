@@ -2081,6 +2081,7 @@ async function testCustomersDashboard(browser) {
         testCase.name + " selected customer invoice history was not scoped to the selected customer.");
 
       await page.getByRole("tab", { name: /Notes/ }).click();
+      await page.locator(".nkj-customer-notes-head .nkj-customer-outline-button").click();
       const notes = page.locator(".nkj-customer-notes textarea");
       await notes.fill("Customer prefers traditional 22K jewellery.");
       await page.getByRole("button", { name: /Save Notes/ }).click();
