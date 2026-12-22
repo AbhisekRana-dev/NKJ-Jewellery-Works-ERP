@@ -87,7 +87,7 @@ const indiaMonthKey = (value) => {
 const formatCustomerInvoiceDate = (value) => {
   if (!value) return "—";
   const raw = String(value).slice(0, 10);
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(raw)) return String(value);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return String(value);
   const date = new Date(`${raw}T00:00:00+05:30`);
   return Number.isNaN(date.getTime())
     ? String(value)
