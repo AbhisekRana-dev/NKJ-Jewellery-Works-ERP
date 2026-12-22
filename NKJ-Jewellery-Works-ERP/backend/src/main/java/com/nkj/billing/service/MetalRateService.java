@@ -45,7 +45,48 @@ public class MetalRateService {
 
     @Transactional
     public Map<String, Object> getPublicRates() {
+        // The public homepage reads this endpoint. It is also a catch-up path:
+        // the first successful homepage read each Kolkata day records that
+        // day's visible rates even if the sleeping free web service missed its
+        // in-process scheduler window.
+        captureHomepageRatesForToday();
         return toResponse(getOrCreate());
+    }
+
+    /**
+     * Save the exact rate values currently served by GET /rates once per
+     * Kolkata calendar day, even when none of the values changed.
+     *
+     * @return true only when this call inserted today's snapshot.
+     */
+    @Transactional
+    public boolean captureHomepageRatesForToday() {
+        LocalDate snapshotDate = LocalDate.now(SHOP_ZONE);
+        if (homepageSnapshotExists(snapshotDate)) return false;
+
+        // Serialize concurrent homepage requests and the scheduled job across
+        // backend instances, then check again under the singleton row lock.
+        lockRateRow();
+        MetalRate current = getOrCreate();
+        if (homepageSnapshotExists(snapshotDate)) return false;
+
+        if (!current.isOwnerVerified()
+                || current.getGold24kRate() == null || current.getGold24kRate().signum() <= 0
+                || current.getGold22kRate() == null || current.getGold22kRate().signum() <= 0
+                || current.getSilverRate() == null || current.getSilverRate().signum() <= 0) {
+            return false;
+        }
+
+        RateSnapshot snapshot = snapshotOf(current);
+        int inserted = appendHomepageDailySnapshot(snapshot, snapshotDate);
+        return inserted == 1;
+    }
+
+    private boolean homepageSnapshotExists(LocalDate snapshotDate) {
+        Integer count = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM metal_rate_history WHERE change_type = ? AND snapshot_date = ?",
+                Integer.class, "HOMEPAGE_DAILY_SNAPSHOT", snapshotDate);
+        return count != null && count > 0;
     }
 
     public List<Map<String, Object>> getHistory() {
@@ -62,6 +103,7 @@ public class MetalRateService {
                        COALESCE(new_source_reference, source_reference) AS source_reference,
                        new_rate_date,
                        new_source_published_at,
+                       snapshot_date,
                        changed_by,
                        changed_at,
                        ROW_NUMBER() OVER (ORDER BY changed_at DESC, id DESC) AS history_position,
@@ -82,10 +124,12 @@ public class MetalRateService {
                    source_reference AS "sourceReference",
                    new_rate_date AS "newRateDate",
                    new_source_published_at AS "sourcePublishedAt",
+                   snapshot_date AS "snapshotDate",
                    changed_by AS "changedBy",
                    changed_at AS "changedAt"
               FROM ordered_history
              WHERE history_position = 1
+                OR change_type = 'HOMEPAGE_DAILY_SNAPSHOT'
                 OR new_gold_24k_rate IS DISTINCT FROM prior_gold_24k_rate
                 OR new_gold_22k_rate IS DISTINCT FROM prior_gold_22k_rate
                 OR new_silver_rate IS DISTINCT FROM prior_silver_rate
@@ -412,6 +456,28 @@ public class MetalRateService {
         if (before == null) return after != null;
         if (after == null) return true;
         return before.compareTo(after) != 0;
+    }
+
+    private int appendHomepageDailySnapshot(RateSnapshot rate, LocalDate snapshotDate) {
+        return jdbc.update("""
+            INSERT INTO metal_rate_history(
+                gold_24k_rate, gold_22k_rate, silver_rate, rate_mode, rate_source, source_reference, changed_by,
+                previous_gold_24k_rate, previous_gold_22k_rate, previous_silver_rate, previous_diamond_rate,
+                new_gold_24k_rate, new_gold_22k_rate, new_silver_rate, new_diamond_rate,
+                change_type, change_note, previous_rate_date, new_rate_date,
+                previous_source_published_at, new_source_published_at, new_rate_source, new_source_reference,
+                snapshot_date)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+            ON CONFLICT DO NOTHING
+            """,
+            rate.gold24(), rate.gold22(), rate.silver(), rate.mode(), rate.source(), rate.reference(),
+            "SYSTEM · DAILY SNAPSHOT",
+            rate.gold24(), rate.gold22(), rate.silver(), rate.diamond(),
+            rate.gold24(), rate.gold22(), rate.silver(), rate.diamond(),
+            "HOMEPAGE_DAILY_SNAPSHOT",
+            "Daily snapshot of the exact gold, silver and diamond rates served on the public homepage.",
+            rate.rateDate(), rate.rateDate(), rate.publishedAt(), rate.publishedAt(),
+            rate.source(), rate.reference(), snapshotDate);
     }
 
     private void appendHistory(RateSnapshot before, RateSnapshot after, String type, String note, String changedBy) {
