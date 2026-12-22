@@ -283,7 +283,7 @@ export default function MetalRatesPage() {
                         </a>
                       )}
                     </td>
-                    <td>{row.changeType || "HISTORY"}</td>
+                    <td>{row.changeType === "HOMEPAGE_DAILY_SNAPSHOT" ? "DAILY HOMEPAGE SNAPSHOT" : row.changeType || "HISTORY"}</td>
                     <td>{row.changedBy || "—"}</td>
                   </tr>
                 ))}
@@ -296,6 +296,7 @@ export default function MetalRatesPage() {
         </section>
 
         <div className="nkj-rate-fetch-meta">
+          <span><b>Daily homepage snapshot:</b> {rates.homepageSnapshotPresent ? `Saved for ${displayDate(rates.homepageSnapshotDate)}` : "Waiting for verified rates"}</span>
           <span><b>Original rate date:</b> {displayDate(rates.rateDate)}</span>
           <span><b>Last scheduled check:</b> {rates.lastAutoFetchAt ? new Date(rates.lastAutoFetchAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }) : "Not run yet"}</span>
           <span><b>Fetch status:</b> {rates.lastAutoFetchStatus || "UNKNOWN"}</span>
