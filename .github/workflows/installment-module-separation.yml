@@ -83,7 +83,7 @@ jobs:
           assert "min-height: 48px" in qr_css, "The Hide QR Code action must be touch-friendly."
           assert 'className="nkj-qr-upload-close"' in qr_ui and "Close QR Upload" in qr_ui, "The QR dialog must expose clear header and footer close controls."
           assert 'event.key === "Escape"' in qr_ui and "closeQrModal()" in qr_ui, "Escape must close the QR dialog."
-          assert 'target.closest(".mobile-upload, .nkj-catalog-qr-button")' in qr_ui, "The outside-click handler must let the original trigger receive its second click."
+          assert 'target.closest(".mobile-upload, .nkj-catalog-qr-button, .nkj-qr-upload-float-hide")' in qr_ui, "The outside-click handler must let both QR triggers and the dedicated hide button receive clicks."
           assert 'target.closest(".nkj-qr-upload-modal")' in qr_ui, "Clicks inside the QR panel must not close it."
           assert 'aria-modal="false"' in qr_ui, "The QR panel must be exposed as a non-blocking dialog."
           assert "qrSessionRequestRef.current" in qr_ui and "Stale QR upload session revoke" in qr_ui, "A QR session created after the dialog closes must be revoked."
