@@ -26,9 +26,9 @@ jobs:
           expected_date="$(TZ=Asia/Kolkata date +%F)"
           last_status="no response"
 
-          for attempt in $(seq 1 12); do
+          for attempt in $(seq 1 10); do
             response_file="$(mktemp)"
-            status="$(curl --silent --show-error --location --max-time 45 \
+            status="$(curl --silent --show-error --location --max-time 30 \
               --output "$response_file" --write-out '%{http_code}' "$RATE_URL" 2>/dev/null || true)"
             last_status="$status"
 
@@ -60,9 +60,9 @@ jobs:
             fi
 
             rm -f "$response_file"
-            echo "Attempt $attempt/12 did not confirm today's rate snapshot (HTTP: ${last_status:-unknown}). Retrying in 30 seconds."
+            echo "Attempt $attempt/10 did not confirm today's rate snapshot (HTTP: ${last_status:-unknown}). Retrying in 30 seconds."
             sleep 30
           done
 
-          echo "::error::Could not confirm the daily homepage rate snapshot for $expected_date after 12 attempts."
+          echo "::error::Could not confirm the daily homepage rate snapshot for $expected_date after 10 attempts."
           exit 1
