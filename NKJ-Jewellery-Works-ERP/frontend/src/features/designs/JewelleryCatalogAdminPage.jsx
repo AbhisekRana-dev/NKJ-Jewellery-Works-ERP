@@ -296,7 +296,7 @@ export default function JewelleryCatalogAdminPage() {
       const target = event.target;
       if (!(target instanceof Element)) return;
       if (target.closest(".nkj-qr-upload-modal")) return;
-      if (target.closest(".mobile-upload, .nkj-catalog-qr-button")) return;
+      if (target.closest(".mobile-upload, .nkj-catalog-qr-button, .nkj-qr-upload-float-hide")) return;
       closeQrModal();
     };
     document.addEventListener("pointerdown", handleOutsideQrPointerDown, true);
@@ -1100,11 +1100,18 @@ export default function JewelleryCatalogAdminPage() {
                 <button type="button" className="primary" onClick={generateQrSession} disabled={qrLoading || qrSession?.status === "UPLOADED"}>
                   {qrLoading ? <LoaderCircle className="spin" size={16} /> : <RefreshCw size={16} />} Regenerate QR
                 </button>
-                <button type="button" className="nkj-qr-upload-hide-button" onClick={closeQrModal} title="Hide the QR code and revoke this upload session">
-                  <EyeOff size={16} /> Hide QR Code
-                </button>
               </footer>
             </section>
+            <button
+              type="button"
+              className="nkj-qr-upload-float-hide"
+              onClick={closeQrModal}
+              aria-label="Hide QR Code and keep design details open"
+              title="Hide the QR code only. Keep the jewellery design open."
+            >
+              <EyeOff size={18} />
+              <span>Hide QR Code</span>
+            </button>
           </div>
         )}
 

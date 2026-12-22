@@ -70,13 +70,20 @@ jobs:
           qr_css = (root / "frontend/src/features/designs/JewelleryCatalogAdminPage.css").read_text()
           assert "const toggleQrModal = useCallback" in qr_ui and "if (qrOpen)" in qr_ui, "The visible QR state must control the open/close toggle."
           assert "onClick={toggleQrModal}" in qr_ui and "onClick={openMobileUploadFromDetails}" in qr_ui, "Both QR triggers must use the same toggle behaviour."
-          assert 'className="nkj-qr-upload-hide-button" onClick={closeQrModal}' in qr_ui and "Hide QR Code" in qr_ui, "The QR panel must have its own dedicated Hide QR Code button."
-          assert 'className="nkj-qr-upload-scroll"' in qr_ui, "Only the QR panel content should scroll; the hide button must remain outside the scroller."
-          assert "flex-direction: column;" in qr_css and ".nkj-qr-upload-modal > footer {\n  position: relative;" in qr_css, "QR panel footer must remain permanently visible while content scrolls."
-          assert "min-height: 40px" in qr_css and ".nkj-qr-upload-hide-button" in qr_css, "The Hide QR Code action must be clearly visible and touch-friendly."
+          assert 'className="nkj-qr-upload-float-hide"' in qr_ui and "Hide QR Code" in qr_ui, "A dedicated Hide QR Code action must exist outside the QR card."
+          hide_button_pos = qr_ui.index('className="nkj-qr-upload-float-hide"')
+          qr_panel_start = qr_ui.index('<section className="nkj-qr-upload-modal"')
+          qr_panel_end = qr_ui.index("</section>", qr_panel_start)
+          assert hide_button_pos > qr_panel_end, "The Hide QR Code button must be outside the scrollable QR panel."
+          assert "aria-label=\"Hide QR Code and keep design details open\"" in qr_ui, "The hide action must explicitly preserve the design-details window."
+          close_code = qr_ui.split("const closeQrModal =", 1)[1].split("const openQrModal =", 1)[0]
+          assert "setQrOpen(false)" in close_code and "setViewingDesign(null)" not in close_code, "Closing QR must not close the design-details page."
+          assert "target.closest(\".mobile-upload, .nkj-catalog-qr-button, .nkj-qr-upload-float-hide\")" in qr_ui, "The dedicated hide button must be exempt from outside-click dismissal."
+          assert ".nkj-qr-upload-backdrop > .nkj-qr-upload-float-hide" in qr_css and "position: fixed !important" in qr_css and "pointer-events: auto !important" in qr_css, "The hide action must stay visible outside the scroller and receive clicks."
+          assert "min-height: 48px" in qr_css, "The Hide QR Code action must be touch-friendly."
           assert 'className="nkj-qr-upload-close"' in qr_ui and "Close QR Upload" in qr_ui, "The QR dialog must expose clear header and footer close controls."
           assert 'event.key === "Escape"' in qr_ui and "closeQrModal()" in qr_ui, "Escape must close the QR dialog."
-          assert 'target.closest(".mobile-upload, .nkj-catalog-qr-button")' in qr_ui, "The outside-click handler must let the original trigger receive its second click."
+          assert 'target.closest(".mobile-upload, .nkj-catalog-qr-button, .nkj-qr-upload-float-hide")' in qr_ui, "The outside-click handler must let both QR triggers and the dedicated hide button receive clicks."
           assert 'target.closest(".nkj-qr-upload-modal")' in qr_ui, "Clicks inside the QR panel must not close it."
           assert 'aria-modal="false"' in qr_ui, "The QR panel must be exposed as a non-blocking dialog."
           assert "qrSessionRequestRef.current" in qr_ui and "Stale QR upload session revoke" in qr_ui, "A QR session created after the dialog closes must be revoked."

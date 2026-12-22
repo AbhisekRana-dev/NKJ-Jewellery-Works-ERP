@@ -2404,3 +2404,46 @@
     width: 100%;
   }
 }
+
+
+/* Always-visible QR-only dismissal action, independent of the card scroller. */
+.nkj-qr-upload-backdrop > .nkj-qr-upload-float-hide {
+  position: fixed !important;
+  right: 24px !important;
+  bottom: 20px !important;
+  z-index: 10050 !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-width: 176px;
+  min-height: 48px;
+  padding: 12px 20px;
+  border: 1px solid #e1bf75;
+  border-radius: 999px;
+  background: linear-gradient(110deg, #920f3d, #65001f);
+  color: #fff8e9;
+  box-shadow: 0 8px 24px rgba(50, 0, 20, .3);
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: .1px;
+  cursor: pointer;
+  pointer-events: auto !important;
+}
+.nkj-qr-upload-backdrop > .nkj-qr-upload-float-hide:hover {
+  background: linear-gradient(110deg, #a71949, #760027);
+  transform: translateY(-1px);
+}
+.nkj-qr-upload-backdrop > .nkj-qr-upload-float-hide:focus-visible {
+  outline: 3px solid rgba(214, 174, 91, .75);
+  outline-offset: 3px;
+}
+@media (max-width: 620px) {
+  .nkj-qr-upload-backdrop > .nkj-qr-upload-float-hide {
+    right: 12px !important;
+    bottom: 12px !important;
+    left: 12px !important;
+    width: calc(100vw - 24px);
+    min-height: 48px;
+  }
+}
