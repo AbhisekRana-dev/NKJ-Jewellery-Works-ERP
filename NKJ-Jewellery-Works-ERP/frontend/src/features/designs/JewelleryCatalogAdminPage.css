@@ -2211,3 +2211,196 @@
     max-height: min(68dvh, 560px);
   }
 }
+
+
+/* ============================================================
+   QR UPLOAD PANEL — PERSISTENT HEADER / SCROLL / HIDE ACTION
+   Keep the hide action visible while only the QR instructions scroll.
+============================================================ */
+.nkj-qr-upload-modal {
+  display: flex;
+  flex-direction: column;
+  width: min(560px, calc(100vw - 28px));
+  max-height: min(84dvh, 720px);
+  min-height: 0;
+  overflow: hidden;
+  padding: 0;
+}
+.nkj-qr-upload-modal > header {
+  position: relative;
+  top: auto;
+  z-index: 5;
+  flex: 0 0 auto;
+  align-items: center;
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid #eadfcf;
+  background: linear-gradient(180deg, #fffdf8, #fff9ef);
+}
+.nkj-qr-upload-modal > header > div {
+  min-width: 0;
+}
+.nkj-qr-upload-modal > header > div > span {
+  display: block;
+  color: #8a651f;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 1.3px;
+}
+.nkj-qr-upload-modal > header h2 {
+  margin: 4px 0 0;
+  color: #68102a;
+  font: 800 18px/1.2 Georgia, serif;
+}
+.nkj-qr-upload-modal > header .nkj-qr-upload-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  min-width: 72px;
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 1px solid #d7bd8c;
+  border-radius: 9px;
+  background: #fff5df;
+  color: #71142f;
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.nkj-qr-upload-modal > header .nkj-qr-upload-close:hover {
+  background: #f8e8c7;
+}
+.nkj-qr-upload-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 16px 14px;
+  scrollbar-gutter: stable;
+}
+.nkj-qr-upload-scroll .nkj-qr-upload-description {
+  margin: 0 0 12px;
+  color: #65564e;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.nkj-qr-upload-scroll .nkj-qr-upload-body {
+  grid-template-columns: minmax(190px, 230px) minmax(0, 1fr);
+  gap: 14px;
+}
+.nkj-qr-upload-scroll .nkj-qr-code-frame {
+  width: 100%;
+  min-height: 0;
+  padding: 10px;
+  background: #fff;
+}
+.nkj-qr-upload-scroll .nkj-qr-code-frame svg {
+  width: min(100%, 210px);
+  height: auto;
+}
+.nkj-qr-upload-scroll .nkj-qr-upload-instructions {
+  min-width: 0;
+  color: #5d514a;
+}
+.nkj-qr-upload-scroll .nkj-qr-upload-instructions ol {
+  color: #65564e;
+  line-height: 1.5;
+}
+.nkj-qr-upload-scroll .nkj-qr-countdown,
+.nkj-qr-upload-scroll .nkj-qr-connection-status {
+  color: #58473d;
+}
+.nkj-qr-upload-modal > footer {
+  position: relative;
+  bottom: auto;
+  z-index: 6;
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 16px 14px;
+  border-top: 1px solid #eadfcf;
+  background: #fffaf1;
+  box-shadow: 0 -4px 12px rgba(81, 45, 21, .05);
+}
+.nkj-qr-upload-modal > footer .nkj-qr-upload-hide-button {
+  min-width: 132px;
+  min-height: 40px;
+  border: 1px solid #720e2c;
+  border-radius: 9px;
+  background: linear-gradient(105deg, #8b123a, #65001f);
+  color: #fff7e8;
+  font-size: 11px;
+  font-weight: 900;
+  box-shadow: 0 3px 8px rgba(101, 0, 31, .16);
+}
+.nkj-qr-upload-modal > footer .nkj-qr-upload-hide-button:hover {
+  background: linear-gradient(105deg, #a21b4b, #760027);
+}
+.nkj-qr-upload-modal > footer button:focus-visible,
+.nkj-qr-upload-modal > header button:focus-visible {
+  outline: 3px solid rgba(190, 145, 58, .55);
+  outline-offset: 2px;
+}
+@media (max-width: 620px) {
+  .nkj-qr-upload-modal {
+    width: min(100%, 440px);
+    max-height: min(82dvh, 650px);
+    border-radius: 14px;
+  }
+  .nkj-qr-upload-modal > header {
+    padding: 12px 13px 10px;
+    gap: 8px;
+  }
+  .nkj-qr-upload-modal > header h2 {
+    font-size: 16px;
+    line-height: 1.2;
+  }
+  .nkj-qr-upload-modal > header .nkj-qr-upload-close {
+    min-width: 38px;
+    width: 38px;
+    min-height: 38px;
+    padding: 8px;
+  }
+  .nkj-qr-upload-modal > header .nkj-qr-upload-close span {
+    display: none;
+  }
+  .nkj-qr-upload-scroll {
+    padding: 10px 12px 12px;
+  }
+  .nkj-qr-upload-scroll .nkj-qr-upload-body {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: 12px;
+  }
+  .nkj-qr-upload-scroll .nkj-qr-code-frame {
+    width: min(100%, 250px);
+    padding: 8px;
+  }
+  .nkj-qr-upload-scroll .nkj-qr-code-frame svg {
+    width: min(100%, 224px);
+  }
+  .nkj-qr-upload-scroll .nkj-qr-upload-instructions {
+    width: 100%;
+  }
+  .nkj-qr-upload-modal > footer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 7px;
+    padding: 10px 12px 12px;
+  }
+  .nkj-qr-upload-modal > footer button {
+    min-width: 0;
+    min-height: 40px;
+    flex: initial;
+  }
+  .nkj-qr-upload-modal > footer .nkj-qr-upload-hide-button {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+}
