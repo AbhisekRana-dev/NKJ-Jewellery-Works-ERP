@@ -50,6 +50,16 @@ jobs:
           assert "boolean historyEntryCreated = rateValuesChanged(before, after);" in rate_service, "Unchanged manual rates must not create a history entry."
           assert "LAG(new_diamond_rate)" in rate_service and "IS DISTINCT FROM prior_diamond_rate" in rate_service, "Consecutive identical historical rates should be collapsed in the history view."
 
+          qr_ui = (root / "frontend/src/features/designs/JewelleryCatalogAdminPage.jsx").read_text()
+          qr_css = (root / "frontend/src/features/designs/JewelleryCatalogAdminPage.css").read_text()
+          assert "const toggleQrModal = useCallback" in qr_ui and "if (qrOpenRef.current)" in qr_ui, "The mobile QR button must open and close as a toggle."
+          assert "onClick={toggleQrModal}" in qr_ui, "The catalogue QR button must use the toggle handler."
+          assert 'className="nkj-qr-upload-close"' in qr_ui and "Close QR Upload" in qr_ui, "The QR dialog must expose clear header and footer close controls."
+          assert 'event.key === "Escape"' in qr_ui and "closeQrModal()" in qr_ui, "Escape must close the QR dialog."
+          assert "qrSessionRequestRef.current" in qr_ui and "Stale QR upload session revoke" in qr_ui, "A QR session created after the dialog closes must be revoked."
+          assert "z-index:7200 !important" in qr_css, "The QR dialog must layer above the design-details window."
+          assert "position:sticky; top:0" in qr_css and "position:sticky; bottom:0" in qr_css, "The QR dialog close controls must remain visible while scrolling."
+
           receipt = ui.split("const printBooking = (row) => {", 1)[1].split("  return (", 1)[0]
           assert "Advance is independent of the Estimated Value." in receipt
           assert "Advance Payment Received" in receipt
