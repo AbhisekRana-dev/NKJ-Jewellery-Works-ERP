@@ -375,9 +375,17 @@ public class InvoiceController {
         return response;
     }
 
+    @GetMapping("/by-customer/{customerId}")
+    public List<Map<String, Object>> byCustomer(@PathVariable Long customerId) {
+        return summaries(repo.findAllByCustomerIdOrderByInvoiceDateDescCreatedAtDesc(customerId));
+    }
+
     @GetMapping
-    public java.util.List<Map<String, Object>> all() {
-        List<Invoice> invoices = repo.findAllByOrderByInvoiceDateDescCreatedAtDesc();
+    public List<Map<String, Object>> all() {
+        return summaries(repo.findAllByOrderByInvoiceDateDescCreatedAtDesc());
+    }
+
+    private List<Map<String, Object>> summaries(List<Invoice> invoices) {
         if (invoices.isEmpty()) {
             return List.of();
         }
