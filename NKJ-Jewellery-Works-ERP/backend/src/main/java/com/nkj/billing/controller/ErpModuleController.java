@@ -126,13 +126,15 @@ public class ErpModuleController {
                    END AS status
               FROM public.invoices i
               LEFT JOIN (
-                    SELECT invoice_id, SUM(amount) AS total_paid
-                      FROM public.payments
-                     GROUP BY invoice_id
+                    SELECT p.invoice_id, SUM(p.amount) AS total_paid
+                      FROM public.payments p
+                      JOIN public.invoices linked_invoice ON linked_invoice.id = p.invoice_id
+                     WHERE linked_invoice.customer_id = ?
+                     GROUP BY p.invoice_id
               ) payment_totals ON payment_totals.invoice_id = i.id
              WHERE i.customer_id = ?
              ORDER BY i.invoice_date DESC, i.created_at DESC, i.id DESC
-            """, customerId);
+            """, customerId, customerId);
     }
 
     /** Activity is assembled only from real audit rows and linked invoice creation timestamps. */
