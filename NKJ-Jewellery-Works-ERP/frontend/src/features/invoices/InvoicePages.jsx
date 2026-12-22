@@ -3206,7 +3206,17 @@ async function createInvoiceSharePdfFile(invoice) {
       invoiceRect.width > printableWidth + 24 ||
       invoiceRect.height > printableHeight * maxPdfPages
     ) {
-      throw new Error("The invoice does not fit within the allowed A4 PDF page count. PDF sharing was stopped.");
+      throw new Error(
+        "The invoice does not fit within the allowed A4 PDF page count. PDF sharing was stopped. " +
+        JSON.stringify({
+          invoiceWidth: Math.round(invoiceRect.width),
+          invoiceHeight: Math.round(invoiceRect.height),
+          printableWidth: Math.round(printableWidth),
+          printableHeight: Math.round(printableHeight),
+          maxPdfPages,
+          isMultiPageInvoice,
+        })
+      );
     }
 
     const fileName = String(invoice.invoiceNo).replace(/[^a-zA-Z0-9_-]/g, "_") + ".pdf";
