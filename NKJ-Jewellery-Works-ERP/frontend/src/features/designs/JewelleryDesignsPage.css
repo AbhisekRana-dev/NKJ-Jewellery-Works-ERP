@@ -9448,3 +9448,30 @@ body .nkj-catalog-edit-actions > button.cancel {
     flex-basis: 50px !important;
   }
 }
+
+
+/* QR panel stays dismissible without covering its trigger. */
+.nkj-catalog-view-admin .nkj-catalog-owner-control-actions > button.mobile-upload {
+  position: relative !important;
+  z-index: 51 !important;
+}
+.nkj-catalog-view-admin .nkj-design-mobile-qr-panel {
+  z-index: 50 !important;
+  pointer-events: auto !important;
+}
+.nkj-design-mobile-qr-heading .nkj-design-qr-close {
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid #d7b574;
+  border-radius: 8px;
+  background: #fffaf0;
+  color: #74132f;
+  cursor: pointer;
+}
+.nkj-design-mobile-qr-heading .nkj-design-qr-close:hover {
+  background: #f8edda;
+}
