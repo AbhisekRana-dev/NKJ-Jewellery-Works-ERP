@@ -3102,7 +3102,34 @@ async function createInvoiceSharePdfFile(invoice) {
       !(labelRects[0].left < labelRects[1].left && labelRects[1].left < labelRects[2].left) ||
       labelRects.some((rect) => rect.width <= 0 || rect.height <= 0)
     ) {
-      throw new Error("Invoice customer/payment fields failed the print-layout check. Nothing was shared.");
+      const fieldLayout = {
+        labelRect: (() => {
+          const rect = label?.getBoundingClientRect();
+          return rect ? { left: Math.round(rect.left), right: Math.round(rect.right), width: Math.round(rect.width) } : null;
+        })(),
+        gridTemplateColumns: label ? getComputedStyle(label).gridTemplateColumns : null,
+        children: labelChildren.map((element, index) => {
+          const rect = element.getBoundingClientRect();
+          const style = getComputedStyle(element);
+          return {
+            index,
+            tag: element.tagName,
+            className: typeof element.className === "string" ? element.className : "",
+            text: element.textContent?.trim().slice(0, 60),
+            left: Math.round(rect.left),
+            right: Math.round(rect.right),
+            width: Math.round(rect.width),
+            height: Math.round(rect.height),
+            display: style.display,
+            visibility: style.visibility,
+            gridColumn: style.gridColumn,
+          };
+        }),
+      };
+      throw new Error(
+        "Invoice customer/payment fields failed the print-layout check. Nothing was shared. " +
+        JSON.stringify(fieldLayout)
+      );
     }
 
     const invoiceRect = clone.getBoundingClientRect();
