@@ -2105,6 +2105,19 @@ async function testCustomersDashboard(browser) {
         testCase.name + " customer search did not filter the real customer list.");
       await page.locator(".nkj-customer-reset").click();
       await search.fill("");
+      await page.locator(".nkj-customer-filter select").nth(0).selectOption("MONTH");
+      await page.locator(".nkj-customer-filter select").nth(1).selectOption("NAME_ASC");
+      await page.locator(".nkj-customer-table tbody tr").first().waitFor({ state: "visible", timeout: 5000 }).catch(() => {});
+      const firstSortedName = testCase.mobile
+        ? await page.locator(".nkj-customer-mobile-card strong").first().textContent()
+        : await page.locator(".nkj-customer-table tbody tr").first().locator(".nkj-customer-name-cell strong").textContent();
+      assert(firstSortedName.trim() === "ABHISEK GHOSH",
+        testCase.name + " Name A–Z sort did not order customer records correctly.");
+      await page.locator(".nkj-customer-filter select").nth(0).selectOption("ALL");
+      await page.locator(".nkj-customer-filter select").nth(1).selectOption("NEWEST");
+      await page.locator(".nkj-customer-page-controls button[title='Next page']").click();
+      await page.getByText("Showing 11–11 of 11 customers", { exact: true }).waitFor({ state: "visible", timeout: 4000 });
+      await page.locator(".nkj-customer-page-controls button[title='Previous page']").click();
 
       await page.getByRole("button", { name: /Add Customer/ }).click();
       const form = page.locator(".nkj-customer-modal");
@@ -2123,7 +2136,7 @@ async function testCustomersDashboard(browser) {
       } else {
         await page.locator(".nkj-customer-table tbody tr").first().click();
       }
-      const edit = page.getByRole("button", { name: "Edit customer" }).first();
+      const edit = page.locator(".nkj-customer-detail-panel .nkj-customer-outline-button").first();
       await edit.click();
       await page.locator(".nkj-customer-modal").waitFor({ state: "visible" });
       await page.locator(".nkj-customer-form-grid input").first().fill("ABHISEK GHOSH UPDATED");
@@ -2131,6 +2144,16 @@ async function testCustomersDashboard(browser) {
       await page.locator(".nkj-customer-modal").waitFor({ state: "hidden", timeout: 5000 });
       assert(apiCalls.some((call) => call.method === "PUT" && call.body?.name === "ABHISEK GHOSH UPDATED"),
         testCase.name + " Edit Customer did not call the existing customer update API.");
+
+      // Deletion is available only when there are no invoice, booking or ledger references.
+      if (testCase.mobile) {
+        await page.locator(".nkj-customer-mobile-card").nth(1).locator("button").last().click();
+      } else {
+        await page.locator(".nkj-customer-table tbody tr").nth(1).locator('button[aria-label="Delete customer"]').click();
+      }
+      page.once("dialog", (dialog) => dialog.accept());
+      assert(apiCalls.some((call) => call.method === "DELETE"),
+        testCase.name + " Delete Customer did not call the existing delete API.");
 
       // Export is a working CSV download; import parses a spreadsheet saved as CSV UTF-8.
       const downloadPromise = page.waitForEvent("download");
