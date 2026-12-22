@@ -134,13 +134,13 @@ export default function JewelleryCatalogAdminPage() {
   const [newSubcategoryMetal, setNewSubcategoryMetal] = useState("GOLD");
   const [newSubcategoryName, setNewSubcategoryName] = useState("");
   const [categorySaving, setCategorySaving] = useState(false);
-  const [qrOpen, setQrOpen] = useState(false);
+  const [isQrPopupOpen, setIsQrPopupOpen] = useState(false);
   const [qrSession, setQrSession] = useState(null);
   const [qrLoading, setQrLoading] = useState(false);
   const [qrError, setQrError] = useState("");
   const [qrNow, setQrNow] = useState(Date.now());
   const [qrCopied, setQrCopied] = useState(false);
-  const qrOpenRef = useRef(false);
+  const qrSessionRef = useRef(null);
   const qrSessionRequestRef = useRef(0);
   const [activeUploadPreviewKey, setActiveUploadPreviewKey] = useState("");
   const [activeStoredImageId, setActiveStoredImageId] = useState(null);
@@ -177,7 +177,8 @@ export default function JewelleryCatalogAdminPage() {
 
   const generateQrSession = useCallback(async () => {
     const requestId = ++qrSessionRequestRef.current;
-    const previousSessionId = qrSession?.sessionId;
+    const previousSessionId = qrSessionRef.current?.sessionId;
+    qrSessionRef.current = null;
     setQrLoading(true);
     setQrError("");
     setQrSession(null);
@@ -190,16 +191,18 @@ export default function JewelleryCatalogAdminPage() {
           console.warn("Previous QR upload session revoke did not complete:", err);
         }
       }
-      if (requestId !== qrSessionRequestRef.current || !qrOpenRef.current) return;
+      if (requestId !== qrSessionRequestRef.current) return;
       const session = await request("/admin/design-upload-sessions", { method: "POST" });
-      if (requestId !== qrSessionRequestRef.current || !qrOpenRef.current) {
+      if (requestId !== qrSessionRequestRef.current) {
         if (session?.sessionId) {
           request(`/admin/design-upload-sessions/${session.sessionId}`, { method: "DELETE" })
             .catch((err) => console.warn("Stale QR upload session revoke did not complete:", err));
         }
         return;
       }
-      setQrSession({ ...session, status: "WAITING" });
+      const nextSession = { ...session, status: "WAITING" };
+      qrSessionRef.current = nextSession;
+      setQrSession(nextSession);
       setQrNow(Date.now());
     } catch (err) {
       if (requestId === qrSessionRequestRef.current) {
@@ -208,42 +211,15 @@ export default function JewelleryCatalogAdminPage() {
     } finally {
       if (requestId === qrSessionRequestRef.current) setQrLoading(false);
     }
-  }, [qrSession?.sessionId]);
+  }, []);
 
-  const closeQrModal = useCallback(async () => {
-    const sessionId = qrSession?.sessionId;
-    qrOpenRef.current = false;
-    qrSessionRequestRef.current += 1;
-    setQrOpen(false);
-    setQrLoading(false);
-    setQrSession(null);
-    setQrError("");
-    setQrCopied(false);
-    if (sessionId) {
-      try {
-        await request(`/admin/design-upload-sessions/${sessionId}`, { method: "DELETE" });
-      } catch (err) {
-        console.warn("QR upload session revoke did not complete:", err);
-      }
-    }
-  }, [qrSession?.sessionId]);
+  const closeQrModal = useCallback(() => {
+    setIsQrPopupOpen(false);
+  }, []);
 
-  const openQrModal = useCallback(() => {
-    if (qrOpenRef.current) return;
-    qrOpenRef.current = true;
-    setQrOpen(true);
-    setQrError("");
-    setQrCopied(false);
-    generateQrSession();
-  }, [generateQrSession]);
-
-  const toggleQrModal = useCallback(() => {
-    if (qrOpen) {
-      closeQrModal();
-      return;
-    }
-    openQrModal();
-  }, [qrOpen, closeQrModal, openQrModal]);
+  const handleQrToggle = useCallback(() => {
+    setIsQrPopupOpen((wasOpen) => !wasOpen);
+  }, []);
 
   const copyQrLink = async () => {
     if (!qrSession?.uploadUrl) return;
@@ -277,21 +253,45 @@ export default function JewelleryCatalogAdminPage() {
 
   useRealtimeRefresh(() => loadDesigns(page), ["designs"]);
 
+  // Generate a fresh one-time upload session whenever the QR popup opens.
+  // The cleanup invalidates pending requests and revokes the active session
+  // when the popup closes or this catalogue component unmounts.
   useEffect(() => {
-    if (!qrOpen) return undefined;
-    const handleQrEscape = (event) => {
+    if (!isQrPopupOpen) return undefined;
+    setQrError("");
+    setQrCopied(false);
+    generateQrSession();
+    return () => {
+      qrSessionRequestRef.current += 1;
+      const sessionId = qrSessionRef.current?.sessionId;
+      qrSessionRef.current = null;
+      if (sessionId) {
+        request(`/admin/design-upload-sessions/${sessionId}`, { method: "DELETE" })
+          .catch((err) => console.warn("QR upload session revoke did not complete:", err));
+      }
+    };
+  }, [isQrPopupOpen, generateQrSession]);
+
+  useEffect(() => {
+    if (isQrPopupOpen) return;
+    setQrLoading(false);
+    setQrSession(null);
+    setQrError("");
+    setQrCopied(false);
+  }, [isQrPopupOpen]);
+
+  useEffect(() => {
+    qrSessionRef.current = qrSession;
+  }, [qrSession]);
+
+  // Escape and outside-pointer handling are installed only while the QR popup
+  // is open. The QR card itself and both toggle buttons are explicitly ignored
+  // by the outside handler. Listeners are removed on close/unmount.
+  useEffect(() => {
+    if (!isQrPopupOpen) return undefined;
+    const handleQrKeyDown = (event) => {
       if (event.key === "Escape") closeQrModal();
     };
-    window.addEventListener("keydown", handleQrEscape);
-    return () => window.removeEventListener("keydown", handleQrEscape);
-  }, [qrOpen, closeQrModal]);
-
-  // The QR panel is a floating, non-blocking popover. Let the original
-  // catalogue/details trigger receive the click so clicking it a second time
-  // can toggle the QR panel closed. Clicks on other background content dismiss
-  // the panel, while clicks inside the QR panel leave it open.
-  useEffect(() => {
-    if (!qrOpen) return undefined;
     const handleOutsideQrPointerDown = (event) => {
       const target = event.target;
       if (!(target instanceof Element)) return;
@@ -299,12 +299,16 @@ export default function JewelleryCatalogAdminPage() {
       if (target.closest(".mobile-upload, .nkj-catalog-qr-button, .nkj-qr-upload-float-hide")) return;
       closeQrModal();
     };
+    document.addEventListener("keydown", handleQrKeyDown);
     document.addEventListener("pointerdown", handleOutsideQrPointerDown, true);
-    return () => document.removeEventListener("pointerdown", handleOutsideQrPointerDown, true);
-  }, [qrOpen, closeQrModal]);
+    return () => {
+      document.removeEventListener("keydown", handleQrKeyDown);
+      document.removeEventListener("pointerdown", handleOutsideQrPointerDown, true);
+    };
+  }, [isQrPopupOpen, closeQrModal]);
 
   useEffect(() => {
-    if (!qrOpen || !qrSession?.sessionId || !["WAITING", "SCANNED"].includes(qrSession.status)) return undefined;
+    if (!isQrPopupOpen || !qrSession?.sessionId || !["WAITING", "SCANNED"].includes(qrSession.status)) return undefined;
     let active = true;
     let uploadHandled = false;
     const timer = window.setInterval(async () => {
@@ -335,18 +339,30 @@ export default function JewelleryCatalogAdminPage() {
             size: String(PAGE_SIZE),
           });
           if (nextSubcategory) params.set("subcategory", nextSubcategory);
-          const refreshed = await request(`/admin/designs?${params.toString()}`);
-          if (!active) return;
-          setItems(Array.isArray(refreshed.items) ? refreshed.items : []);
-          setTotal(Number(refreshed.total) || 0);
-          setPage(Number(refreshed.page) || 0);
-          await loadCategories();
+
+          // Close the popup immediately after a successful upload; catalogue
+          // refresh continues independently so closing QR does not lose it.
+          closeQrModal();
+          (async () => {
+            try {
+              const refreshed = await request(`/admin/designs?${params.toString()}`);
+              setItems(Array.isArray(refreshed.items) ? refreshed.items : []);
+              setTotal(Number(refreshed.total) || 0);
+              setPage(Number(refreshed.page) || 0);
+              await loadCategories();
+            } catch {
+              setMessage(`New jewellery design uploaded: ${status.generatedDesignId || ""} ${status.designName || ""}. Refresh the catalogue if the new design is not visible yet.`);
+            }
+          })();
+          return;
         }
 
         if (status.status === "EXPIRED" || status.status === "REVOKED") {
-          setQrError(status.status === "EXPIRED"
-            ? "This QR code has expired. Generate a new one to continue."
-            : "This QR code has been revoked.");
+          setMessage(status.status === "EXPIRED"
+            ? "The mobile upload QR code expired. Generate a new code when needed."
+            : "The mobile upload QR session was revoked.");
+          closeQrModal();
+          return;
         }
       } catch (err) {
         if (active) setQrError(err.message || "Could not check mobile upload status.");
@@ -358,7 +374,7 @@ export default function JewelleryCatalogAdminPage() {
       window.clearInterval(timer);
       window.clearInterval(clock);
     };
-  }, [qrOpen, qrSession?.sessionId, qrSession?.status, loadCategories, metal]);
+  }, [isQrPopupOpen, qrSession?.sessionId, qrSession?.status, loadCategories, metal, closeQrModal]);
 
   // Periodic fallback: mobile QR uploads still appear if the browser's SSE
   // connection is temporarily unavailable or the laptop resumes from sleep.
@@ -676,6 +692,12 @@ export default function JewelleryCatalogAdminPage() {
     }
   };
 
+  const closeDesignDetails = useCallback(() => {
+    setViewingDesign(null);
+    setDetailPhotoExpanded(false);
+    setIsQrPopupOpen(false);
+  }, []);
+
   const setViewedPrimaryImage = async (image) => {
     if (!viewingDesign?.id || !image?.id || detailsActionBusy || Number(image.displayOrder) === 0) return;
     setDetailsActionBusy(true);
@@ -712,10 +734,6 @@ export default function JewelleryCatalogAdminPage() {
     } finally {
       setDetailsActionBusy(false);
     }
-  };
-
-  const openMobileUploadFromDetails = () => {
-    toggleQrModal();
   };
 
   const moveDesign = async () => {
@@ -878,12 +896,12 @@ export default function JewelleryCatalogAdminPage() {
             <button
               type="button"
               className="nkj-catalog-qr-button"
-              onClick={toggleQrModal}
-              aria-expanded={qrOpen}
+              onClick={handleQrToggle}
+              aria-expanded={isQrPopupOpen}
               aria-controls="nkj-qr-upload-title"
             >
-              {qrOpen ? <X size={18} /> : <QrCode size={18} />}
-              {qrOpen ? "Close QR Upload" : "QR Code Upload"}
+              {isQrPopupOpen ? <X size={18} /> : <QrCode size={18} />}
+              {isQrPopupOpen ? "Close QR Upload" : "QR Code Upload"}
             </button>
             <button type="button" className="nkj-catalog-primary" onClick={openNewForm}><Plus size={17} /> Add New Design</button>
           </div>
@@ -1030,7 +1048,7 @@ export default function JewelleryCatalogAdminPage() {
           </div>
         </div>
 
-        {qrOpen && (
+        {isQrPopupOpen && (
           <div className="nkj-catalog-modal-backdrop nkj-qr-upload-backdrop" role="presentation" onMouseDown={(event) => {
             if (event.target === event.currentTarget) closeQrModal();
           }}>
@@ -1118,15 +1136,14 @@ export default function JewelleryCatalogAdminPage() {
         {viewingDesign && (
           <div className="nkj-catalog-modal-backdrop nkj-catalog-details-backdrop nkj-catalog-view-backdrop" role="presentation" onMouseDown={(event) => {
             if (event.target === event.currentTarget) {
-              setViewingDesign(null);
-              setDetailPhotoExpanded(false);
+              closeDesignDetails();
             }
           }}>
             <section className="nkj-catalog-details-modal nkj-catalog-view-modal" role="dialog" aria-modal="true" aria-labelledby="nkj-catalog-admin-details-title">
               <button
                 type="button"
                 className="nkj-catalog-view-close"
-                onClick={() => { setViewingDesign(null); setDetailPhotoExpanded(false); }}
+                onClick={closeDesignDetails}
                 aria-label="Close design details"
               ><X size={23} /></button>
 
@@ -1271,22 +1288,22 @@ export default function JewelleryCatalogAdminPage() {
                     <div className="nkj-catalog-owner-control-actions">
                       <button type="button" className="edit" onClick={() => {
                         const selectedDesign = viewingDesign;
-                        setViewingDesign(null);
+                        closeDesignDetails();
                         openEditForm({ id: selectedDesign.id });
                       }}><Pencil size={18} /> Edit Details</button>
                       <button type="button" className="archive" onClick={() => {
                         const selectedDesign = viewingDesign;
-                        setViewingDesign(null);
+                        closeDesignDetails();
                         deleteDesign(selectedDesign);
                       }}><Trash2 size={18} /> Delete / Archive</button>
                       <button
                         type="button"
                         className="mobile-upload"
-                        onClick={openMobileUploadFromDetails}
-                        aria-expanded={qrOpen}
+                        onClick={handleQrToggle}
+                        aria-expanded={isQrPopupOpen}
                       >
-                        {qrOpen ? <X size={19} /> : <QrCode size={19} />}
-                        {qrOpen ? "Close Mobile QR Upload" : "Upload from Mobile (QR Code)"}
+                        {isQrPopupOpen ? <X size={19} /> : <QrCode size={19} />}
+                        {isQrPopupOpen ? "Close Mobile QR Upload" : "Upload from Mobile (QR Code)"}
                       </button>
                     </div>
                   </section>
@@ -1294,7 +1311,7 @@ export default function JewelleryCatalogAdminPage() {
               </div>
 
               <footer className="nkj-catalog-view-footer">
-                <button type="button" onClick={() => { setViewingDesign(null); setDetailPhotoExpanded(false); }}>Close</button>
+                <button type="button" onClick={closeDesignDetails}>Close</button>
               </footer>
 
               {detailPhotoExpanded && viewingDesign.images?.length > 0 && (
