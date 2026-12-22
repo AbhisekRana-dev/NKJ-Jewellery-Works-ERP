@@ -3954,3 +3954,129 @@ body.nkj-mobile-sidebar-open .nkj-mobile-sidebar-backdrop{opacity:1;visibility:v
     height: 20px !important;
   }
 }
+
+/* ============================================================
+   EXPANDED OWNER SIDEBAR — KEEP THE ACCOUNT CONTROL IN THE
+   NAVIGATION ROW. The expanded rail reduces the content width;
+   compact the header tracks/pills instead of wrapping the final
+   account control onto an extra line. The collapsed rail and
+   mobile navigation remain unchanged.
+============================================================ */
+
+/* Mid-size desktop/tablet: brand on row one, every navigation
+   control (including the account pill) stays together on row two. */
+@media screen and (min-width: 761px) and (max-width: 1450px) {
+  body.nkj-owner-layout:has(.nkj-owner-sidebar:not(.is-collapsed))
+    .nkj-owner-topbar.nkj-reference-navbar {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto auto !important;
+    row-gap: 6px !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    padding: 9px 16px 10px !important;
+    overflow: visible !important;
+  }
+
+  body.nkj-owner-layout:has(.nkj-owner-sidebar:not(.is-collapsed))
+    .nkj-owner-topbar.nkj-reference-navbar > .brand {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    min-height: 42px !important;
+    height: auto !important;
+    padding: 0 0 7px !important;
+    border-right: 0 !important;
+    border-bottom: 1px solid rgba(229, 185, 73, .55) !important;
+  }
+
+  body.nkj-owner-layout:has(.nkj-owner-sidebar:not(.is-collapsed))
+    .nkj-owner-topbar.nkj-reference-navbar > nav {
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    gap: 5px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    scrollbar-width: none !important;
+  }
+
+  body.nkj-owner-layout:has(.nkj-owner-sidebar:not(.is-collapsed))
+    .nkj-owner-topbar.nkj-reference-navbar > nav::-webkit-scrollbar {
+    display: none !important;
+  }
+
+  body.nkj-owner-layout:has(.nkj-owner-sidebar:not(.is-collapsed))
+    .nkj-owner-topbar.nkj-reference-navbar > nav > a,
+  body.nkj-owner-layout:has(.nkj-owner-sidebar:not(.is-collapsed))
+    .nkj-owner-topbar.nkj-reference-navbar > nav > .nkj-navbar-user {
+    flex: 0 0 auto !important;
+    min-width: max-content !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    padding-inline: 9px !important;
+    gap: 5px !important;
+    font-size: 11px !important;
+  }
+
+  body.nkj-owner-layout:has(.nkj-owner-sidebar:not(.is-collapsed))
+    .nkj-owner-topbar.nkj-reference-navbar > nav > a svg {
+    width: 16px !important;
+    height: 16px !important;
+    flex-basis: 16px !important;
+  }
+
+  body.nkj-owner-layout:has(.nkj-owner-sidebar:not(.is-collapsed))
+    .nkj-owner-topbar.nkj-reference-navbar > nav > .nkj-navbar-user {
+    margin-left: 7px !important;
+  }
+}
+
+/* 1451–1750px: reclaim the ornamental middle track for the pills.
+   The expanded rail gets a narrower brand track and a wider nav track;
+   the collapsed screenshot keeps its existing grid proportions. */
+@media screen and (min-width: 1451px) and (max-width: 1750px) {
+  body.nkj-owner-layout:has(.nkj-owner-sidebar:not(.is-collapsed))
+    .nkj-owner-topbar.nkj-reference-navbar {
+    grid-template-columns: minmax(350px, 28%) minmax(55px, 6%) minmax(0, 66%) !important;
+    padding-left: 1.8% !important;
+    padding-right: 1.2% !important;
+  }
+
+  body.nkj-owner-layout:has(.nkj-owner-sidebar:not(.is-collapsed))
+    .nkj-owner-topbar.nkj-reference-navbar > nav {
+    gap: 4px !important;
+    flex-wrap: nowrap !important;
+    overflow: visible !important;
+  }
+
+  body.nkj-owner-layout:has(.nkj-owner-sidebar:not(.is-collapsed))
+    .nkj-owner-topbar.nkj-reference-navbar > nav > a,
+  body.nkj-owner-layout:has(.nkj-owner-sidebar:not(.is-collapsed))
+    .nkj-owner-topbar.nkj-reference-navbar > nav > .nkj-navbar-user {
+    flex: 0 0 auto !important;
+    min-width: max-content !important;
+    padding-inline: 7px !important;
+    gap: 5px !important;
+    font-size: 11px !important;
+  }
+
+  body.nkj-owner-layout:has(.nkj-owner-sidebar:not(.is-collapsed))
+    .nkj-owner-topbar.nkj-reference-navbar > nav > a svg {
+    width: 16px !important;
+    height: 16px !important;
+    flex-basis: 16px !important;
+  }
+
+  body.nkj-owner-layout:has(.nkj-owner-sidebar:not(.is-collapsed))
+    .nkj-owner-topbar.nkj-reference-navbar > nav > .nkj-navbar-user {
+    margin-left: 5px !important;
+    padding-inline: 8px !important;
+  }
+}

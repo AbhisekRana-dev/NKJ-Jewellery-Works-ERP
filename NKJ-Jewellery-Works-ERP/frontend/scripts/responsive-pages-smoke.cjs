@@ -1456,6 +1456,100 @@ async function testOwnerSidebar(browser) {
   }
 }
 
+async function testOwnerDesktopNavbarLayout(browser) {
+  const cases = [
+    { name: "expanded-mid-desktop", width: 1366, collapsed: false },
+    { name: "expanded-wide-desktop", width: 1600, collapsed: false },
+    { name: "collapsed-wide-desktop", width: 1600, collapsed: true },
+  ];
+
+  for (const testCase of cases) {
+    const context = await browser.newContext({
+      viewport: { width: testCase.width, height: 900 },
+    });
+    const page = await context.newPage();
+    await installApiRouteMocks(page);
+
+    try {
+      await page.goto(BASE_URL + "/login", { waitUntil: "domcontentloaded" });
+      await page.waitForFunction(() => {
+        const root = document.getElementById("root");
+        return Boolean(root && root.children.length > 0);
+      }, { timeout: 10000 });
+
+      // Match the current sidebar-layout version so initialSidebarState
+      // respects the explicit state chosen for this test instead of migrating it.
+      await page.evaluate((collapsed) => {
+        localStorage.setItem("nkj-owner-sidebar-layout-version", "compact-desktop-rail-v4");
+        localStorage.setItem("nkj-owner-sidebar-collapsed", String(collapsed));
+        localStorage.setItem("nkj_token", "responsive-layout-test-token");
+        localStorage.setItem("nkj_user", "admin2026");
+      }, testCase.collapsed);
+
+      await page.goto(BASE_URL + "/dashboard", { waitUntil: "domcontentloaded" });
+      await page.locator(".nkj-owner-topbar.nkj-reference-navbar > nav > .nkj-navbar-user")
+        .waitFor({ state: "visible", timeout: 10000 });
+
+      const layout = await page.evaluate(() => {
+        const header = document.querySelector(".nkj-owner-topbar.nkj-reference-navbar");
+        const nav = header?.querySelector(":scope > nav");
+        const account = nav?.querySelector(":scope > .nkj-navbar-user");
+        const links = Array.from(nav?.querySelectorAll(":scope > a") || []);
+        const controls = [...links, account].filter(Boolean);
+        const accountRect = account?.getBoundingClientRect();
+        const navRect = nav?.getBoundingClientRect();
+        const headerRect = header?.getBoundingClientRect();
+        const logout = document.querySelector(".nkj-owner-sidebar-bottom .nkj-owner-logout");
+        const logoutRect = logout?.getBoundingClientRect();
+        const controlTops = controls.map((item) => item.getBoundingClientRect().top);
+        return {
+          viewportWidth: window.innerWidth,
+          headerHeight: headerRect?.height || 0,
+          navWidth: nav?.clientWidth || 0,
+          navScrollWidth: nav?.scrollWidth || 0,
+          navLeft: navRect?.left || 0,
+          navRight: navRect?.right || 0,
+          accountLeft: accountRect?.left || 0,
+          accountRight: accountRect?.right || 0,
+          accountTop: accountRect?.top || 0,
+          controlTopSpread: controlTops.length ? Math.max(...controlTops) - Math.min(...controlTops) : Infinity,
+          controlCount: controls.length,
+          sidebarCollapsed: document.querySelector("#nkj-owner-sidebar")?.classList.contains("is-collapsed"),
+          logoutTop: logoutRect?.top || 0,
+          logoutBottom: logoutRect?.bottom || 0,
+          viewportHeight: window.innerHeight,
+        };
+      });
+
+      assert(
+        layout.sidebarCollapsed === testCase.collapsed,
+        testCase.name + " did not initialize the requested sidebar state: " + JSON.stringify(layout)
+      );
+      assert(
+        layout.controlCount === 6 && layout.controlTopSpread <= 2,
+        testCase.name + " navbar controls are not aligned on one row: " + JSON.stringify(layout)
+      );
+      assert(
+        layout.accountLeft >= layout.navLeft - 1 &&
+        layout.accountRight <= layout.navRight + 1 &&
+        layout.navScrollWidth <= layout.navWidth + 1,
+        testCase.name + " account control is clipped, pushed down or outside the navigation row: " + JSON.stringify(layout)
+      );
+      assert(
+        layout.logoutTop >= 0 &&
+        layout.logoutBottom <= layout.viewportHeight + 1,
+        testCase.name + " sidebar Logout control is not fully visible: " + JSON.stringify(layout)
+      );
+
+      process.stdout.write(
+        "PASS owner navbar " + testCase.name + ": all five links, account pill and sidebar Logout are visible.\n"
+      );
+    } finally {
+      await context.close();
+    }
+  }
+}
+
 async function testPhysicalMobileLayout(browser) {
   // Simulate Android Chrome with "Desktop site" enabled: a wide layout
   // viewport, but a touch-first physical device.
@@ -1886,6 +1980,14 @@ async function testPublicNavigation(browser) {
     await waitForServer(server);
     browser = await chromium.launch({ headless: true });
 
+    // A focused desktop navbar run can be used before the longer full-page
+    // responsive sweep, so the expanded/collapsed sidebar regression fails fast.
+    if (process.argv.includes("--owner-navbar-only")) {
+      await testOwnerDesktopNavbarLayout(browser);
+      process.stdout.write("PASS expanded/collapsed owner desktop navbar layout.\\n");
+      return;
+    }
+
     // Run the Ctrl+P page-count regression first so failures surface before
     // the much larger all-routes responsive sweep.
     await testNewInvoiceNativePrintSinglePage(browser);
@@ -1902,6 +2004,7 @@ async function testPublicNavigation(browser) {
         if (viewport.width === 390) {
           await testOwnerSidebar(browser);
           await testDesignDetailsQrPopupToggle(browser);
+          await testOwnerDesktopNavbarLayout(browser);
         }
       } finally {
         await context.close();
