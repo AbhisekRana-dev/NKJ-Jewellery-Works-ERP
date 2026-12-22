@@ -152,6 +152,10 @@ jobs:
           assert 'grid-template-columns: minmax(0, 1fr) 68mm' in source
           assert 'saved-invoice A4 layout' in source and 'overflowingSections' in source
           assert 'grid-column: 3 !important' in source
+          assert 'x: Math.floor(invoiceRect.left)' in source
+          assert 'y: Math.floor(invoiceRect.top)' in source
+          assert 'windowWidth: Math.max(1200, Math.ceil(invoiceRect.right))' in source
+          assert 'windowHeight: Math.max(1200, Math.ceil(invoiceRect.bottom))' in source
           assert 'orientation: "landscape"' in source
           assert '["zoom", "1"]' in source
           assert 'source.removeAttribute("id")' in source
