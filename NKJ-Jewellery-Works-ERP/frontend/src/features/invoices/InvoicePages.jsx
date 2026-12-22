@@ -2965,6 +2965,23 @@ async function createInvoiceSharePdfFile(invoice) {
       grid-template-columns: 31mm 3mm minmax(0, 1fr) !important;
       min-width: 0 !important;
     }
+    /* The mobile stylesheet can hide the punctuation (<i>) child. Explicitly
+       keep the actual input/value wrapper in column 3 so it never auto-flows
+       into the narrow 3mm colon column during PDF capture. */
+    #invoice-print.nkj-pdf-export-root .form-grid label > :nth-child(1) {
+      grid-column: 1 !important;
+      min-width: 0 !important;
+    }
+    #invoice-print.nkj-pdf-export-root .form-grid label > :nth-child(2) {
+      grid-column: 2 !important;
+    }
+    #invoice-print.nkj-pdf-export-root .form-grid label > :nth-child(3) {
+      grid-column: 3 !important;
+      width: 100% !important;
+      min-width: 0 !important;
+      max-width: 100% !important;
+      box-sizing: border-box !important;
+    }
     #invoice-print.nkj-pdf-export-root .table-wrap {
       width: 100% !important;
       max-width: 100% !important;
