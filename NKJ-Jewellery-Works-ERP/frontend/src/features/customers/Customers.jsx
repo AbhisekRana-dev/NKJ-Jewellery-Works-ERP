@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Activity, CalendarDays, Check, ChevronLeft, ChevronRight, ClipboardList,
-  Download, Eye, FileSpreadsheet, FileText, Filter, History, MapPin, MessageCircle,
+  Activity, CalendarDays, Check, ChevronLeft, ChevronRight,
+  Download, Eye, FileSpreadsheet, FileText, History, MapPin, MessageCircle,
   NotebookPen, Pencil, Phone, Plus, RefreshCw, Search, SortAsc, Trash2, Upload,
-  Users, UserPlus, X, ArrowUpRight, LoaderCircle
+  Users, UserPlus, X, LoaderCircle
 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Page } from "../../shared/layouts/OwnerShell";
 import { request } from "../../core/api/client";
 import { useRealtimeRefresh } from "../../core/realtime/realtime";
@@ -54,8 +54,9 @@ function formatDate(value) {
 
 function formatDateTime(value) {
   if (!value) return "—";
-  const raw = String(value).replace("T", " ");
-  const date = new Date(raw.includes("Z") || /[+-]\d{2}:?\d{2}$/.test(raw) ? raw : raw + "+05:30");
+  const raw = String(value);
+  const normalized = raw.includes("T") ? raw : raw.replace(" ", "T");
+  const date = new Date(normalized.includes("Z") || /[+-]\d{2}:?\d{2}$/.test(normalized) ? normalized : normalized + "+05:30");
   if (Number.isNaN(date.getTime())) return raw;
   return new Intl.DateTimeFormat("en-IN", {
     day: "2-digit", month: "short", year: "numeric",
@@ -132,6 +133,7 @@ function actionLabel(action) {
 
 export default function Customers() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const importInputRef = useRef(null);
   const [customers, setCustomers] = useState([]);
   const [stats, setStats] = useState(EMPTY_STATS);
@@ -140,15 +142,15 @@ export default function Customers() {
   const [importing, setImporting] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-  const [search, setSearch] = useState("");
-  const [dateFilter, setDateFilter] = useState("ALL");
-  const [customFrom, setCustomFrom] = useState("");
-  const [customTo, setCustomTo] = useState("");
-  const [sort, setSort] = useState("NEWEST");
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
-  const [selectedId, setSelectedId] = useState(null);
-  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [search, setSearch] = useState(() => searchParams.get("q") || "");
+  const [dateFilter, setDateFilter] = useState(() => searchParams.get("date") || "ALL");
+  const [customFrom, setCustomFrom] = useState(() => searchParams.get("from") || "");
+  const [customTo, setCustomTo] = useState(() => searchParams.get("to") || "");
+  const [sort, setSort] = useState(() => searchParams.get("sort") || "NEWEST");
+  const [page, setPage] = useState(() => Math.max(1, Number(searchParams.get("page")) || 1));
+  const [pageSize, setPageSize] = useState(() => PAGE_SIZES.includes(Number(searchParams.get("size"))) ? Number(searchParams.get("size")) : 10);
+  const [selectedId, setSelectedId] = useState(() => searchParams.get("customer") || null);
+  const [detailsOpen, setDetailsOpen] = useState(() => Boolean(searchParams.get("customer")));
   const [activeTab, setActiveTab] = useState("invoices");
   const [customerInvoices, setCustomerInvoices] = useState([]);
   const [invoicesLoading, setInvoicesLoading] = useState(false);
@@ -187,6 +189,19 @@ export default function Customers() {
   }, []);
 
   useEffect(() => { loadOverview(); }, [loadOverview]);
+  useEffect(() => {
+    const next = new URLSearchParams();
+    if (search.trim()) next.set("q", search);
+    if (dateFilter !== "ALL") next.set("date", dateFilter);
+    if (customFrom) next.set("from", customFrom);
+    if (customTo) next.set("to", customTo);
+    if (sort !== "NEWEST") next.set("sort", sort);
+    if (page > 1) next.set("page", String(page));
+    if (pageSize !== 10) next.set("size", String(pageSize));
+    if (selectedId != null) next.set("customer", String(selectedId));
+    if (searchParams.toString() !== next.toString()) setSearchParams(next, { replace: true });
+  }, [search, dateFilter, customFrom, customTo, sort, page, pageSize, selectedId, searchParams, setSearchParams]);
+
   useRealtimeRefresh(loadOverview, ["customers", "invoices", "payments", "dashboard", "reports"]);
   useEffect(() => {
     const refresh = () => loadOverview();
@@ -382,8 +397,8 @@ export default function Customers() {
   };
 
   const deleteCustomer = async (customer) => {
-    if (Number(customer.totalInvoices || 0) > 0) {
-      setError("This customer has linked invoices and cannot be deleted. Keep the customer record to preserve invoice history.");
+    if (!customer.canDelete) {
+      setError("This customer has linked invoices or financial ledger records and cannot be deleted. Keep the customer record to preserve business history.");
       return;
     }
     const confirmed = window.confirm("Delete " + customer.name + " (" + customer.customerCode + ")? This cannot be undone.");
@@ -737,7 +752,7 @@ export default function Customers() {
                               <button type="button" title="Edit customer" aria-label="Edit customer" onClick={() => startEdit(customer)}><Pencil size={15} /></button>
                               <button type="button" title="WhatsApp customer" aria-label="WhatsApp customer" disabled={!hasPhone} onClick={() => whatsappCustomer(customer)}><MessageCircle size={16} /></button>
                               <button type="button" title="Call customer" aria-label="Call customer" disabled={!hasPhone} onClick={() => callCustomer(customer)}><Phone size={15} /></button>
-                              <button type="button" className="delete" title={Number(customer.totalInvoices || 0) > 0 ? "Cannot delete a customer with linked invoices" : "Delete customer"} aria-label="Delete customer" disabled={Number(customer.totalInvoices || 0) > 0} onClick={() => deleteCustomer(customer)}><Trash2 size={15} /></button>
+                              <button type="button" className="delete" title={customer.canDelete ? "Delete customer" : "Cannot delete a customer with linked invoices or ledger history"} aria-label="Delete customer" disabled={!customer.canDelete} onClick={() => deleteCustomer(customer)}><Trash2 size={15} /></button>
                             </div></td>
                           </tr>
                         );
@@ -753,7 +768,7 @@ export default function Customers() {
                       <div className="nkj-customer-mobile-actions">
                         <button type="button" onClick={(event) => { event.stopPropagation(); selectCustomer(customer); }}><Eye size={15} /> View</button>
                         <button type="button" onClick={(event) => { event.stopPropagation(); startEdit(customer); }}><Pencil size={15} /> Edit</button>
-                        <button type="button" disabled={Number(customer.totalInvoices || 0) > 0} onClick={(event) => { event.stopPropagation(); deleteCustomer(customer); }}><Trash2 size={15} /> Delete</button>
+                        <button type="button" disabled={!customer.canDelete} onClick={(event) => { event.stopPropagation(); deleteCustomer(customer); }}><Trash2 size={15} /> Delete</button>
                       </div>
                     </article>
                   ))}
@@ -799,6 +814,3 @@ export default function Customers() {
   );
 }
 
-function SaveIcon() {
-  return <Check size={15} />;
-}
