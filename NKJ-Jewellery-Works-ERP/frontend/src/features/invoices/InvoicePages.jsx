@@ -2767,9 +2767,9 @@ async function createInvoiceSharePdfFile(invoice) {
     ["display", "block"],
     ["position", "relative"],
     ["inset", "auto"],
-    ["width", "291mm"],
-    ["min-width", "291mm"],
-    ["max-width", "291mm"],
+    ["width", "287mm"],
+    ["min-width", "287mm"],
+    ["max-width", "287mm"],
     ["height", "auto"],
     ["min-height", "0"],
     ["max-height", "none"],
@@ -2795,9 +2795,9 @@ async function createInvoiceSharePdfFile(invoice) {
       display: block !important;
       position: relative !important;
       inset: auto !important;
-      width: 291mm !important;
-      min-width: 291mm !important;
-      max-width: 291mm !important;
+      width: 287mm !important;
+      min-width: 287mm !important;
+      max-width: 287mm !important;
       height: auto !important;
       min-height: 0 !important;
       max-height: none !important;
@@ -3106,7 +3106,7 @@ async function createInvoiceSharePdfFile(invoice) {
     }
 
     const invoiceRect = clone.getBoundingClientRect();
-    const printableWidth = 291 * 96 / 25.4;
+    const printableWidth = 287 * 96 / 25.4;
     const printableHeight = 204 * 96 / 25.4;
 
     // Match the native A4 landscape print stylesheet exactly. Reject any
@@ -3119,15 +3119,27 @@ async function createInvoiceSharePdfFile(invoice) {
     const overflowingSections = exportLayoutSelectors.flatMap((selector) => (
       Array.from(clone.querySelectorAll(selector)).map((element) => {
         const rect = element.getBoundingClientRect();
-        return rect.left < invoiceRect.left - 2 || rect.right > invoiceRect.right + 2
-          ? { selector, left: Math.round(rect.left), right: Math.round(rect.right) }
+        const clientWidth = element.clientWidth;
+        const scrollWidth = element.scrollWidth;
+        return rect.left < invoiceRect.left - 2 ||
+          rect.right > invoiceRect.right + 2 ||
+          (clientWidth > 0 && scrollWidth > clientWidth + 2)
+          ? {
+              selector,
+              left: Math.round(rect.left),
+              right: Math.round(rect.right),
+              clientWidth,
+              scrollWidth,
+            }
           : null;
       }).filter(Boolean)
     ));
     if (overflowingSections.length) {
       throw new Error(
-        "Invoice content exceeds the A4 page width. PDF sharing was stopped to prevent clipped details: " +
-        overflowingSections.map((item) => item.selector).join(", ")
+        "Invoice content exceeds its saved-invoice A4 layout. PDF sharing was stopped to prevent clipped details: " +
+        overflowingSections.map((item) =>
+          `${item.selector} (${item.scrollWidth}px content / ${item.clientWidth}px available)`
+        ).join(", ")
       );
     }
     const printRows = Math.max(8, Number(clone.dataset.printRowCount) || 8);
