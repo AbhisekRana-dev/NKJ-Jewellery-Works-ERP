@@ -4080,3 +4080,80 @@ body.nkj-mobile-sidebar-open .nkj-mobile-sidebar-backdrop{opacity:1;visibility:v
     padding-inline: 8px !important;
   }
 }
+
+/* FINAL EXPANDED-NAVBAR ORNAMENT CLEARANCE.
+   Give the shop title, central gold flourish and navigation distinct tracks.
+   This applies only to the expanded desktop sidebar; the compact rail is
+   intentionally left with its existing proportions. */
+@media screen and (min-width: 1451px) and (max-width: 1750px) {
+  body.nkj-owner-layout:has(.nkj-owner-sidebar:not(.is-collapsed))
+    .nkj-owner-topbar.nkj-reference-navbar {
+    grid-template-columns: minmax(400px, 30%) minmax(120px, 9%) minmax(0, 61%) !important;
+  }
+
+  body.nkj-owner-layout:has(.nkj-owner-sidebar:not(.is-collapsed))
+    .nkj-owner-topbar.nkj-reference-navbar > .brand {
+    box-sizing: border-box !important;
+    min-width: 0 !important;
+    padding-right: 18px !important;
+    overflow: hidden !important;
+  }
+
+  body.nkj-owner-layout:has(.nkj-owner-sidebar:not(.is-collapsed))
+    .nkj-owner-topbar.nkj-reference-navbar .nkj-navbar-brand-copy {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+  }
+
+  body.nkj-owner-layout:has(.nkj-owner-sidebar:not(.is-collapsed))
+    .nkj-owner-topbar.nkj-reference-navbar .nkj-navbar-brand-copy b {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    font-size: 22px !important;
+    line-height: 1.08 !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  body.nkj-owner-layout:has(.nkj-owner-sidebar:not(.is-collapsed))
+    .nkj-owner-topbar.nkj-reference-navbar .nkj-navbar-brand-copy small {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  body.nkj-owner-layout:has(.nkj-owner-sidebar:not(.is-collapsed))
+    .nkj-owner-topbar.nkj-reference-navbar::before {
+    display: block !important;
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    width: 100% !important;
+    min-width: 120px !important;
+    height: 28px !important;
+    justify-self: stretch !important;
+    background-position: center !important;
+    background-size: 100% 28px !important;
+  }
+
+  body.nkj-owner-layout:has(.nkj-owner-sidebar:not(.is-collapsed))
+    .nkj-owner-topbar.nkj-reference-navbar > nav {
+    gap: 4px !important;
+  }
+
+  body.nkj-owner-layout:has(.nkj-owner-sidebar:not(.is-collapsed))
+    .nkj-owner-topbar.nkj-reference-navbar > nav > a,
+  body.nkj-owner-layout:has(.nkj-owner-sidebar:not(.is-collapsed))
+    .nkj-owner-topbar.nkj-reference-navbar > nav > .nkj-navbar-user {
+    gap: 5px !important;
+    padding-inline: 7px !important;
+    font-size: 11px !important;
+  }
+}

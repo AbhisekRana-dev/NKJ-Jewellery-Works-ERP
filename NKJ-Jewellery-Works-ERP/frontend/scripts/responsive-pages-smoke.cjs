@@ -1512,6 +1512,13 @@ async function testOwnerDesktopNavbarLayout(browser) {
           accountLeft: accountRect?.left || 0,
           accountRight: accountRect?.right || 0,
           accountTop: accountRect?.top || 0,
+          brandRect: header?.querySelector(":scope > .brand")?.getBoundingClientRect().toJSON() || null,
+          brandTitleRect: header?.querySelector(".nkj-navbar-brand-copy b")?.getBoundingClientRect().toJSON() || null,
+          gridColumns: getComputedStyle(header).gridTemplateColumns,
+          ornament: (() => {
+            const style = getComputedStyle(header, "::before");
+            return { display: style.display, gridColumn: style.gridColumn, backgroundImage: style.backgroundImage };
+          })(),
           controlTopSpread: controlTops.length ? Math.max(...controlTops) - Math.min(...controlTops) : Infinity,
           controlCount: controls.length,
           sidebarCollapsed: document.querySelector("#nkj-owner-sidebar")?.classList.contains("is-collapsed"),
@@ -1535,6 +1542,24 @@ async function testOwnerDesktopNavbarLayout(browser) {
         layout.navScrollWidth <= layout.navWidth + 1,
         testCase.name + " account control is clipped, pushed down or outside the navigation row: " + JSON.stringify(layout)
       );
+      if (!testCase.collapsed && testCase.width === 1600) {
+        const tracks = layout.gridColumns.split(" ").map((value) => Number.parseFloat(value));
+        assert(
+          layout.ornament.display !== "none" &&
+          layout.ornament.gridColumn === "2" &&
+          layout.ornament.backgroundImage !== "none",
+          testCase.name + " central gold flourish is missing or displaced: " + JSON.stringify(layout)
+        );
+        assert(
+          tracks.length === 3 &&
+          tracks[1] >= 120 &&
+          layout.brandRect &&
+          layout.brandTitleRect &&
+          layout.brandTitleRect.right <= layout.brandRect.right + 1 &&
+          layout.brandRect.right < layout.navLeft,
+          testCase.name + " shop title overlaps or crowds the central gold flourish: " + JSON.stringify(layout)
+        );
+      }
       assert(
         layout.logoutTop >= 0 &&
         layout.logoutBottom <= layout.viewportHeight + 1,
