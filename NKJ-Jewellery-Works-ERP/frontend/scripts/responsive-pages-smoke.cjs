@@ -1724,8 +1724,18 @@ async function testDesignDetailsQrPopupToggle(browser) {
   const savedPhotoCount = () => page.locator(".nkj-catalog-view-photo-strip button").count();
 
   try {
-    await page.goto(BASE_URL + "/designs", { waitUntil: "domcontentloaded" });
-    await page.getByRole("heading", { name: "Jewellery Catalog Management" }).waitFor({ state: "visible", timeout: 10000 });
+    await page.goto(BASE_URL + "/design-catalog", { waitUntil: "domcontentloaded" });
+    try {
+      await page.getByRole("heading", { name: "Jewellery Catalog Management" }).waitFor({ state: "visible", timeout: 10000 });
+    } catch (error) {
+      const diagnostic = await page.evaluate(() => ({
+        path: location.pathname,
+        tokenPresent: Boolean(localStorage.getItem("nkj_token")),
+        bodyText: (document.body.innerText || "").slice(0, 900),
+        rootMarkup: document.getElementById("root")?.innerHTML.slice(0, 1600) || "",
+      })).catch((diagnosticError) => ({ diagnosticError: diagnosticError.message }));
+      throw new Error("Owner catalogue did not render for QR acceptance test: " + JSON.stringify(diagnostic) + "; " + error.message);
+    }
     await openDetails();
     assert(await savedPhotoCount() === 1, "The QR toggle fixture must start with one saved photograph.");
 
