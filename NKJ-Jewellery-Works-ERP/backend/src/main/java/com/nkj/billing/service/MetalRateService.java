@@ -50,7 +50,12 @@ public class MetalRateService {
         // day's visible rates even if the sleeping free web service missed its
         // in-process scheduler window.
         captureHomepageRatesForToday();
-        return toResponse(getOrCreate());
+        MetalRate current = getOrCreate();
+        Map<String, Object> response = toResponse(current);
+        LocalDate today = LocalDate.now(SHOP_ZONE);
+        response.put("homepageSnapshotDate", today);
+        response.put("homepageSnapshotPresent", homepageSnapshotExists(today));
+        return response;
     }
 
     /**
@@ -89,7 +94,10 @@ public class MetalRateService {
         return count != null && count > 0;
     }
 
+    @Transactional
     public List<Map<String, Object>> getHistory() {
+        // Opening Rate Change History also catches up today's record.
+        captureHomepageRatesForToday();
         return jdbc.queryForList("""
             WITH ordered_history AS (
                 SELECT id,
