@@ -1,0 +1,68 @@
+name: Daily Homepage Rate Snapshot
+
+on:
+  # 23:50 Asia/Kolkata. Run shortly before the backend's 23:55 local scheduler.
+  schedule:
+    - cron: "20 18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-homepage-rate-snapshot
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Wake the ERP API and record today's homepage rates
+        env:
+          RATE_URL: https://nkj-jewellery-works-api.onrender.com/api/rates
+        shell: bash
+        run: |
+          expected_date="$(TZ=Asia/Kolkata date +%F)"
+          last_status="no response"
+
+          for attempt in $(seq 1 12); do
+            response_file="$(mktemp)"
+            status="$(curl --silent --show-error --location --max-time 45 \
+              --output "$response_file" --write-out '%{http_code}' "$RATE_URL" 2>/dev/null || true)"
+            last_status="$status"
+
+            if [ "$status" = "200" ]; then
+              if node - "$response_file" "$expected_date" <<'NODE'
+          const fs = require("node:fs");
+          const [file, expectedDate] = process.argv.slice(2);
+          const data = JSON.parse(fs.readFileSync(file, "utf8"));
+          const validRates = Number(data.gold24kRate) > 0
+            && Number(data.gold22kRate) > 0
+            && Number(data.silverRate) > 0;
+          if (!validRates) {
+            console.error("Homepage rates are not verified; no daily snapshot was saved.");
+            process.exit(2);
+          }
+          if (data.homepageSnapshotDate !== expectedDate || data.homepageSnapshotPresent !== true) {
+            console.error("Daily snapshot is not confirmed for", expectedDate, data.homepageSnapshotDate, data.homepageSnapshotPresent);
+            process.exit(3);
+          }
+          console.log("Daily homepage rate snapshot confirmed for", expectedDate);
+          console.log("24K/10g:", Number(data.gold24kRate) * 10);
+          console.log("22K/10g:", Number(data.gold22kRate) * 10);
+          console.log("Silver/10g:", Number(data.silverRate) * 10);
+          NODE
+              then
+                rm -f "$response_file"
+                exit 0
+              fi
+            fi
+
+            rm -f "$response_file"
+            echo "Attempt $attempt/12 did not confirm today's rate snapshot (HTTP: ${last_status:-unknown}). Retrying in 30 seconds."
+            sleep 30
+          done
+
+          echo "::error::Could not confirm the daily homepage rate snapshot for $expected_date after 12 attempts."
+          exit 1
