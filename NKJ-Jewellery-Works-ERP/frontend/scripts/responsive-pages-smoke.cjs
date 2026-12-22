@@ -2028,6 +2028,97 @@ async function testDesignDetailsQrPopupToggle(browser) {
   }
 }
 
+function createStoredZip(entries) {
+  const localParts = [];
+  const centralParts = [];
+  let localOffset = 0;
+
+  for (const entry of entries) {
+    const name = Buffer.from(entry.name, "utf8");
+    const content = Buffer.from(entry.content, "utf8");
+    const local = Buffer.alloc(30 + name.length + content.length);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(20, 4);
+    local.writeUInt16LE(0, 6);
+    local.writeUInt16LE(0, 8);
+    local.writeUInt32LE(content.length, 18);
+    local.writeUInt32LE(content.length, 22);
+    local.writeUInt16LE(name.length, 26);
+    local.writeUInt16LE(0, 28);
+    name.copy(local, 30);
+    content.copy(local, 30 + name.length);
+    localParts.push(local);
+
+    const central = Buffer.alloc(46 + name.length);
+    central.writeUInt32LE(0x02014b50, 0);
+    central.writeUInt16LE(20, 4);
+    central.writeUInt16LE(20, 6);
+    central.writeUInt16LE(0, 8);
+    central.writeUInt16LE(0, 10);
+    central.writeUInt32LE(content.length, 20);
+    central.writeUInt32LE(content.length, 24);
+    central.writeUInt16LE(name.length, 28);
+    central.writeUInt32LE(localOffset, 42);
+    name.copy(central, 46);
+    centralParts.push(central);
+    localOffset += local.length;
+  }
+
+  const centralDirectory = Buffer.concat(centralParts);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(entries.length, 8);
+  end.writeUInt16LE(entries.length, 10);
+  end.writeUInt32LE(centralDirectory.length, 12);
+  end.writeUInt32LE(localOffset, 16);
+  return Buffer.concat([...localParts, centralDirectory, end]);
+}
+
+function createCustomerXlsxFixture() {
+  const strings = [
+    "Customer Name", "Mobile", "Address", "Notes",
+    "XLSX IMPORT QA CUSTOMER", "9000012347", "Jhargram", "Imported native XLSX",
+  ];
+  const sharedStrings = strings.map((value) => "<si><t>" + value + "</t></si>").join("");
+  const cells = strings.slice(0, 4).map((value, index) =>
+    '<c r="' + String.fromCharCode(65 + index) + '1" t="s"><v>' + index + "</v></c>"
+  ).join("");
+  const dataCells = strings.slice(4).map((value, index) =>
+    '<c r="' + String.fromCharCode(65 + index) + '2" t="s"><v>' + (index + 4) + "</v></c>"
+  ).join("");
+
+  return createStoredZip([
+    {
+      name: "xl/workbook.xml",
+      content: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" ' +
+        'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+        '<sheets><sheet name="Customers" sheetId="1" r:id="rId1"/></sheets></workbook>',
+    },
+    {
+      name: "xl/_rels/workbook.xml.rels",
+      content: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" ' +
+        'Target="worksheets/sheet1.xml"/></Relationships>',
+    },
+    {
+      name: "xl/sharedStrings.xml",
+      content: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="8" uniqueCount="8">' +
+        sharedStrings + "</sst>",
+    },
+    {
+      name: "xl/worksheets/sheet1.xml",
+      content: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>' +
+        '<row r="1">' + cells + "</row>" +
+        '<row r="2">' + dataCells + "</row>" +
+        "</sheetData></worksheet>",
+    },
+  ]);
+}
+
 async function testCustomersDashboard(browser) {
   const cases = [
     { name: "desktop", width: 1366, height: 900, mobile: false },
@@ -2168,15 +2259,28 @@ async function testCustomersDashboard(browser) {
       assert(download.suggestedFilename().endsWith(".csv"),
         testCase.name + " Export did not create an Excel-compatible CSV download.");
 
-      const importFile = {
+      // Upload a real .xlsx ZIP workbook and verify the first worksheet is imported.
+      const xlsxFile = {
+        name: "nkj-customer-import.xlsx",
+        mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        buffer: createCustomerXlsxFixture(),
+      };
+      await page.locator('input[type="file"][accept^=".xlsx,.csv,.txt"]').setInputFiles(xlsxFile);
+      await page.getByText(/Import completed:/).waitFor({ state: "visible", timeout: 8000 });
+      assert(apiCalls.some((call) => call.method === "POST" && call.body?.name === "XLSX IMPORT QA CUSTOMER"),
+        testCase.name + " Native XLSX import did not create a customer through the backend API.");
+
+      // Keep CSV UTF-8 import supported for existing Excel export workflows.
+      const csvFile = {
         name: "nkj-customer-import.csv",
         mimeType: "text/csv",
-        buffer: Buffer.from("Customer Name,Mobile,Address,Notes\nIMPORT QA CUSTOMER,9000012346,Jhargram,Imported via customer CSV\n"),
+        buffer: Buffer.from("Customer Name,Mobile,Address,Notes\nCSV IMPORT QA CUSTOMER,9000012346,Jhargram,Imported via customer CSV\n"),
       };
-      await page.locator('input[type="file"][accept=".csv,.txt,text/csv"]').setInputFiles(importFile);
+      await page.locator('input[type="file"][accept^=".xlsx,.csv,.txt"]').setInputFiles(csvFile);
       await page.getByText(/Import completed:/).waitFor({ state: "visible", timeout: 8000 });
-      assert(apiCalls.some((call) => call.method === "POST" && call.body?.name === "IMPORT QA CUSTOMER"),
-        testCase.name + " Import did not create a customer through the backend API.");
+      assert(apiCalls.some((call) => call.method === "POST" && call.body?.name === "CSV IMPORT QA CUSTOMER"),
+        testCase.name + " CSV import did not create a customer through the backend API.");
+
 
       const layout = await page.evaluate(() => ({
         width: document.documentElement.clientWidth,
