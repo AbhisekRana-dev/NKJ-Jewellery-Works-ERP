@@ -69,11 +69,15 @@ jobs:
           qr_ui = (root / "frontend/src/features/designs/JewelleryCatalogAdminPage.jsx").read_text()
           qr_css = (root / "frontend/src/features/designs/JewelleryCatalogAdminPage.css").read_text()
           assert "const toggleQrModal = useCallback" in qr_ui and "if (qrOpenRef.current)" in qr_ui, "The mobile QR button must open and close as a toggle."
-          assert "onClick={toggleQrModal}" in qr_ui, "The catalogue QR button must use the toggle handler."
+          assert "onClick={toggleQrModal}" in qr_ui and "onClick={openMobileUploadFromDetails}" in qr_ui, "Both QR triggers must use the same toggle behaviour."
           assert 'className="nkj-qr-upload-close"' in qr_ui and "Close QR Upload" in qr_ui, "The QR dialog must expose clear header and footer close controls."
           assert 'event.key === "Escape"' in qr_ui and "closeQrModal()" in qr_ui, "Escape must close the QR dialog."
+          assert 'target.closest(".mobile-upload, .nkj-catalog-qr-button")' in qr_ui, "The outside-click handler must let the original trigger receive its second click."
+          assert 'target.closest(".nkj-qr-upload-modal")' in qr_ui, "Clicks inside the QR panel must not close it."
+          assert 'aria-modal="false"' in qr_ui, "The QR panel must be exposed as a non-blocking dialog."
           assert "qrSessionRequestRef.current" in qr_ui and "Stale QR upload session revoke" in qr_ui, "A QR session created after the dialog closes must be revoked."
-          assert "z-index:7200 !important" in qr_css, "The QR dialog must layer above the design-details window."
+          assert "z-index:7200 !important" in qr_css, "The QR panel must appear above the design-details window."
+          assert "pointer-events: none !important" in qr_css and ".nkj-qr-upload-modal {\n  pointer-events: auto;" in qr_css, "The backdrop must not block the original button, while the panel itself remains interactive."
           assert "position:sticky; top:0" in qr_css and "position:sticky; bottom:0" in qr_css, "The QR dialog close controls must remain visible while scrolling."
 
           receipt = ui.split("const printBooking = (row) => {", 1)[1].split("  return (", 1)[0]
