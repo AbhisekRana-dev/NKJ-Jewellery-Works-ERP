@@ -286,6 +286,23 @@ export default function JewelleryCatalogAdminPage() {
     return () => window.removeEventListener("keydown", handleQrEscape);
   }, [qrOpen, closeQrModal]);
 
+  // The QR panel is a floating, non-blocking popover. Let the original
+  // catalogue/details trigger receive the click so clicking it a second time
+  // can toggle the QR panel closed. Clicks on other background content dismiss
+  // the panel, while clicks inside the QR panel leave it open.
+  useEffect(() => {
+    if (!qrOpen) return undefined;
+    const handleOutsideQrPointerDown = (event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      if (target.closest(".nkj-qr-upload-modal")) return;
+      if (target.closest(".mobile-upload, .nkj-catalog-qr-button")) return;
+      closeQrModal();
+    };
+    document.addEventListener("pointerdown", handleOutsideQrPointerDown, true);
+    return () => document.removeEventListener("pointerdown", handleOutsideQrPointerDown, true);
+  }, [qrOpen, closeQrModal]);
+
   useEffect(() => {
     if (!qrOpen || !qrSession?.sessionId || !["WAITING", "SCANNED"].includes(qrSession.status)) return undefined;
     let active = true;
@@ -1017,7 +1034,7 @@ export default function JewelleryCatalogAdminPage() {
           <div className="nkj-catalog-modal-backdrop nkj-qr-upload-backdrop" role="presentation" onMouseDown={(event) => {
             if (event.target === event.currentTarget) closeQrModal();
           }}>
-            <section className="nkj-qr-upload-modal" role="dialog" aria-modal="true" aria-labelledby="nkj-qr-upload-title">
+            <section className="nkj-qr-upload-modal" role="dialog" aria-modal="false" aria-labelledby="nkj-qr-upload-title">
               <header>
                 <div><span>SECURE MOBILE UPLOAD</span><h2 id="nkj-qr-upload-title">Upload Jewellery Designs From Mobile</h2></div>
                 <button type="button" className="nkj-qr-upload-close" onClick={closeQrModal} aria-label="Close QR upload window" title="Close QR upload">
