@@ -158,10 +158,13 @@ public class ErpModuleService {
         Definition d = definition(module);
         String select = "id" + d.fields().stream().map(x -> ", " + x.column() + " AS \"" + x.key() + "\"").reduce("", String::concat);
         if (module.equals("customers")) {
-            // Customer Management must show the complete customer master.
+            // Return the full customer master plus an indexed, database-side
+            // invoice count. The UI does not need to download every invoice
+            // merely to render the customer directory.
             return jdbc.queryForList("""
                 SELECT id, customer_code AS "customerCode", name, phone,
-                       address, notes, created_at AS "createdAt", updated_at AS "updatedAt"
+                       address, notes, created_at AS "createdAt", updated_at AS "updatedAt",
+                       (SELECT COUNT(*) FROM invoices i WHERE i.customer_id = customers.id) AS "invoiceCount"
                   FROM customers
                  ORDER BY id DESC
                 """);
