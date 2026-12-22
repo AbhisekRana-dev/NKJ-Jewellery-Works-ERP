@@ -1666,7 +1666,7 @@ async function testDesignDetailsQrPopupToggle(browser) {
         status: 200,
         contentType: "text/event-stream",
         headers: { "cache-control": "no-cache" },
-        body: ": qr-toggle-test-connected\\n\\n",
+        body: ": qr-toggle-test-connected\n\n",
       });
       return;
     }
@@ -1687,7 +1687,7 @@ async function testDesignDetailsQrPopupToggle(browser) {
         expiresInSeconds: 300,
         status: "WAITING",
       };
-    } else if (/^\\/api\\/admin\\/design-upload-sessions\\/[^/]+$/.test(path) && method === "GET") {
+    } else if (path.startsWith("/api/admin/design-upload-sessions/") && method === "GET") {
       body = {
         status: qrStatus.value,
         expiresAt: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
@@ -1696,7 +1696,7 @@ async function testDesignDetailsQrPopupToggle(browser) {
         metalType: "GOLD",
         subcategorySlug: "necklaces",
       };
-    } else if (/^\\/api\\/admin\\/design-upload-sessions\\/[^/]+$/.test(path) && method === "DELETE") {
+    } else if (path.startsWith("/api/admin/design-upload-sessions/") && method === "DELETE") {
       body = { revoked: true };
     }
 
@@ -1716,8 +1716,8 @@ async function testDesignDetailsQrPopupToggle(browser) {
   };
   const openDetails = async () => {
     await page.locator('button[title="View design details"]').first().click();
-    await page.locator(".nkj-catalog-view-modal #nkj-catalog-admin-details-title")
-      .getByText("QR Toggle Test Necklace").waitFor({ state: "visible", timeout: 8000 });
+    await page.getByRole("heading", { name: "QR Toggle Test Necklace" })
+      .waitFor({ state: "visible", timeout: 8000 });
   };
   const qrButton = () => page.locator(".nkj-catalog-view-modal button.mobile-upload");
   const popup = () => page.locator(".nkj-qr-upload-modal");
@@ -1788,7 +1788,7 @@ async function testDesignDetailsQrPopupToggle(browser) {
     assert(await page.locator(".nkj-catalog-view-modal").isVisible(), "Successful QR upload closed the design-details modal.");
     assert(await savedPhotoCount() === 1, "Successful QR upload reset or removed existing design photographs.");
 
-    process.stdout.write("PASS design-details QR popup: repeated toggle, inside click, outside click, Escape, modal close, expiry, upload completion and photo preservation.\\n");
+    process.stdout.write("PASS design-details QR popup: repeated toggle, inside click, outside click, Escape, modal close, expiry, upload completion and photo preservation.\n");
   } finally {
     await context.close();
   }
