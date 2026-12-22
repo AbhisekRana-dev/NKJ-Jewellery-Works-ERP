@@ -2190,6 +2190,16 @@ async function testCustomersDashboard(browser) {
       // Return to the customer page, keeping filters/selection in the URL.
       await page.goBack();
       await page.getByRole("heading", { name: "Customer Management" }).waitFor({ state: "visible", timeout: 8000 });
+
+      // The PDF action must enter the existing saved-invoice PIN authorization flow.
+      await page.locator(".nkj-customer-compact-actions button[aria-label^='Open PDF']").first().click();
+      await page.locator(".nkj-pin-dialog").waitFor({ state: "visible", timeout: 10000 });
+      assert((await page.locator(".nkj-pin-dialog h2").textContent()).includes("Authorize saved invoice printing"),
+        testCase.name + " PDF action did not open the existing invoice print authorization dialog.");
+      await page.locator(".nkj-pin-dialog .nkj-pin-close").click();
+      await page.goBack();
+      await page.getByRole("heading", { name: "Customer Management" }).waitFor({ state: "visible", timeout: 8000 });
+
       const search = page.locator(".nkj-customer-search input");
       await search.fill("AMAN ASLAM");
       const filteredCustomerRows = testCase.mobile
