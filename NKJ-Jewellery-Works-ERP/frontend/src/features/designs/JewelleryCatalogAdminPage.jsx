@@ -140,6 +140,8 @@ export default function JewelleryCatalogAdminPage() {
   const [qrError, setQrError] = useState("");
   const [qrNow, setQrNow] = useState(Date.now());
   const [qrCopied, setQrCopied] = useState(false);
+  const qrOpenRef = useRef(false);
+  const qrSessionRequestRef = useRef(0);
   const [activeUploadPreviewKey, setActiveUploadPreviewKey] = useState("");
   const [activeStoredImageId, setActiveStoredImageId] = useState(null);
   const [previewPhoto, setPreviewPhoto] = useState(null);
@@ -173,26 +175,50 @@ export default function JewelleryCatalogAdminPage() {
     }
   }, []);
 
-  const generateQrSession = async () => {
+  const generateQrSession = useCallback(async () => {
+    const requestId = ++qrSessionRequestRef.current;
+    const previousSessionId = qrSession?.sessionId;
     setQrLoading(true);
     setQrError("");
     setQrSession(null);
+    setQrCopied(false);
     try {
+      if (previousSessionId) {
+        try {
+          await request(`/admin/design-upload-sessions/${previousSessionId}`, { method: "DELETE" });
+        } catch (err) {
+          console.warn("Previous QR upload session revoke did not complete:", err);
+        }
+      }
+      if (requestId !== qrSessionRequestRef.current || !qrOpenRef.current) return;
       const session = await request("/admin/design-upload-sessions", { method: "POST" });
+      if (requestId !== qrSessionRequestRef.current || !qrOpenRef.current) {
+        if (session?.sessionId) {
+          request(`/admin/design-upload-sessions/${session.sessionId}`, { method: "DELETE" })
+            .catch((err) => console.warn("Stale QR upload session revoke did not complete:", err));
+        }
+        return;
+      }
       setQrSession({ ...session, status: "WAITING" });
       setQrNow(Date.now());
     } catch (err) {
-      setQrError(err.message || "Could not generate a mobile upload QR code.");
+      if (requestId === qrSessionRequestRef.current) {
+        setQrError(err.message || "Could not generate a mobile upload QR code.");
+      }
     } finally {
-      setQrLoading(false);
+      if (requestId === qrSessionRequestRef.current) setQrLoading(false);
     }
-  };
+  }, [qrSession?.sessionId]);
 
-  const closeQrModal = async () => {
+  const closeQrModal = useCallback(async () => {
     const sessionId = qrSession?.sessionId;
+    qrOpenRef.current = false;
+    qrSessionRequestRef.current += 1;
     setQrOpen(false);
+    setQrLoading(false);
     setQrSession(null);
     setQrError("");
+    setQrCopied(false);
     if (sessionId) {
       try {
         await request(`/admin/design-upload-sessions/${sessionId}`, { method: "DELETE" });
@@ -200,7 +226,24 @@ export default function JewelleryCatalogAdminPage() {
         console.warn("QR upload session revoke did not complete:", err);
       }
     }
-  };
+  }, [qrSession?.sessionId]);
+
+  const openQrModal = useCallback(() => {
+    if (qrOpenRef.current) return;
+    qrOpenRef.current = true;
+    setQrOpen(true);
+    setQrError("");
+    setQrCopied(false);
+    generateQrSession();
+  }, [generateQrSession]);
+
+  const toggleQrModal = useCallback(() => {
+    if (qrOpenRef.current) {
+      closeQrModal();
+      return;
+    }
+    openQrModal();
+  }, [closeQrModal, openQrModal]);
 
   const copyQrLink = async () => {
     if (!qrSession?.uploadUrl) return;
@@ -233,6 +276,15 @@ export default function JewelleryCatalogAdminPage() {
   }, [metal, subcategory, search, sort, purityFilter, page]);
 
   useRealtimeRefresh(() => loadDesigns(page), ["designs"]);
+
+  useEffect(() => {
+    if (!qrOpen) return undefined;
+    const handleQrEscape = (event) => {
+      if (event.key === "Escape") closeQrModal();
+    };
+    window.addEventListener("keydown", handleQrEscape);
+    return () => window.removeEventListener("keydown", handleQrEscape);
+  }, [qrOpen, closeQrModal]);
 
   useEffect(() => {
     if (!qrOpen || !qrSession?.sessionId || !["WAITING", "SCANNED"].includes(qrSession.status)) return undefined;
@@ -368,10 +420,7 @@ export default function JewelleryCatalogAdminPage() {
     const openNewDesign = Boolean(location.state?.openNewDesign);
     if (!openQr && !openNewDesign) return;
     if (openNewDesign) openNewForm();
-    if (openQr) {
-      setQrOpen(true);
-      generateQrSession();
-    }
+    if (openQr) openQrModal();
     navigate(location.pathname, { replace: true, state: null });
   }, [location.key, categories.length]);
 
@@ -649,10 +698,7 @@ export default function JewelleryCatalogAdminPage() {
   };
 
   const openMobileUploadFromDetails = () => {
-    setViewingDesign(null);
-    setQrError("");
-    setQrOpen(true);
-    generateQrSession();
+    toggleQrModal();
   };
 
   const moveDesign = async () => {
@@ -812,8 +858,15 @@ export default function JewelleryCatalogAdminPage() {
             <p>Manage all 77 approved subcategories, add unlimited designs, and upload original shop photographs. Each subcategory starts with at least 25 clearly marked sample inspirations.</p>
           </div>
           <div className="nkj-catalog-heading-actions">
-            <button type="button" className="nkj-catalog-qr-button" onClick={() => { setQrOpen(true); generateQrSession(); }}>
-              <QrCode size={18} /> QR Code Upload
+            <button
+              type="button"
+              className="nkj-catalog-qr-button"
+              onClick={toggleQrModal}
+              aria-expanded={qrOpen}
+              aria-controls="nkj-qr-upload-title"
+            >
+              {qrOpen ? <X size={18} /> : <QrCode size={18} />}
+              {qrOpen ? "Close QR Upload" : "QR Code Upload"}
             </button>
             <button type="button" className="nkj-catalog-primary" onClick={openNewForm}><Plus size={17} /> Add New Design</button>
           </div>
@@ -967,7 +1020,9 @@ export default function JewelleryCatalogAdminPage() {
             <section className="nkj-qr-upload-modal" role="dialog" aria-modal="true" aria-labelledby="nkj-qr-upload-title">
               <header>
                 <div><span>SECURE MOBILE UPLOAD</span><h2 id="nkj-qr-upload-title">Upload Jewellery Designs From Mobile</h2></div>
-                <button type="button" onClick={closeQrModal} aria-label="Close QR upload"><X size={19} /></button>
+                <button type="button" className="nkj-qr-upload-close" onClick={closeQrModal} aria-label="Close QR upload window" title="Close QR upload">
+                  <X size={20} /><span>Close</span>
+                </button>
               </header>
               <p className="nkj-qr-upload-description">Scan this QR code using your mobile phone to upload jewellery photographs directly to your Jewellery ERP. The link must use an HTTPS address reachable from your phone; localhost is only accessible on this computer.</p>
 
@@ -1026,7 +1081,9 @@ export default function JewelleryCatalogAdminPage() {
                 <button type="button" className="primary" onClick={generateQrSession} disabled={qrLoading || qrSession?.status === "UPLOADED"}>
                   {qrLoading ? <LoaderCircle className="spin" size={16} /> : <RefreshCw size={16} />} Regenerate QR
                 </button>
-                <button type="button" onClick={closeQrModal}>Close</button>
+                <button type="button" className="nkj-qr-upload-close-footer" onClick={closeQrModal}>
+                  <X size={15} /> Close QR Upload
+                </button>
               </footer>
             </section>
           </div>
@@ -1196,7 +1253,15 @@ export default function JewelleryCatalogAdminPage() {
                         setViewingDesign(null);
                         deleteDesign(selectedDesign);
                       }}><Trash2 size={18} /> Delete / Archive</button>
-                      <button type="button" className="mobile-upload" onClick={openMobileUploadFromDetails}><QrCode size={19} /> Upload from Mobile (QR Code)</button>
+                      <button
+                        type="button"
+                        className="mobile-upload"
+                        onClick={openMobileUploadFromDetails}
+                        aria-expanded={qrOpen}
+                      >
+                        {qrOpen ? <X size={19} /> : <QrCode size={19} />}
+                        {qrOpen ? "Close Mobile QR Upload" : "Upload from Mobile (QR Code)"}
+                      </button>
                     </div>
                   </section>
                 </section>
