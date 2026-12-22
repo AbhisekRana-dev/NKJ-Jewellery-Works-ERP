@@ -40,6 +40,150 @@ public class ErpModuleController {
     @GetMapping("/modules/{module}")
     public Object list(@PathVariable String module) { return modules.list(module); }
 
+    /**
+     * Customer dashboard data. Invoice counts are aggregated in PostgreSQL
+     * by the immutable customer_id relationship; the full invoice register is
+     * never loaded just to paint the customer table or KPI cards.
+     */
+    @GetMapping("/customers/overview")
+    public Map<String,Object> customerOverview() {
+        Map<String,Object> stats = jdbc.queryForMap("""
+            SELECT
+                (SELECT COUNT(*) FROM public.customers) AS "totalCustomers",
+                (SELECT COUNT(*) FROM public.invoices) AS "totalInvoices",
+                (SELECT COUNT(*) FROM (
+                    SELECT customer_id
+                      FROM public.invoices
+                     WHERE customer_id IS NOT NULL
+                     GROUP BY customer_id
+                    HAVING COUNT(*) >= 2
+                ) repeat_customers) AS "repeatCustomers",
+                (SELECT COUNT(*)
+                   FROM public.customers c
+                  WHERE c.created_at >= (
+                        date_trunc('month', CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kolkata')
+                        AT TIME ZONE 'Asia/Kolkata'
+                    )
+                    AND c.created_at < (
+                        (date_trunc('month', CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kolkata') + INTERVAL '1 month')
+                        AT TIME ZONE 'Asia/Kolkata'
+                    )
+                ) AS "newThisMonth"
+            """);
+
+        List<Map<String,Object>> customers = jdbc.queryForList("""
+            SELECT c.id,
+                   c.customer_code AS "customerCode",
+                   c.name,
+                   c.phone,
+                   c.address,
+                   c.notes,
+                   c.created_at AS "createdAt",
+                   c.updated_at AS "updatedAt",
+                   COALESCE(invoice_counts.total_invoices, 0) AS "totalInvoices",
+                   (
+                     COALESCE(invoice_counts.total_invoices, 0) = 0
+                     AND NOT EXISTS (SELECT 1 FROM public.customer_ledger cl WHERE cl.customer_id = c.id)
+                     AND NOT EXISTS (SELECT 1 FROM public.pre_booking_bills pb WHERE pb.customer_id = c.id)
+                     AND NOT EXISTS (SELECT 1 FROM public.bookings b WHERE b.customer_id = c.id)
+                   ) AS "canDelete"
+              FROM public.customers c
+              LEFT JOIN (
+                    SELECT customer_id, COUNT(*) AS total_invoices
+                      FROM public.invoices
+                     WHERE customer_id IS NOT NULL
+                     GROUP BY customer_id
+              ) invoice_counts ON invoice_counts.customer_id = c.id
+             ORDER BY c.id DESC
+            """);
+
+        Map<String,Object> response = new LinkedHashMap<>();
+        response.put("stats", stats);
+        response.put("customers", customers);
+        return response;
+    }
+
+    /** Load invoices only after an owner selects a customer. */
+    @GetMapping("/customers/{customerId}/invoices")
+    public List<Map<String,Object>> customerInvoices(@PathVariable long customerId) {
+        Boolean exists = jdbc.queryForObject(
+                "SELECT EXISTS(SELECT 1 FROM public.customers WHERE id = ?)",
+                Boolean.class, customerId);
+        if (!Boolean.TRUE.equals(exists)) {
+            throw new IllegalArgumentException("Customer not found.");
+        }
+        return jdbc.queryForList("""
+            SELECT i.id,
+                   i.invoice_no AS "invoiceNo",
+                   i.invoice_date AS "invoiceDate",
+                   i.grand_total AS amount,
+                   COALESCE(payment_totals.total_paid, 0) AS "amountPaid",
+                   GREATEST(i.grand_total - COALESCE(payment_totals.total_paid, 0), 0) AS "amountDue",
+                   CASE
+                     WHEN GREATEST(i.grand_total - COALESCE(payment_totals.total_paid, 0), 0) <= 0 THEN 'PAID'
+                     WHEN COALESCE(payment_totals.total_paid, 0) > 0 THEN 'PARTIAL'
+                     ELSE 'UNPAID'
+                   END AS status
+              FROM public.invoices i
+              LEFT JOIN (
+                    SELECT p.invoice_id, SUM(p.amount) AS total_paid
+                      FROM public.payments p
+                      JOIN public.invoices linked_invoice ON linked_invoice.id = p.invoice_id
+                     WHERE linked_invoice.customer_id = ?
+                     GROUP BY p.invoice_id
+              ) payment_totals ON payment_totals.invoice_id = i.id
+             WHERE i.customer_id = ?
+             ORDER BY i.invoice_date DESC, i.created_at DESC, i.id DESC
+            """, customerId, customerId);
+    }
+
+    /** Activity is assembled only from real audit rows and linked invoice creation timestamps. */
+    @GetMapping("/customers/{customerId}/activity")
+    public List<Map<String,Object>> customerActivity(@PathVariable long customerId) {
+        Boolean exists = jdbc.queryForObject(
+                "SELECT EXISTS(SELECT 1 FROM public.customers WHERE id = ?)",
+                Boolean.class, customerId);
+        if (!Boolean.TRUE.equals(exists)) {
+            throw new IllegalArgumentException("Customer not found.");
+        }
+        return jdbc.queryForList("""
+            SELECT activity.action,
+                   activity.actor,
+                   activity.module,
+                   activity."recordId",
+                   activity."occurredAt",
+                   activity."previousValue",
+                   activity."newValue"
+              FROM (
+                    SELECT a.action,
+                           a.actor_identity AS actor,
+                           a.module,
+                           a.record_id AS "recordId",
+                           a.occurred_at AS "occurredAt",
+                           a.previous_value AS "previousValue",
+                           a.new_value AS "newValue"
+                      FROM public.audit_logs a
+                     WHERE LOWER(a.module) = 'customers'
+                       AND a.record_id = CAST(? AS TEXT)
+                    UNION ALL
+                    SELECT 'INVOICE_CREATED' AS action,
+                           'SYSTEM' AS actor,
+                           'invoices' AS module,
+                           CAST(i.id AS TEXT) AS "recordId",
+                           i.created_at AS "occurredAt",
+                           NULL::jsonb AS "previousValue",
+                           jsonb_build_object(
+                               'invoiceNo', i.invoice_no,
+                               'amount', i.grand_total
+                           ) AS "newValue"
+                      FROM public.invoices i
+                     WHERE i.customer_id = ?
+              ) activity
+             ORDER BY activity."occurredAt" DESC
+             LIMIT 50
+            """, String.valueOf(customerId), customerId);
+    }
+
     @GetMapping("/attendance/dashboard")
     public Map<String,Object> attendanceDashboard(
             @RequestParam int year,

@@ -1,6 +1,7 @@
 const { chromium } = require("playwright");
 const { spawn } = require("node:child_process");
 const { setTimeout: delay } = require("node:timers/promises");
+const { deflateRawSync } = require("node:zlib");
 
 const BASE_URL = "http://127.0.0.1:4174";
 const viewports = [
@@ -82,6 +83,53 @@ const responsiveSavedInvoice = {
   description: "Mobile QA fixture with populated gold rows, exchange value, long customer address, GST and payment balance.",
 };
 
+const responsiveCustomerRows = Array.from({ length: 11 }, (_, index) => {
+  const names = [
+    "ABHISEK GHOSH", "ABHISEK RANA", "DDJJJ", "ANIMESH PATRA",
+    "AMAN ASLAM", "PRIYA DAS", "SUNITA RANA", "RAHUL GHOSH",
+    "PUSHPA DEVI", "SOURAV DUTTA", "KAVITA RANA",
+  ];
+  const id = 27 - index;
+  const createdAt = new Date(Date.now() - index * 86400000).toISOString();
+  return {
+    id,
+    customerCode: "NKJ-CUS-" + String(id).padStart(6, "0"),
+    name: names[index],
+    phone: String(9002811724 + index),
+    address: index === 0 ? "Sasra, Gopiballavpur, Jhargram, West Bengal" : "Jhargram, West Bengal",
+    notes: index === 0 ? "Prefers traditional gold jewellery." : "",
+    createdAt,
+    updatedAt: createdAt,
+    totalInvoices: index === 0 ? 2 : index === 1 ? 0 : 1,
+    canDelete: index !== 0 && index !== 2,
+  };
+});
+const responsiveCustomerOverview = {
+  stats: { totalCustomers: 11, totalInvoices: 13, repeatCustomers: 2, newThisMonth: 3 },
+  customers: responsiveCustomerRows,
+};
+const responsiveCustomerInvoices = [{
+  id: responsiveSavedInvoice.id,
+  invoiceNo: responsiveSavedInvoice.invoiceNo,
+  invoiceDate: responsiveSavedInvoice.invoiceDate,
+  amount: responsiveSavedInvoice.grandTotal,
+  amountPaid: responsiveSavedInvoice.totalPaid,
+  amountDue: responsiveSavedInvoice.grandTotal - responsiveSavedInvoice.totalPaid,
+  status: "PARTIAL",
+}];
+const responsiveCustomerActivity = [
+  {
+    action: "UPDATE", actor: "admin2026", module: "customers", recordId: "27",
+    occurredAt: new Date().toISOString(),
+    newValue: { name: "ABHISEK GHOSH" },
+  },
+  {
+    action: "INVOICE_CREATED", actor: "SYSTEM", module: "invoices",
+    recordId: responsiveSavedInvoice.id, occurredAt: new Date().toISOString(),
+    newValue: { invoiceNo: responsiveSavedInvoice.invoiceNo, amount: responsiveSavedInvoice.grandTotal },
+  },
+];
+
 function apiPayload(path, method) {
   if (path.endsWith("/auth/session")) {
     return { username: "admin2026", lastActivityAt: Date.now() };
@@ -117,6 +165,14 @@ function apiPayload(path, method) {
   }
   if (path === "/api/admin/designs/categories") return [];
   if (path === "/api/designs") return { items: [], total: 0, page: 0 };
+  if (path === "/api/admin/customers/overview") return responsiveCustomerOverview;
+  if (path === "/api/admin/customers/27/invoices") return responsiveCustomerInvoices;
+  if (path === "/api/admin/customers/27/activity") return responsiveCustomerActivity;
+  if (path.startsWith("/api/admin/customers/") && path.endsWith("/invoices")) return [];
+  if (path.startsWith("/api/admin/customers/") && path.endsWith("/activity")) return [];
+  if (path === "/api/admin/modules/customers" && method === "POST") {
+    return { success: true, id: 99, customerCode: "NKJ-CUS-000099", message: "Customer saved." };
+  }
   if (path === "/api/invoices/date-support") return { enabled: true, supported: true };
   if (path === "/api/invoices") return [responsiveSavedInvoice];
   if (path === "/api/invoices/" + responsiveSavedInvoice.id) return responsiveSavedInvoice;
@@ -1973,6 +2029,294 @@ async function testDesignDetailsQrPopupToggle(browser) {
   }
 }
 
+function createDeflatedZip(entries) {
+  const localParts = [];
+  const centralParts = [];
+  let localOffset = 0;
+
+  for (const entry of entries) {
+    const name = Buffer.from(entry.name, "utf8");
+    const content = Buffer.from(entry.content, "utf8");
+    const compressed = deflateRawSync(content);
+    const local = Buffer.alloc(30 + name.length + compressed.length);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(20, 4);
+    local.writeUInt16LE(0, 6);
+    local.writeUInt16LE(8, 8);
+    local.writeUInt32LE(compressed.length, 18);
+    local.writeUInt32LE(content.length, 22);
+    local.writeUInt16LE(name.length, 26);
+    local.writeUInt16LE(0, 28);
+    name.copy(local, 30);
+    compressed.copy(local, 30 + name.length);
+    localParts.push(local);
+
+    const central = Buffer.alloc(46 + name.length);
+    central.writeUInt32LE(0x02014b50, 0);
+    central.writeUInt16LE(20, 4);
+    central.writeUInt16LE(20, 6);
+    central.writeUInt16LE(0, 8);
+    central.writeUInt16LE(8, 10);
+    central.writeUInt32LE(compressed.length, 20);
+    central.writeUInt32LE(content.length, 24);
+    central.writeUInt16LE(name.length, 28);
+    central.writeUInt32LE(localOffset, 42);
+    name.copy(central, 46);
+    centralParts.push(central);
+    localOffset += local.length;
+  }
+
+  const centralDirectory = Buffer.concat(centralParts);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(entries.length, 8);
+  end.writeUInt16LE(entries.length, 10);
+  end.writeUInt32LE(centralDirectory.length, 12);
+  end.writeUInt32LE(localOffset, 16);
+  return Buffer.concat([...localParts, centralDirectory, end]);
+}
+
+function createCustomerXlsxFixture() {
+  const strings = [
+    "Customer Name", "Mobile", "Address", "Notes",
+    "XLSX IMPORT QA CUSTOMER", "9000012347", "Jhargram", "Imported native XLSX",
+  ];
+  const sharedStrings = strings.map((value) => "<si><t>" + value + "</t></si>").join("");
+  const cells = strings.slice(0, 4).map((value, index) =>
+    '<c r="' + String.fromCharCode(65 + index) + '1" t="s"><v>' + index + "</v></c>"
+  ).join("");
+  const dataCells = strings.slice(4).map((value, index) =>
+    '<c r="' + String.fromCharCode(65 + index) + '2" t="s"><v>' + (index + 4) + "</v></c>"
+  ).join("");
+
+  return createDeflatedZip([
+    {
+      name: "xl/workbook.xml",
+      content: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" ' +
+        'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+        '<sheets><sheet name="Customers" sheetId="1" r:id="rId1"/></sheets></workbook>',
+    },
+    {
+      name: "xl/_rels/workbook.xml.rels",
+      content: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" ' +
+        'Target="worksheets/sheet1.xml"/></Relationships>',
+    },
+    {
+      name: "xl/sharedStrings.xml",
+      content: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="8" uniqueCount="8">' +
+        sharedStrings + "</sst>",
+    },
+    {
+      name: "xl/worksheets/sheet1.xml",
+      content: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>' +
+        '<row r="1">' + cells + "</row>" +
+        '<row r="2">' + dataCells + "</row>" +
+        "</sheetData></worksheet>",
+    },
+  ]);
+}
+
+async function testCustomersDashboard(browser) {
+  const cases = [
+    { name: "desktop", width: 1366, height: 900, mobile: false },
+    { name: "tablet", width: 768, height: 1024, mobile: false },
+    { name: "phone", width: 390, height: 844, mobile: true },
+  ];
+
+  for (const testCase of cases) {
+    const context = await browser.newContext({
+      viewport: { width: testCase.width, height: testCase.height },
+    });
+    const page = await context.newPage();
+    const apiCalls = [];
+    page.on("request", (request) => {
+      const url = new URL(request.url());
+      if (url.pathname.startsWith("/api/admin/modules/customers")) {
+        apiCalls.push({
+          method: request.method(),
+          path: url.pathname,
+          body: request.postDataJSON?.() || null,
+        });
+      }
+    });
+    await installApiMocks(page);
+
+    try {
+      await page.goto(BASE_URL + "/customers", { waitUntil: "domcontentloaded" });
+      await page.getByRole("heading", { name: "Customer Management" }).waitFor({ state: "visible", timeout: 10000 });
+      await page.locator(".nkj-customer-kpi.kpi-customers small").waitFor({ state: "visible" });
+      await page.locator(".nkj-customer-kpi.kpi-invoices small").waitFor({ state: "visible" });
+      assert(await page.locator(".nkj-customer-kpi").count() === 4,
+        testCase.name + " did not render the four customer KPI cards.");
+      assert((await page.locator(".nkj-customer-kpi").nth(0).innerText()).includes("11"),
+        testCase.name + " customer KPI did not use the API aggregate.");
+
+      if (testCase.mobile) {
+        assert(await page.locator(".nkj-customer-mobile-card").count() === 10,
+          "Mobile view must show responsive customer cards instead of a clipped table.");
+        await page.locator(".nkj-customer-mobile-card").first().click();
+        await page.locator(".nkj-customer-detail-panel.is-open").waitFor({ state: "visible", timeout: 5000 });
+      } else {
+        await page.locator(".nkj-customer-table tbody tr").first().waitFor({ state: "visible", timeout: 5000 });
+        assert(await page.locator(".nkj-customer-table thead th").count() === 6,
+          testCase.name + " customer table does not have the six required columns.");
+        await page.locator(".nkj-customer-table tbody tr").first().click();
+      }
+
+      await page.locator(".nkj-customer-invoice-table tbody tr").first()
+        .waitFor({ state: "visible", timeout: 8000 });
+      assert(await page.locator(".nkj-customer-invoice-table tbody tr").count() === 1,
+        testCase.name + " selected customer invoice history was not scoped to the selected customer.");
+
+      await page.getByRole("tab", { name: /Notes/ }).click();
+      await page.locator(".nkj-customer-notes-head .nkj-customer-outline-button").click();
+      const notes = page.locator(".nkj-customer-notes textarea");
+      await notes.fill("Customer prefers traditional 22K jewellery.");
+      await page.getByRole("button", { name: /Save Notes/ }).click();
+      await page.getByText("Customer notes saved to the database.").waitFor({ state: "visible", timeout: 5000 });
+      assert(apiCalls.some((call) => call.method === "PUT" && call.body?.notes === "Customer prefers traditional 22K jewellery."),
+        testCase.name + " Notes tab did not persist its notes through the existing customer update API.");
+
+      await page.getByRole("tab", { name: /Activity/ }).click();
+      await page.getByText("Invoice created", { exact: true }).waitFor({ state: "visible", timeout: 5000 });
+
+      await page.getByRole("tab", { name: /Invoices/ }).click();
+      await page.locator(".nkj-customer-compact-actions button[aria-label]").first().click();
+      await page.waitForURL("**/saved-invoices?invoiceId=" + responsiveSavedInvoice.id, { timeout: 8000 });
+
+      // Return to the customer page, keeping filters/selection in the URL.
+      await page.goBack();
+      await page.getByRole("heading", { name: "Customer Management" }).waitFor({ state: "visible", timeout: 8000 });
+
+      // The PDF action must enter the existing saved-invoice PIN authorization flow.
+      await page.locator(".nkj-customer-compact-actions button[aria-label^='Open PDF']").first().click();
+      await page.locator(".nkj-pin-dialog").waitFor({ state: "visible", timeout: 10000 });
+      assert((await page.locator(".nkj-pin-dialog h2").textContent()).includes("Authorize saved invoice printing"),
+        testCase.name + " PDF action did not open the existing invoice print authorization dialog.");
+      await page.locator(".nkj-pin-dialog .nkj-pin-close").click();
+      await page.goBack();
+      await page.getByRole("heading", { name: "Customer Management" }).waitFor({ state: "visible", timeout: 8000 });
+      if (testCase.mobile) {
+        await page.locator(".nkj-customer-detail-panel.is-open .detail-close").click();
+      }
+
+      const search = page.locator(".nkj-customer-search input");
+      await search.fill("AMAN ASLAM");
+      const filteredCustomerRows = testCase.mobile
+        ? page.locator(".nkj-customer-mobile-card")
+        : page.locator(".nkj-customer-table tbody tr");
+      await page.waitForFunction(({ selector, expectedText }) => {
+        const rows = Array.from(document.querySelectorAll(selector));
+        return rows.length === 1 && rows[0].textContent.includes(expectedText);
+      }, {
+        selector: testCase.mobile ? ".nkj-customer-mobile-card" : ".nkj-customer-table tbody tr",
+        expectedText: "AMAN ASLAM",
+      }, { timeout: 5000 });
+      assert(await filteredCustomerRows.count() === 1,
+        testCase.name + " customer search did not filter the real customer list.");
+      await page.locator(".nkj-customer-reset").click();
+      await search.fill("");
+      await page.locator(".nkj-customer-filter select").nth(0).selectOption("MONTH");
+      await page.locator(".nkj-customer-filter select").nth(1).selectOption("NAME_ASC");
+      await page.locator(".nkj-customer-table tbody tr").first().waitFor({ state: "visible", timeout: 5000 }).catch(() => {});
+      const firstSortedName = testCase.mobile
+        ? await page.locator(".nkj-customer-mobile-card strong").first().textContent()
+        : await page.locator(".nkj-customer-table tbody tr").first().locator(".nkj-customer-name-cell strong").textContent();
+      assert(firstSortedName.trim() === "ABHISEK GHOSH",
+        testCase.name + " Name A–Z sort did not order customer records correctly.");
+      await page.locator(".nkj-customer-filter select").nth(0).selectOption("ALL");
+      await page.locator(".nkj-customer-filter select").nth(1).selectOption("NEWEST");
+      await page.locator(".nkj-customer-page-controls button[title='Next page']").click();
+      await page.getByText("Showing 11–11 of 11 customers", { exact: true }).waitFor({ state: "visible", timeout: 4000 });
+      await page.locator(".nkj-customer-page-controls button[title='Previous page']").click();
+
+      await page.getByRole("button", { name: /Add Customer/ }).click();
+      const form = page.locator(".nkj-customer-modal");
+      await form.waitFor({ state: "visible" });
+      await form.locator("input").first().fill("CUSTOMER QA CREATED");
+      await form.locator("input").nth(1).fill("9000012345");
+      await form.locator("textarea").nth(0).fill("Jhargram");
+      await form.getByRole("button", { name: /Create Customer/ }).click();
+      await form.waitFor({ state: "hidden", timeout: 5000 });
+      assert(apiCalls.some((call) => call.method === "POST" && call.body?.name === "CUSTOMER QA CREATED"),
+        testCase.name + " Add Customer did not call the existing customer create API.");
+
+      // Edit an existing customer and verify the existing PUT route is used.
+      if (testCase.mobile) {
+        await page.locator(".nkj-customer-mobile-card").first().click();
+      } else {
+        await page.locator(".nkj-customer-table tbody tr").first().click();
+      }
+      const edit = page.locator(".nkj-customer-detail-panel .nkj-customer-outline-button").first();
+      await edit.click();
+      await page.locator(".nkj-customer-modal").waitFor({ state: "visible" });
+      await page.locator(".nkj-customer-form-grid input").first().fill("ABHISEK GHOSH UPDATED");
+      await page.getByRole("button", { name: /Save Changes/ }).click();
+      await page.locator(".nkj-customer-modal").waitFor({ state: "hidden", timeout: 5000 });
+      assert(apiCalls.some((call) => call.method === "PUT" && call.body?.name === "ABHISEK GHOSH UPDATED"),
+        testCase.name + " Edit Customer did not call the existing customer update API.");
+
+      // Deletion is available only when there are no invoice, booking or ledger references.
+      const deleteButton = testCase.mobile
+        ? page.locator(".nkj-customer-mobile-card .nkj-customer-mobile-actions button:last-child:not(:disabled)").first()
+        : page.locator('.nkj-customer-table tbody tr button[aria-label="Delete customer"]:not(:disabled)').first();
+      assert(await deleteButton.count() === 1,
+        testCase.name + " test fixture did not provide a customer that can safely be deleted.");
+      const deleteDialog = page.waitForEvent("dialog").then((dialog) => dialog.accept());
+      await deleteButton.click();
+      await deleteDialog;
+      assert(apiCalls.some((call) => call.method === "DELETE"),
+        testCase.name + " Delete Customer did not call the existing delete API.");
+
+      // Export is a working CSV download; import parses a spreadsheet saved as CSV UTF-8.
+      const downloadPromise = page.waitForEvent("download");
+      await page.getByRole("button", { name: "Export" }).click();
+      const download = await downloadPromise;
+      assert(download.suggestedFilename().endsWith(".csv"),
+        testCase.name + " Export did not create an Excel-compatible CSV download.");
+
+      // Upload a real .xlsx ZIP workbook and verify the first worksheet is imported.
+      const xlsxFile = {
+        name: "nkj-customer-import.xlsx",
+        mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        buffer: createCustomerXlsxFixture(),
+      };
+      await page.locator('input[type="file"][accept^=".xlsx,.csv,.txt"]').setInputFiles(xlsxFile);
+      await page.getByText(/Import completed:/).waitFor({ state: "visible", timeout: 8000 });
+      assert(apiCalls.some((call) => call.method === "POST" && call.body?.name === "XLSX IMPORT QA CUSTOMER"),
+        testCase.name + " Native XLSX import did not create a customer through the backend API.");
+
+      // Keep CSV UTF-8 import supported for existing Excel export workflows.
+      const csvFile = {
+        name: "nkj-customer-import.csv",
+        mimeType: "text/csv",
+        buffer: Buffer.from("Customer Name,Mobile,Address,Notes\nCSV IMPORT QA CUSTOMER,9000012346,Jhargram,Imported via customer CSV\n"),
+      };
+      await page.locator('input[type="file"][accept^=".xlsx,.csv,.txt"]').setInputFiles(csvFile);
+      await page.getByText(/Import completed:/).waitFor({ state: "visible", timeout: 8000 });
+      assert(apiCalls.some((call) => call.method === "POST" && call.body?.name === "CSV IMPORT QA CUSTOMER"),
+        testCase.name + " CSV import did not create a customer through the backend API.");
+
+
+      const layout = await page.evaluate(() => ({
+        width: document.documentElement.clientWidth,
+        documentWidth: document.documentElement.scrollWidth,
+        bodyWidth: document.body.scrollWidth,
+      }));
+      assert(layout.documentWidth <= layout.width + 1 && layout.bodyWidth <= layout.width + 1,
+        testCase.name + " customer page has horizontal overflow: " + JSON.stringify(layout));
+      process.stdout.write("PASS customer management CRUD, customer-linked invoices, notes, activity, search, import/export and responsive layout at " + testCase.name + " " + testCase.width + "px\\n");
+    } finally {
+      await context.close();
+    }
+  }
+}
+
 async function testPublicNavigation(browser) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
@@ -2007,6 +2351,12 @@ async function testPublicNavigation(browser) {
 
     // A focused desktop navbar run can be used before the longer full-page
     // responsive sweep, so the expanded/collapsed sidebar regression fails fast.
+    if (process.argv.includes("--customers-only")) {
+      await testCustomersDashboard(browser);
+      process.stdout.write("PASS customer dashboard regression checks.\\n");
+      return;
+    }
+
     if (process.argv.includes("--owner-navbar-only")) {
       await testOwnerDesktopNavbarLayout(browser);
       process.stdout.write("PASS expanded/collapsed owner desktop navbar layout.\\n");
@@ -2079,6 +2429,7 @@ async function testPublicNavigation(browser) {
     await testHomeCollectionNavigation(browser);
     await testOwnerLoginSingleClick(browser);
     await testPhysicalMobileLayout(browser);
+    await testCustomersDashboard(browser);
     await testSavedInvoicePdfShareDesktop(browser);
     await testSavedInvoiceMobile(browser);
     process.stdout.write("PASS New Invoice at 360/390/430, draft restore/reset, inactivity logout, saved invoice view and print/PDF layout.\n");

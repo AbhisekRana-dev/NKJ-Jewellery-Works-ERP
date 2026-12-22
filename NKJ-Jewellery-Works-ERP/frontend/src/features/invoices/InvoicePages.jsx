@@ -3352,6 +3352,20 @@ export function SavedInvoices() {
     if (match) openInvoiceDetails(match);
   }, [location.search, items]);
 
+  // Customer Management can request the existing PIN-gated PDF flow without
+  // creating another invoice viewer or bypassing invoice print authorization.
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (
+      params.get("action") !== "print" ||
+      !selectedInvoice?.id ||
+      verifiedInvoiceId !== String(selectedInvoice.id)
+    ) return;
+
+    setShowPrintPin(true);
+    navigate("/saved-invoices?invoiceId=" + encodeURIComponent(selectedInvoice.id), { replace: true });
+  }, [location.search, selectedInvoice?.id, verifiedInvoiceId, navigate]);
+
   const searchText = q.trim().toLowerCase();
   const searchPhone = q.replace(/\D/g, "");
   const filtered = items.filter((x) => {
