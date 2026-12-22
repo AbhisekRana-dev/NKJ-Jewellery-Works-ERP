@@ -649,7 +649,7 @@ export default function Customers() {
               {notesEditing && (
                 <div className="nkj-customer-form-actions">
                   <button type="button" className="nkj-customer-secondary-button" onClick={() => { setNotesDraft(selectedCustomer.notes || ""); setNotesEditing(false); }}>Cancel</button>
-                  <button type="button" className="nkj-customer-primary-button" onClick={saveNotes} disabled={notesSaving}>{notesSaving ? "Saving…" : <><SaveIcon /> Save Notes</>}</button>
+                  <button type="button" className="nkj-customer-primary-button" onClick={saveNotes} disabled={notesSaving}>{notesSaving ? "Saving…" : <><Check size={15} /> Save Notes</>}</button>
                 </div>
               )}
               {!notesEditing && !notesDraft.trim() && <p className="nkj-customer-help">No notes have been saved for this customer.</p>}
