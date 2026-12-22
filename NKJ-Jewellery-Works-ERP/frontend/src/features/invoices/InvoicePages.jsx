@@ -3232,11 +3232,17 @@ async function createInvoiceSharePdfFile(invoice) {
         allowTaint: false,
         backgroundColor: "#ffffff",
         logging: false,
-        windowWidth: Math.max(1200, Math.ceil(clone.getBoundingClientRect().width)),
-        width: Math.ceil(clone.getBoundingClientRect().width),
-        height: Math.ceil(clone.getBoundingClientRect().height),
-        x: 0,
-        y: 0,
+        // html2canvas crops from viewport coordinates when x/y are explicit.
+        // The fixed export host can be offset by the ERP shell/viewport, so
+        // starting at zero leaves a blank strip on the left and clips the
+        // same amount from the invoice's right edge. Capture the measured
+        // invoice rectangle itself, not the viewport origin.
+        windowWidth: Math.max(1200, Math.ceil(invoiceRect.right)),
+        windowHeight: Math.max(1200, Math.ceil(invoiceRect.bottom)),
+        width: Math.ceil(invoiceRect.width),
+        height: Math.ceil(invoiceRect.height),
+        x: Math.floor(invoiceRect.left),
+        y: Math.floor(invoiceRect.top),
         scrollX: 0,
         scrollY: 0,
       },
