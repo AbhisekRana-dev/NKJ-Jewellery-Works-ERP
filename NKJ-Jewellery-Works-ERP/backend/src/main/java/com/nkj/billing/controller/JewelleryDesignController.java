@@ -326,7 +326,11 @@ public class JewelleryDesignController {
 
         // Resolve and validate the website URL before revoking or creating sessions.
         String configuredBase = mobileUploadBaseUrl == null ? "" : mobileUploadBaseUrl.trim();
-        String baseCandidate = configuredBase.isBlank() ? request.getHeader("Origin") : configuredBase;
+        String requestOrigin = request.getHeader("Origin");
+        // The request Origin is the actual frontend the owner is using. Prefer
+        // it over a configured fallback so stale Netlify/preview domains cannot
+        // be encoded into new QR links after the ERP moves to another host.
+        String baseCandidate = resolveMobileUploadBaseUrl(requestOrigin, configuredBase);
         if (baseCandidate == null || baseCandidate.isBlank()) {
             throw new IllegalArgumentException(
                     "The website origin was not received. Open the owner catalogue in your browser, or set DESIGNS_MOBILE_UPLOAD_BASE_URL to the frontend address.");
@@ -402,6 +406,16 @@ public class JewelleryDesignController {
             result.put("designName", targetDesign.get("designName"));
         }
         return result;
+    }
+
+    static String resolveMobileUploadBaseUrl(String requestOrigin, String configuredBaseUrl) {
+        if (requestOrigin != null && !requestOrigin.isBlank()) {
+            return requestOrigin.trim();
+        }
+        if (configuredBaseUrl == null || configuredBaseUrl.isBlank()) {
+            return null;
+        }
+        return configuredBaseUrl.trim();
     }
 
     private static boolean isLoopbackHost(String host) {
