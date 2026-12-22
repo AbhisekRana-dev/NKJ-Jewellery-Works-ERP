@@ -1307,7 +1307,7 @@ export default function JewelleryDesignsPage() {
                       <button type="button" className="archive" onClick={archiveSelectedDesign}>
                         <Trash2 size={18} /> Delete / Archive
                       </button>
-                      <button type="button" ref={qrToggleButtonRef} className="mobile-upload" onClick={toggleMobileUploadQr} aria-expanded={qrPanelOpen} aria-controls="nkj-mobile-upload-qr-panel" disabled={qrLoading && !qrPanelOpen}>
+                      <button type="button" ref={qrToggleButtonRef} className="mobile-upload" onClick={toggleMobileUploadQr} aria-expanded={qrPanelOpen} aria-controls="nkj-mobile-upload-qr-panel">
                         {qrLoading ? <LoaderCircle size={16} className="spin" /> : <QrCode size={19} />}
                         Upload from Mobile (QR Code)
                       </button>
