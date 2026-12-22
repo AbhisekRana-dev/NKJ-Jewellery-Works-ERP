@@ -68,16 +68,23 @@ jobs:
 
           qr_ui = (root / "frontend/src/features/designs/JewelleryCatalogAdminPage.jsx").read_text()
           qr_css = (root / "frontend/src/features/designs/JewelleryCatalogAdminPage.css").read_text()
-          assert "const toggleQrModal = useCallback" in qr_ui and "if (qrOpen)" in qr_ui, "The visible QR state must control the open/close toggle."
-          assert "onClick={toggleQrModal}" in qr_ui and "onClick={openMobileUploadFromDetails}" in qr_ui, "Both QR triggers must use the same toggle behaviour."
+          assert 'const [isQrPopupOpen, setIsQrPopupOpen] = useState(false)' in qr_ui, "QR visibility must use one explicit React state variable."
+          assert "setIsQrPopupOpen((wasOpen) => !wasOpen)" in qr_ui, "Repeated QR button clicks must use a functional state toggle."
+          assert qr_ui.count("onClick={handleQrToggle}") >= 2, "The catalogue and design-details QR buttons must share the same toggle handler."
+          assert "aria-expanded={isQrPopupOpen}" in qr_ui, "Both QR buttons must expose the current popup state."
           assert 'className="nkj-qr-upload-float-hide"' in qr_ui and "Hide QR Code" in qr_ui, "A dedicated Hide QR Code action must exist outside the QR card."
           hide_button_pos = qr_ui.index('className="nkj-qr-upload-float-hide"')
           qr_panel_start = qr_ui.index('<section className="nkj-qr-upload-modal"')
           qr_panel_end = qr_ui.index("</section>", qr_panel_start)
           assert hide_button_pos > qr_panel_end, "The Hide QR Code button must be outside the scrollable QR panel."
           assert "aria-label=\"Hide QR Code and keep design details open\"" in qr_ui, "The hide action must explicitly preserve the design-details window."
-          close_code = qr_ui.split("const closeQrModal =", 1)[1].split("const openQrModal =", 1)[0]
-          assert "setQrOpen(false)" in close_code and "setViewingDesign(null)" not in close_code, "Closing QR must not close the design-details page."
+          close_code = qr_ui.split("const closeQrModal =", 1)[1].split("const handleQrToggle =", 1)[0]
+          assert "setIsQrPopupOpen(false)" in close_code and "setViewingDesign(null)" not in close_code, "Closing QR must not close the design-details page."
+          details_close = qr_ui.split("const closeDesignDetails =", 1)[1].split("const setViewedPrimaryImage =", 1)[0]
+          assert "setViewingDesign(null)" in details_close and "setIsQrPopupOpen(false)" in details_close, "Closing design details must close the QR popup too."
+          assert 'document.addEventListener("keydown", handleQrKeyDown)' in qr_ui and 'document.removeEventListener("keydown", handleQrKeyDown)' in qr_ui, "Escape listener must be cleaned up."
+          assert 'document.addEventListener("pointerdown", handleOutsideQrPointerDown, true)' in qr_ui and 'document.removeEventListener("pointerdown", handleOutsideQrPointerDown, true)' in qr_ui, "Outside-click listener must be cleaned up."
+          assert "status.status === \"EXPIRED\" || status.status === \"REVOKED\"" in qr_ui and "status.status === \"UPLOADED\"" in qr_ui and "closeQrModal();" in qr_ui, "Expired, revoked and successfully uploaded sessions must close the QR popup."
           assert "target.closest(\".mobile-upload, .nkj-catalog-qr-button, .nkj-qr-upload-float-hide\")" in qr_ui, "The dedicated hide button must be exempt from outside-click dismissal."
           assert ".nkj-qr-upload-backdrop > .nkj-qr-upload-float-hide" in qr_css and "position: fixed !important" in qr_css and "pointer-events: auto !important" in qr_css, "The hide action must stay visible outside the scroller and receive clicks."
           assert "min-height: 48px" in qr_css, "The Hide QR Code action must be touch-friendly."
