@@ -119,6 +119,136 @@ function parseCsv(source) {
   return rows;
 }
 
+async function parseXlsxFile(file) {
+  if (typeof DecompressionStream !== "function") {
+    throw new Error("This browser cannot read .xlsx files. Save the workbook as CSV UTF-8 and import the CSV instead.");
+  }
+
+  const buffer = await file.arrayBuffer();
+  const bytes = new Uint8Array(buffer);
+  const view = new DataView(buffer);
+  const decoder = new TextDecoder("utf-8");
+  const minEocd = Math.max(0, bytes.length - 22 - 0xffff);
+  let eocd = -1;
+
+  for (let offset = bytes.length - 22; offset >= minEocd; offset -= 1) {
+    if (view.getUint32(offset, true) === 0x06054b50) {
+      eocd = offset;
+      break;
+    }
+  }
+  if (eocd < 0) throw new Error("The selected workbook is not a valid .xlsx file.");
+
+  const entryCount = view.getUint16(eocd + 10, true);
+  let centralOffset = view.getUint32(eocd + 16, true);
+  const entries = new Map();
+
+  for (let index = 0; index < entryCount; index += 1) {
+    if (view.getUint32(centralOffset, true) !== 0x02014b50) {
+      throw new Error("The Excel workbook contains an invalid file directory.");
+    }
+    const method = view.getUint16(centralOffset + 10, true);
+    const compressedSize = view.getUint32(centralOffset + 20, true);
+    const fileNameLength = view.getUint16(centralOffset + 28, true);
+    const extraLength = view.getUint16(centralOffset + 30, true);
+    const commentLength = view.getUint16(centralOffset + 32, true);
+    const localOffset = view.getUint32(centralOffset + 42, true);
+    const nameStart = centralOffset + 46;
+    const entryName = decoder.decode(bytes.subarray(nameStart, nameStart + fileNameLength));
+
+    if (view.getUint32(localOffset, true) !== 0x04034b50) {
+      throw new Error("The Excel workbook contains an invalid worksheet entry.");
+    }
+    const localNameLength = view.getUint16(localOffset + 26, true);
+    const localExtraLength = view.getUint16(localOffset + 28, true);
+    const dataStart = localOffset + 30 + localNameLength + localExtraLength;
+    const compressed = bytes.subarray(dataStart, dataStart + compressedSize);
+    let expanded;
+
+    if (method === 0) {
+      expanded = compressed;
+    } else if (method === 8) {
+      const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      expanded = new Uint8Array(await new Response(stream).arrayBuffer());
+    } else {
+      throw new Error("This .xlsx workbook uses an unsupported compression method.");
+    }
+
+    entries.set(entryName, decoder.decode(expanded));
+    centralOffset = nameStart + fileNameLength + extraLength + commentLength;
+  }
+
+  const parseXml = (name) => {
+    const source = entries.get(name);
+    if (!source) return null;
+    const document = new DOMParser().parseFromString(source, "application/xml");
+    if (document.getElementsByTagName("parsererror").length) {
+      throw new Error("The Excel workbook contains invalid XML in " + name + ".");
+    }
+    return document;
+  };
+  const workbook = parseXml("xl/workbook.xml");
+  const relationships = parseXml("xl/_rels/workbook.xml.rels");
+  if (!workbook || !relationships) throw new Error("The Excel workbook is missing its sheet information.");
+
+  const firstSheet = workbook.getElementsByTagNameNS("*", "sheet")[0];
+  const relationshipId = firstSheet?.getAttributeNS(
+    "http://schemas.openxmlformats.org/officeDocument/2006/relationships",
+    "id"
+  ) || firstSheet?.getAttribute("r:id");
+  const relationship = Array.from(relationships.getElementsByTagNameNS("*", "Relationship"))
+    .find((item) => item.getAttribute("Id") === relationshipId);
+  if (!relationship) throw new Error("The Excel workbook does not contain a readable worksheet.");
+
+  const target = String(relationship.getAttribute("Target") || "").replace(/^\/+/, "");
+  const sheetPath = target.startsWith("xl/") ? target : "xl/" + target.replace(/^\.\//, "");
+  const worksheet = parseXml(sheetPath);
+  if (!worksheet) throw new Error("The first Excel worksheet could not be found.");
+
+  const sharedStringsDocument = parseXml("xl/sharedStrings.xml");
+  const sharedStrings = sharedStringsDocument
+    ? Array.from(sharedStringsDocument.getElementsByTagNameNS("*", "si")).map((item) => (
+        Array.from(item.getElementsByTagNameNS("*", "t"))
+          .map((textNode) => textNode.textContent || "")
+          .join("")
+      ))
+    : [];
+
+  const columnIndex = (reference) => {
+    const letters = String(reference || "").match(/^[A-Z]+/i)?.[0]?.toUpperCase() || "";
+    return letters.split("").reduce((value, letter) => value * 26 + letter.charCodeAt(0) - 64, 0) - 1;
+  };
+
+  const matrix = [];
+  const rows = Array.from(worksheet.getElementsByTagNameNS("*", "row"));
+  rows.forEach((rowElement, rowIndex) => {
+    const rowNumber = Math.max(0, Number(rowElement.getAttribute("r")) - 1 || rowIndex);
+    const row = [];
+    Array.from(rowElement.getElementsByTagNameNS("*", "c")).forEach((cell) => {
+      const index = columnIndex(cell.getAttribute("r"));
+      const type = cell.getAttribute("t") || "";
+      const valueNode = cell.getElementsByTagNameNS("*", "v")[0];
+      let value = valueNode?.textContent || "";
+
+      if (type === "s") {
+        value = sharedStrings[Number(value)] ?? "";
+      } else if (type === "inlineStr") {
+        value = Array.from(cell.getElementsByTagNameNS("*", "t"))
+          .map((textNode) => textNode.textContent || "")
+          .join("");
+      } else if (type === "b") {
+        value = value === "1" ? "TRUE" : "FALSE";
+      }
+      row[index] = value;
+    });
+    matrix[rowNumber] = row;
+  });
+
+  const populatedRows = matrix.filter((row) => Array.isArray(row) && row.some((value) => String(value ?? "").trim()));
+  if (populatedRows.length < 2) throw new Error("The selected Excel worksheet has no customer rows.");
+  return populatedRows;
+}
+
 function normalizedHeader(value) {
   return String(value || "").trim().toLowerCase().replace(/[^a-z0-9]/g, "");
 }
@@ -472,15 +602,17 @@ export default function Customers() {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
-    if (!/\.(csv|txt)$/i.test(file.name)) {
-      setError("For Excel import, open the workbook in Excel and use Save As → CSV UTF-8 (Comma delimited), then select that CSV file.");
+    if (!/\.(xlsx|csv|txt)$/i.test(file.name)) {
+      setError("Choose an .xlsx workbook or a CSV/TXT file exported from Excel. Older .xls files must be saved as .xlsx first.");
       return;
     }
     setImporting(true);
     setError("");
     setMessage("");
     try {
-      const matrix = parseCsv(await file.text());
+      const matrix = /\.xlsx$/i.test(file.name)
+        ? await parseXlsxFile(file)
+        : parseCsv(await file.text());
       if (matrix.length < 2) throw new Error("The selected file has no customer rows.");
       const headers = matrix[0].map(normalizedHeader);
       const fieldValue = (row, names) => {
@@ -499,7 +631,7 @@ export default function Customers() {
           continue;
         }
         const phone = fieldValue(source, ["mobile", "phone", "mobilenumber", "phonenumber"]);
-        const code = fieldValue(source, ["customerid", "customercode", "customercode"]);
+        const code = fieldValue(source, ["customerid", "customercode", "code"]);
         const address = fieldValue(source, ["address"]);
         const notes = fieldValue(source, ["notes", "customernotes"]);
         const normalized = phoneDigits(phone);
@@ -704,7 +836,7 @@ export default function Customers() {
             <div><h1>Customer Management</h1><p>Manage customer records, view their invoices, and build stronger relationships.</p></div>
           </div>
           <div className="nkj-customer-page-actions">
-            <input ref={importInputRef} type="file" accept=".csv,.txt,text/csv" hidden onChange={importCustomers} />
+            <input ref={importInputRef} type="file" accept=".xlsx,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" hidden onChange={importCustomers} />
             <button className="nkj-customer-secondary-button" type="button" onClick={() => importInputRef.current?.click()} disabled={importing}>
               <Upload size={17} /> {importing ? "Importing…" : "Import (Excel)"}
             </button>
@@ -819,7 +951,7 @@ export default function Customers() {
           </div>
         )}
 
-        <p className="nkj-customer-import-note"><FileSpreadsheet size={14} /> Import accepts Excel worksheets saved as CSV UTF-8. Export creates an Excel-compatible CSV.</p>
+        <p className="nkj-customer-import-note"><FileSpreadsheet size={14} /> Import supports .xlsx workbooks and CSV UTF-8 from Excel. Export creates an Excel-compatible CSV.</p>
         <p className="nkj-customer-updated-note">{rowsLoadedAt ? "Customer records synced " + formatDateTime(rowsLoadedAt) : ""}</p>
       </section>
     </Page>
