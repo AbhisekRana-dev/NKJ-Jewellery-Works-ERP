@@ -492,3 +492,52 @@
   pointer-events: none;
 }
 
+
+
+/* Customer Management: invoice counts and a responsive invoice-history drawer. */
+.nkj-customer-invoice-count{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:82px;min-height:31px;padding:5px 10px;border:1px solid #f0cbd5;border-radius:999px;background:linear-gradient(135deg,#fff6f5,#fff0f1);color:#81132f;font:inherit;cursor:pointer;transition:border-color .16s ease,background .16s ease,transform .16s ease}
+.nkj-customer-invoice-count strong{color:#71001f;font-size:13px;font-weight:850;font-variant-numeric:tabular-nums}
+.nkj-customer-invoice-count span{color:#8c6871;font-size:10px;font-weight:750}
+.nkj-customer-invoice-count:hover:not(:disabled){border-color:#bd8d37;background:#fff4df;transform:translateY(-1px)}
+.nkj-customer-invoice-count:focus-visible,.nkj-customer-drawer-close:focus-visible,.nkj-customer-open-invoice:focus-visible{outline:2px solid #c49a4b;outline-offset:2px}
+.nkj-customer-invoice-count:disabled{opacity:.65;cursor:not-allowed}
+.nkj-customer-invoices-backdrop{position:fixed;inset:0;z-index:1300;display:flex;justify-content:flex-end;align-items:stretch;background:rgba(28,13,19,.48);backdrop-filter:blur(3px)}
+.nkj-customer-invoices-drawer{display:flex;flex-direction:column;width:min(760px,100%);height:100%;padding:26px;overflow:hidden;border-left:1px solid #e7d6bc;border-radius:18px 0 0 18px;background:linear-gradient(160deg,#fffdfa,#fff8f2);box-shadow:-14px 0 42px rgba(45,8,20,.2)}
+.nkj-customer-drawer-header{display:flex;align-items:center;gap:14px;padding-bottom:19px;border-bottom:1px solid #eddfd6}
+.nkj-customer-avatar{display:grid;flex:0 0 54px;width:54px;height:54px;place-items:center;border:2px solid #f0d9bc;border-radius:50%;background:linear-gradient(145deg,#bd315e,#790b2b);color:#fff9ec;font:800 20px Georgia,serif}
+.nkj-customer-drawer-heading{display:grid;flex:1;gap:5px;min-width:0}
+.nkj-customer-drawer-heading .eyebrow{color:#a27b38;font-size:10px;font-weight:850;letter-spacing:1.5px}
+.nkj-customer-drawer-heading h3{margin:0;overflow-wrap:anywhere;color:#74001f;font:700 24px Georgia,serif}
+.nkj-customer-drawer-heading .nkj-business-code{width:max-content;max-width:100%}
+.nkj-customer-drawer-close{display:grid;flex:0 0 38px;width:38px;height:38px;place-items:center;border:1px solid #eadbd4;border-radius:10px;background:#fff;color:#7c1631;cursor:pointer}
+.nkj-customer-contact-card{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:14px;margin:18px 0;padding:15px 17px;border:1px solid #eadbc8;border-radius:13px;background:#fff}
+.nkj-customer-contact-card div{display:grid;gap:5px;min-width:0}
+.nkj-customer-contact-card span,.nkj-customer-invoice-summary span{color:#88777b;font-size:10px;font-weight:800;letter-spacing:.65px;text-transform:uppercase}
+.nkj-customer-contact-card strong{overflow-wrap:anywhere;color:#382d32;font-size:12px;line-height:1.5}
+.nkj-customer-invoice-summary{display:flex;align-items:center;gap:13px;margin-bottom:19px;padding:13px 17px;border:1px solid #edcbd3;border-radius:13px;background:linear-gradient(110deg,#fff1f2,#fffaf3);color:#8b1737}
+.nkj-customer-invoice-summary>svg{flex:0 0 auto;width:42px;height:42px;padding:10px;border-radius:50%;background:#f7dce4}
+.nkj-customer-invoice-summary div{display:grid;gap:3px}
+.nkj-customer-invoice-summary strong{color:#71001f;font:700 25px Georgia,serif;font-variant-numeric:tabular-nums}
+.nkj-customer-invoice-history{display:flex;flex:1;flex-direction:column;min-height:0}
+.nkj-customer-invoice-history-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.nkj-customer-invoice-history-heading h4{margin:0;color:#74102a;font:700 18px Georgia,serif}
+.nkj-customer-invoice-history-heading p{margin:4px 0 0;color:#81767a;font-size:11px}
+.nkj-customer-invoice-history-heading>span{flex:0 0 auto;padding:6px 10px;border:1px solid #ead9bd;border-radius:999px;background:#fff8e9;color:#76112d;font-size:10px;font-weight:850}
+.nkj-customer-invoice-table-wrap{flex:1;min-height:0;overflow:auto;border:1px solid #e8dbd1;border-radius:12px;background:#fff}
+.nkj-customer-invoice-table{width:100%;min-width:670px;border-collapse:separate;border-spacing:0;font-size:11px}
+.nkj-customer-invoice-table th{position:sticky;top:0;z-index:1;padding:11px 9px;background:linear-gradient(100deg,#790020,#560018);color:#fff8ec;text-align:left;white-space:nowrap}
+.nkj-customer-invoice-table td{padding:10px 9px;border-bottom:1px solid #f0e8e1;color:#40363a;white-space:nowrap}
+.nkj-customer-invoice-table tbody tr:hover{background:#fff9f0}
+.nkj-customer-invoice-table .nkj-business-code{font-size:10px}
+.nkj-customer-payment-status{display:inline-flex;align-items:center;padding:4px 8px;border-radius:999px;font-size:9px;font-weight:850;letter-spacing:.25px}
+.nkj-customer-payment-status.paid{background:#e8f5e9;color:#236b35}
+.nkj-customer-payment-status.partial{background:#fff3d9;color:#875b0b}
+.nkj-customer-payment-status.pending{background:#fdeced;color:#a01d34}
+.nkj-customer-open-invoice{display:inline-flex;align-items:center;justify-content:center;min-height:28px;padding:5px 9px;border:1px solid #e5cdd2;border-radius:7px;background:#fff8f7;color:#81132f;font-size:10px;font-weight:800;text-decoration:none}
+.nkj-customer-open-invoice:hover{border-color:#bd8d37;background:#fff5df}
+.nkj-customer-invoice-empty{display:grid;flex:1;min-height:210px;place-content:center;justify-items:center;gap:8px;padding:24px;border:1px dashed #decbbd;border-radius:12px;background:#fff;text-align:center}
+.nkj-customer-invoice-empty svg{color:#9b2744}
+.nkj-customer-invoice-empty strong{color:#6e1029;font:700 16px Georgia,serif}
+.nkj-customer-invoice-empty p{max-width:340px;margin:0;color:#82777b;font-size:11px;line-height:1.5}
+.nkj-customer-invoice-error{margin:0;padding:14px;border:1px solid #f1c8c8;border-radius:10px;background:#fff3f3;color:#9d2635;font-size:12px;line-height:1.5}
+@media(max-width:680px){.nkj-customer-invoices-drawer{width:100%;padding:17px 14px;border-left:0;border-radius:0}.nkj-customer-contact-card{grid-template-columns:1fr;gap:10px}.nkj-customer-drawer-heading h3{font-size:20px}}
