@@ -375,6 +375,12 @@ public class InvoiceController {
         return response;
     }
 
+    @GetMapping("/count")
+    public Map<String, Object> count() {
+        Long invoiceCount = jdbc.queryForObject("SELECT COUNT(*) FROM invoices", Long.class);
+        return Map.of("invoiceCount", invoiceCount == null ? 0L : invoiceCount);
+    }
+
     @GetMapping("/by-customer/{customerId}")
     public List<Map<String, Object>> byCustomer(@PathVariable Long customerId) {
         return summaries(repo.findAllByCustomerIdOrderByInvoiceDateDescCreatedAtDesc(customerId));
