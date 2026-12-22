@@ -595,10 +595,18 @@ async function verifyRealSharedPdf(page) {
       { timeout: 35000 }
     );
   } catch (error) {
-    const detail = await page.locator(".nkj-invoice-detail-sheet").innerText().catch(() => "");
+    const diagnostics = await page.evaluate(() => {
+      const button = document.querySelector(".nkj-whatsapp-action");
+      const modal = document.querySelector(".nkj-invoice-detail-sheet");
+      return {
+        shareButton: button ? { disabled: button.disabled, text: button.textContent.trim() } : null,
+        detailErrors: Array.from(modal?.querySelectorAll(".error") || []).map((node) => node.textContent.trim()),
+        detailText: modal?.textContent?.slice(-900) || "",
+      };
+    }).catch(() => null);
     throw new Error(
-      "The saved invoice's actual PDF file was not prepared for sharing. Detail: " +
-      detail.slice(-900) + "; " + error.message
+      "The saved invoice's actual PDF file was not prepared for sharing. Diagnostics: " +
+      JSON.stringify(diagnostics) + "; " + error.message
     );
   }
 
