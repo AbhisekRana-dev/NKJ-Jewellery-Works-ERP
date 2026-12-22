@@ -768,6 +768,8 @@ export default function Customers() {
                       <div className="nkj-customer-mobile-actions">
                         <button type="button" onClick={(event) => { event.stopPropagation(); selectCustomer(customer); }}><Eye size={15} /> View</button>
                         <button type="button" onClick={(event) => { event.stopPropagation(); startEdit(customer); }}><Pencil size={15} /> Edit</button>
+                        <button type="button" disabled={phoneDigits(customer.phone).length !== 10} onClick={(event) => { event.stopPropagation(); whatsappCustomer(customer); }} aria-label="WhatsApp customer" title="WhatsApp customer"><MessageCircle size={15} /> WhatsApp</button>
+                        <button type="button" disabled={phoneDigits(customer.phone).length !== 10} onClick={(event) => { event.stopPropagation(); callCustomer(customer); }} aria-label="Call customer" title="Call customer"><Phone size={15} /> Call</button>
                         <button type="button" disabled={!customer.canDelete} onClick={(event) => { event.stopPropagation(); deleteCustomer(customer); }}><Trash2 size={15} /> Delete</button>
                       </div>
                     </article>
