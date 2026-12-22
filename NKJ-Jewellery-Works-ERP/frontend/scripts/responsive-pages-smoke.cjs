@@ -1603,6 +1603,207 @@ async function testOwnerLoginSingleClick(browser) {
   }
 }
 
+
+async function testDesignDetailsQrPopupToggle(browser) {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 960 } });
+  const page = await context.newPage();
+  const qrStatus = { value: "WAITING" };
+  let sessionCount = 0;
+  const photo = "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=";
+  const category = {
+    id: 7,
+    slug: "necklaces",
+    metalType: "GOLD",
+    subcategoryName: "Necklaces",
+    isActive: true,
+    activeDesignCount: 1,
+  };
+  const design = {
+    id: 41,
+    designId: "NKJ-GOLD-QR-TOGGLE-001",
+    designCode: "NKJ-GOLD-QR-TOGGLE-001",
+    designName: "QR Toggle Test Necklace",
+    description: "Existing design details must remain unchanged when the QR popup opens and closes.",
+    styleLabel: "Traditional",
+    regionalInspiration: "Pan-Indian",
+    materialLabel: "Gold",
+    metalType: "GOLD",
+    subcategorySlug: "necklaces",
+    subcategoryName: "Necklaces",
+    purity: "22K",
+    weightGrams: 10,
+    priceInr: 70000,
+    isActive: true,
+    isFeatured: false,
+    isSample: false,
+    imageStatus: "READY",
+    thumbnailUrl: photo,
+    images: [{
+      id: 901,
+      displayOrder: 0,
+      altText: "Original saved necklace photograph",
+      originalUrl: photo,
+      displayUrl: photo,
+      thumbnailUrl: photo,
+    }],
+  };
+
+  await page.addInitScript(() => {
+    localStorage.setItem("nkj_token", "qr-popup-toggle-test-token");
+    localStorage.setItem("nkj_user", "admin2026");
+  });
+  await page.route("**/*", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (!url.pathname.startsWith("/api/")) {
+      await route.continue();
+      return;
+    }
+    const path = url.pathname;
+    const method = request.method().toUpperCase();
+    if (path === "/api/events" || path === "/api/events/public") {
+      await route.fulfill({
+        status: 200,
+        contentType: "text/event-stream",
+        headers: { "cache-control": "no-cache" },
+        body: ": qr-toggle-test-connected\n\n",
+      });
+      return;
+    }
+
+    let body = apiPayload(path, method);
+    if (path === "/api/admin/designs" && method === "GET") {
+      body = { items: [design], total: 1, page: 0 };
+    } else if (path === "/api/admin/designs/categories" && method === "GET") {
+      body = [category];
+    } else if (path === "/api/admin/designs/41" && method === "GET") {
+      body = design;
+    } else if (path === "/api/admin/design-upload-sessions" && method === "POST") {
+      sessionCount += 1;
+      body = {
+        sessionId: "qr-toggle-session-" + sessionCount,
+        uploadUrl: BASE_URL + "/mobile-design-upload/qr-toggle-token-" + sessionCount,
+        expiresAt: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
+        expiresInSeconds: 300,
+        status: "WAITING",
+      };
+    } else if (path.startsWith("/api/admin/design-upload-sessions/") && method === "GET") {
+      body = {
+        status: qrStatus.value,
+        expiresAt: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
+        generatedDesignId: "NKJ-GOLD-QR-UPLOADED-001",
+        designName: "QR Uploaded Necklace",
+        metalType: "GOLD",
+        subcategorySlug: "necklaces",
+      };
+    } else if (path.startsWith("/api/admin/design-upload-sessions/") && method === "DELETE") {
+      body = { revoked: true };
+    }
+
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(body),
+    });
+  });
+
+  const assertPopupVisible = async () => {
+    await page.locator(".nkj-qr-upload-modal").waitFor({ state: "visible", timeout: 8000 });
+    await page.locator(".nkj-qr-code-frame svg").waitFor({ state: "visible", timeout: 8000 });
+  };
+  const assertPopupClosed = async () => {
+    await page.locator(".nkj-qr-upload-modal").waitFor({ state: "hidden", timeout: 8000 });
+  };
+  const openDetails = async () => {
+    await page.locator('button[title="View design details"]').first().click();
+    await page.getByRole("heading", { name: "QR Toggle Test Necklace" })
+      .waitFor({ state: "visible", timeout: 8000 });
+  };
+  const qrButton = () => page.locator(".nkj-catalog-view-modal button.mobile-upload");
+  const popup = () => page.locator(".nkj-qr-upload-modal");
+  const savedPhotoCount = () => page.locator(".nkj-catalog-view-photo-strip button").count();
+
+  try {
+    await page.goto(BASE_URL + "/design-catalog", { waitUntil: "domcontentloaded" });
+    try {
+      await page.getByRole("heading", { name: "Jewellery Catalog Management" }).waitFor({ state: "visible", timeout: 10000 });
+    } catch (error) {
+      const diagnostic = await page.evaluate(() => ({
+        path: location.pathname,
+        tokenPresent: Boolean(localStorage.getItem("nkj_token")),
+        bodyText: (document.body.innerText || "").slice(0, 900),
+        rootMarkup: document.getElementById("root")?.innerHTML.slice(0, 1600) || "",
+      })).catch((diagnosticError) => ({ diagnosticError: diagnosticError.message }));
+      throw new Error("Owner catalogue did not render for QR acceptance test: " + JSON.stringify(diagnostic) + "; " + error.message);
+    }
+    await openDetails();
+    assert(await savedPhotoCount() === 1, "The QR toggle fixture must start with one saved photograph.");
+
+    const firstSessionCount = sessionCount;
+    await qrButton().click();
+    await assertPopupVisible();
+    assert(sessionCount > firstSessionCount, "First QR button click did not create an upload session.");
+
+    // Clicking inside the QR popup is not an outside click.
+    await popup().locator(".nkj-qr-upload-description").click();
+    assert(await popup().isVisible(), "Clicking inside the QR popup unexpectedly closed it.");
+
+    // First/second/third click sequence must open, close, then reopen.
+    await qrButton().click();
+    await assertPopupClosed();
+    assert(await page.locator(".nkj-catalog-view-modal").isVisible(), "Closing QR also closed the design-details modal.");
+    assert(await savedPhotoCount() === 1, "Closing QR changed the saved design photographs.");
+
+    const secondSessionCount = sessionCount;
+    await qrButton().click();
+    await assertPopupVisible();
+    assert(sessionCount > secondSessionCount, "Third click did not create a fresh QR upload session.");
+
+    // A click elsewhere inside the details modal must dismiss only the QR popup.
+    await page.locator(".nkj-catalog-view-gallery").click({ position: { x: 40, y: 40 } });
+    await assertPopupClosed();
+    assert(await page.locator(".nkj-catalog-view-modal").isVisible(), "Outside-click dismissal closed the design-details modal.");
+    assert(await savedPhotoCount() === 1, "Outside-click dismissal changed the saved design photographs.");
+
+    // Escape closes the QR popup and leaves the existing design open.
+    await qrButton().click();
+    await assertPopupVisible();
+    await page.keyboard.press("Escape");
+    await assertPopupClosed();
+    assert(await page.locator(".nkj-catalog-view-modal").isVisible(), "Escape closed the design-details modal instead of only the QR popup.");
+
+    // Closing the main details modal while QR is open must close both.
+    await qrButton().click();
+    await assertPopupVisible();
+    await page.mouse.click(2, 300);
+    await page.locator(".nkj-catalog-view-modal").waitFor({ state: "hidden", timeout: 8000 });
+    await assertPopupClosed();
+
+    // Expired QR sessions close themselves and leave a useful page-level message.
+    await openDetails();
+    qrStatus.value = "EXPIRED";
+    await qrButton().click();
+    await assertPopupVisible();
+    await assertPopupClosed();
+    await page.getByText("The mobile upload QR code expired. Generate a new code when needed.").waitFor({ state: "visible", timeout: 3000 });
+    assert(await page.locator(".nkj-catalog-view-modal").isVisible(), "QR expiry closed the design-details modal.");
+
+    // Successful uploads close QR, refresh the catalogue and preserve the open design/photo view.
+    qrStatus.value = "UPLOADED";
+    await qrButton().click();
+    await assertPopupVisible();
+    await assertPopupClosed();
+    await page.getByText(/New jewellery design uploaded: NKJ-GOLD-QR-UPLOADED-001 QR Uploaded Necklace/)
+      .waitFor({ state: "visible", timeout: 5000 });
+    assert(await page.locator(".nkj-catalog-view-modal").isVisible(), "Successful QR upload closed the design-details modal.");
+    assert(await savedPhotoCount() === 1, "Successful QR upload reset or removed existing design photographs.");
+
+    process.stdout.write("PASS design-details QR popup: repeated toggle, inside click, outside click, Escape, modal close, expiry, upload completion and photo preservation.\n");
+  } finally {
+    await context.close();
+  }
+}
+
 async function testPublicNavigation(browser) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
@@ -1650,6 +1851,7 @@ async function testPublicNavigation(browser) {
         }
         if (viewport.width === 390) {
           await testOwnerSidebar(browser);
+          await testDesignDetailsQrPopupToggle(browser);
         }
       } finally {
         await context.close();
