@@ -50,6 +50,22 @@ jobs:
           assert "boolean historyEntryCreated = rateValuesChanged(before, after);" in rate_service, "Unchanged manual rates must not create a history entry."
           assert "LAG(new_diamond_rate)" in rate_service and "IS DISTINCT FROM prior_diamond_rate" in rate_service, "Consecutive identical historical rates should be collapsed in the history view."
 
+          # Vercel must proxy /api requests to Render before the SPA fallback.
+          # Otherwise GET /auth/session is rewritten to index.html and POST /auth/login
+          # is answered by Vercel with 405 instead of reaching AuthController.
+          import json
+          vercel_config = json.loads((root / "frontend/vercel.json").read_text())
+          rewrites = vercel_config.get("rewrites", [])
+          assert len(rewrites) >= 2, "Vercel needs an API proxy and a separate SPA fallback."
+          assert rewrites[0] == {
+              "source": "/api/:path*",
+              "destination": "https://nkj-jewellery-works-api.onrender.com/api/:path*",
+          }, "Vercel /api requests must reach the Render backend without stripping the /api prefix."
+          assert rewrites[1] == {
+              "source": "/:path*",
+              "destination": "/",
+          }, "The SPA fallback must come after the API proxy."
+
           qr_ui = (root / "frontend/src/features/designs/JewelleryCatalogAdminPage.jsx").read_text()
           qr_css = (root / "frontend/src/features/designs/JewelleryCatalogAdminPage.css").read_text()
           assert "const toggleQrModal = useCallback" in qr_ui and "if (qrOpenRef.current)" in qr_ui, "The mobile QR button must open and close as a toggle."
