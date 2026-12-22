@@ -2101,8 +2101,12 @@ async function testCustomersDashboard(browser) {
       await page.getByRole("heading", { name: "Customer Management" }).waitFor({ state: "visible", timeout: 8000 });
       const search = page.locator(".nkj-customer-search input");
       await search.fill("AMAN ASLAM");
-      await page.getByText("AMAN ASLAM", { exact: true }).waitFor({ state: "visible", timeout: 5000 });
-      assert(await page.locator(testCase.mobile ? ".nkj-customer-mobile-card" : ".nkj-customer-table tbody tr").count() === 1,
+      const filteredCustomerRows = testCase.mobile
+        ? page.locator(".nkj-customer-mobile-card")
+        : page.locator(".nkj-customer-table tbody tr");
+      await filteredCustomerRows.filter({ hasText: "AMAN ASLAM" }).first()
+        .waitFor({ state: "visible", timeout: 5000 });
+      assert(await filteredCustomerRows.count() === 1,
         testCase.name + " customer search did not filter the real customer list.");
       await page.locator(".nkj-customer-reset").click();
       await search.fill("");
