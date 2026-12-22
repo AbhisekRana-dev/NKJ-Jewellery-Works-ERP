@@ -22,6 +22,8 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long> {
 
     List<Invoice> findAllByOrderByInvoiceDateDescCreatedAtDesc();
 
+    List<Invoice> findAllByCustomerIdOrderByInvoiceDateDescCreatedAtDesc(Long customerId);
+
     Optional<Invoice> findByInvoiceNo(String invoiceNo);
 
     Optional<Invoice> findByIdempotencyKey(String idempotencyKey);
