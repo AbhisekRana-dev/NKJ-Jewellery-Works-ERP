@@ -118,8 +118,12 @@ export default function ErpModulePage({ module }) {
   const [rows, setRows] = useState([]);
   const [staffOptions, setStaffOptions] = useState([]);
   const [salaryOptions, setSalaryOptions] = useState([]);
-  const [invoices, setInvoices] = useState([]);
-  const [invoiceLoadError, setInvoiceLoadError] = useState("");
+  const [totalInvoiceCount, setTotalInvoiceCount] = useState(null);
+  const [invoiceCountError, setInvoiceCountError] = useState("");
+  const [customerInvoices, setCustomerInvoices] = useState([]);
+  const [customerInvoiceLoading, setCustomerInvoiceLoading] = useState(false);
+  const [customerInvoiceError, setCustomerInvoiceError] = useState("");
+  const [invoiceHistoryRefreshKey, setInvoiceHistoryRefreshKey] = useState(0);
   const [selectedCustomerId, setSelectedCustomerId] = useState(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const staffFilter = searchParams.get("staffId") || "";
@@ -148,27 +152,28 @@ export default function ErpModulePage({ module }) {
     try {
       const needsStaffLookup = ["attendance", "salary", "leaves", "salary-payments"].includes(module);
       const needsSalaryLookup = module === "salary-payments";
-      const invoiceRequest = module === "customers"
-        ? request("/invoices")
+      const invoiceCountRequest = module === "customers"
+        ? request("/invoices/count")
             .then((value) => ({ value }))
             .catch((invoiceError) => ({ error: invoiceError }))
         : Promise.resolve(null);
-      const [data, staffData, salaryData, invoiceResult] = await Promise.all([
+      const [data, staffData, salaryData, invoiceCountResult] = await Promise.all([
         request(`/admin/modules/${config.api}`),
         needsStaffLookup ? request("/admin/modules/staff") : Promise.resolve([]),
         needsSalaryLookup ? request("/admin/modules/salary") : Promise.resolve([]),
-        invoiceRequest,
+        invoiceCountRequest,
       ]);
       setRows(Array.isArray(data) ? data : []);
       if (needsStaffLookup) setStaffOptions(Array.isArray(staffData) ? staffData : []);
       if (needsSalaryLookup) setSalaryOptions(Array.isArray(salaryData) ? salaryData : []);
       if (module === "customers") {
-        if (invoiceResult?.error) {
-          setInvoices([]);
-          setInvoiceLoadError(invoiceResult.error.message || "Invoice history could not be loaded. Please refresh the page.");
+        setInvoiceHistoryRefreshKey((current) => current + 1);
+        if (invoiceCountResult?.error) {
+          setTotalInvoiceCount(null);
+          setInvoiceCountError(invoiceCountResult.error.message || "Total invoice count could not be loaded.");
         } else {
-          setInvoices(Array.isArray(invoiceResult?.value) ? invoiceResult.value : []);
-          setInvoiceLoadError("");
+          setTotalInvoiceCount(Number(invoiceCountResult?.value?.invoiceCount ?? 0));
+          setInvoiceCountError("");
         }
       }
     } catch (e) {
@@ -186,12 +191,42 @@ export default function ErpModulePage({ module }) {
     window.addEventListener("nkj:customers-updated", refreshCustomers);
     return () => window.removeEventListener("nkj:customers-updated", refreshCustomers);
   }, [module, load]);
+
+  useEffect(() => {
+    if (module !== "customers" || selectedCustomerId == null) {
+      setCustomerInvoices([]);
+      setCustomerInvoiceLoading(false);
+      setCustomerInvoiceError("");
+      return undefined;
+    }
+    let active = true;
+    setCustomerInvoiceLoading(true);
+    setCustomerInvoiceError("");
+    request(`/invoices/by-customer/${encodeURIComponent(selectedCustomerId)}`)
+      .then((data) => {
+        if (active) setCustomerInvoices(Array.isArray(data) ? data : []);
+      })
+      .catch((invoiceError) => {
+        if (active) {
+          setCustomerInvoices([]);
+          setCustomerInvoiceError(invoiceError.message || "Could not load this customer's invoice history.");
+        }
+      })
+      .finally(() => {
+        if (active) setCustomerInvoiceLoading(false);
+      });
+    return () => { active = false; };
+  }, [module, selectedCustomerId, invoiceHistoryRefreshKey]);
   useEffect(() => {
     setRows([]);
     setStaffOptions([]);
     setSalaryOptions([]);
-    setInvoices([]);
-    setInvoiceLoadError("");
+    setTotalInvoiceCount(null);
+    setInvoiceCountError("");
+    setCustomerInvoices([]);
+    setCustomerInvoiceLoading(false);
+    setCustomerInvoiceError("");
+    setInvoiceHistoryRefreshKey(0);
     setSelectedCustomerId(null);
     setForm(emptyForm(config.fields));
     setEditingId(null);
@@ -222,30 +257,9 @@ export default function ErpModulePage({ module }) {
     });
   }, [rows, search, staffLinkedModule, staffFilter]);
 
-  const invoiceCounts = useMemo(() => {
-    const counts = new Map();
-    invoices.forEach((invoice) => {
-      if (invoice?.customerId == null) return;
-      const customerId = String(invoice.customerId);
-      counts.set(customerId, (counts.get(customerId) || 0) + 1);
-    });
-    return counts;
-  }, [invoices]);
-
   const selectedCustomer = module === "customers"
     ? rows.find((row) => String(row.id) === String(selectedCustomerId)) || null
     : null;
-
-  const customerInvoices = useMemo(() => {
-    if (!selectedCustomerId) return [];
-    return invoices
-      .filter((invoice) => String(invoice.customerId) === String(selectedCustomerId))
-      .sort((a, b) => {
-        const dateA = new Date(a.invoiceDate || a.createdAt || 0).getTime() || 0;
-        const dateB = new Date(b.invoiceDate || b.createdAt || 0).getTime() || 0;
-        return (dateB - dateA) || (Number(b.id || 0) - Number(a.id || 0));
-      });
-  }, [invoices, selectedCustomerId]);
 
   const auditPageCount = auditDeleteOnly
     ? Math.max(1, Math.ceil(filtered.length / auditPageSize))
@@ -490,8 +504,8 @@ export default function ErpModulePage({ module }) {
   const currentIndiaMonth = indiaMonthKey(new Date());
   const stats = module === "customers" ? [
     ["Total Customers", rows.length, Users],
-    ["Total Invoices", invoiceLoadError ? "—" : invoices.length, Receipt],
-    ["Repeat Customers", invoiceLoadError ? "—" : rows.filter((row) => (invoiceCounts.get(String(row.id)) || 0) > 1).length, CalendarCheck],
+    ["Total Invoices", invoiceCountError ? "—" : (totalInvoiceCount ?? 0).toLocaleString("en-IN"), Receipt],
+    ["Repeat Customers", rows.filter((row) => Number(row.invoiceCount || 0) > 1).length, CalendarCheck],
     ["New This Month", rows.filter((row) => indiaMonthKey(row.createdAt) === currentIndiaMonth).length, Plus]
   ] : module === "inventory" ? [
     ["Total Items", rows.length, Package], ["Gold Items", rows.filter(x=>String(x.metalType).toUpperCase()==="GOLD").length, Gem],
@@ -962,12 +976,12 @@ export default function ErpModulePage({ module }) {
                           type="button"
                           className="nkj-customer-invoice-count"
                           onClick={() => setSelectedCustomerId(row.id)}
-                          disabled={Boolean(invoiceLoadError) || loading}
-                          title={invoiceLoadError || `View all invoices for ${row.name || "this customer"}`}
-                          aria-label={`View ${invoiceCounts.get(String(row.id)) || 0} invoices for ${row.name || "this customer"}`}
+                          disabled={loading}
+                          title={`View all invoices for ${row.name || "this customer"}`}
+                          aria-label={`View ${Number(row.invoiceCount || 0)} invoices for ${row.name || "this customer"}`}
                         >
                           <Receipt size={14} />
-                          <strong>{invoiceLoadError ? "—" : (invoiceCounts.get(String(row.id)) || 0).toLocaleString("en-IN")}</strong>
+                          <strong>{Number(row.invoiceCount || 0).toLocaleString("en-IN")}</strong>
                           <span>View</span>
                         </button>
                       ) : key === "staffName" && row.staffId
@@ -1060,12 +1074,18 @@ export default function ErpModulePage({ module }) {
                 <Receipt size={21} />
                 <div>
                   <span>Total Invoices</span>
-                  <strong>{invoiceLoadError ? "—" : customerInvoices.length.toLocaleString("en-IN")}</strong>
+                  <strong>{customerInvoiceLoading ? "…" : customerInvoiceError ? "—" : customerInvoices.length.toLocaleString("en-IN")}</strong>
                 </div>
               </div>
 
-              {invoiceLoadError ? (
-                <p className="nkj-customer-invoice-error" role="alert">{invoiceLoadError}</p>
+              {customerInvoiceError ? (
+                <p className="nkj-customer-invoice-error" role="alert">{customerInvoiceError}</p>
+              ) : customerInvoiceLoading ? (
+                <div className="nkj-customer-invoice-empty" role="status">
+                  <Receipt size={30} />
+                  <strong>Loading invoice history…</strong>
+                  <p>Getting the saved invoices for this customer.</p>
+                </div>
               ) : (
                 <div className="nkj-customer-invoice-history">
                   <div className="nkj-customer-invoice-history-heading">
