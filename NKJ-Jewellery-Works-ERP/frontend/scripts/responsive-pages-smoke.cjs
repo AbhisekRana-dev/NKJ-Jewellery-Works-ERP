@@ -2056,8 +2056,8 @@ async function testCustomersDashboard(browser) {
     try {
       await page.goto(BASE_URL + "/customers", { waitUntil: "domcontentloaded" });
       await page.getByRole("heading", { name: "Customer Management" }).waitFor({ state: "visible", timeout: 10000 });
-      await page.getByText("Total Customers", { exact: true }).waitFor({ state: "visible" });
-      await page.getByText("Total Invoices", { exact: true }).waitFor({ state: "visible" });
+      await page.locator(".nkj-customer-kpi.kpi-customers small").waitFor({ state: "visible" });
+      await page.locator(".nkj-customer-kpi.kpi-invoices small").waitFor({ state: "visible" });
       assert(await page.locator(".nkj-customer-kpi").count() === 4,
         testCase.name + " did not render the four customer KPI cards.");
       assert((await page.locator(".nkj-customer-kpi").nth(0).innerText()).includes("11"),
