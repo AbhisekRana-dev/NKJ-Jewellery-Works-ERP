@@ -1275,8 +1275,10 @@ async function testSavedInvoiceMobile(browser) {
       .waitFor({ state: "visible", timeout: 12000 });
     await inspectInvoiceMobileLayout(page, viewport, "Old/Saved Invoice");
     await assertInvoiceTablesUseMobileCards(page, "Old/Saved Invoice");
-    await verifyInvoicePrintPdf(page, "Old/Saved Invoice");
+    // Exercise the exact PDF file sent to navigator.share before testing
+    // native browser print, so export regressions are reported independently.
     await verifyRealSharedPdf(page);
+    await verifyInvoicePrintPdf(page, "Old/Saved Invoice");
     process.stdout.write("PASS populated Old Invoice modal, browser print and actual PDF share file\n");
   } finally {
     await context.close();
