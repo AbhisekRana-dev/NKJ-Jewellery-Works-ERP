@@ -3095,19 +3095,32 @@ async function createInvoiceSharePdfFile(invoice) {
 
     const label = clone.querySelector(".form-grid label");
     const labelChildren = label ? Array.from(label.children) : [];
-    const labelRects = labelChildren.map((element) => element.getBoundingClientRect());
+    const labelRect = label?.getBoundingClientRect();
+    const labelStyle = label ? getComputedStyle(label) : null;
+    const labelTextRect = labelChildren[0]?.getBoundingClientRect();
+    const valueField = labelChildren[labelChildren.length - 1];
+    const valueFieldRect = valueField?.getBoundingClientRect();
+    const valueFieldStyle = valueField ? getComputedStyle(valueField) : null;
     if (
-      labelChildren.length !== 3 ||
-      labelRects.length !== 3 ||
-      !(labelRects[0].left < labelRects[1].left && labelRects[1].left < labelRects[2].left) ||
-      labelRects.some((rect) => rect.width <= 0 || rect.height <= 0)
+      !labelRect ||
+      labelRect.width <= 0 ||
+      labelRect.height <= 0 ||
+      labelStyle?.display !== "grid" ||
+      !labelTextRect ||
+      labelTextRect.width <= 0 ||
+      !valueFieldRect ||
+      valueFieldRect.width <= 0 ||
+      valueFieldRect.height <= 0 ||
+      valueFieldRect.left <= labelTextRect.left ||
+      valueFieldRect.right > labelRect.right + 2 ||
+      valueFieldStyle?.display === "none"
     ) {
       const fieldLayout = {
-        labelRect: (() => {
-          const rect = label?.getBoundingClientRect();
-          return rect ? { left: Math.round(rect.left), right: Math.round(rect.right), width: Math.round(rect.width) } : null;
-        })(),
-        gridTemplateColumns: label ? getComputedStyle(label).gridTemplateColumns : null,
+        labelRect: labelRect
+          ? { left: Math.round(labelRect.left), right: Math.round(labelRect.right), width: Math.round(labelRect.width) }
+          : null,
+        display: labelStyle?.display || null,
+        gridTemplateColumns: labelStyle?.gridTemplateColumns || null,
         children: labelChildren.map((element, index) => {
           const rect = element.getBoundingClientRect();
           const style = getComputedStyle(element);
@@ -3127,7 +3140,7 @@ async function createInvoiceSharePdfFile(invoice) {
         }),
       };
       throw new Error(
-        "Invoice customer/payment fields failed the print-layout check. Nothing was shared. " +
+        "Invoice customer/payment value field failed the print-layout check. Nothing was shared. " +
         JSON.stringify(fieldLayout)
       );
     }
