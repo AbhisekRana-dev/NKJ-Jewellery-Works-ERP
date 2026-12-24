@@ -1,7 +1,7 @@
 import "./ErpModulePage.css";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Plus, Search, Pencil, Trash2, X, Save, Printer, Package, Gem, Users, ShieldCheck, Clock3, Hammer, CalendarCheck, ClipboardList, CalendarDays, CheckCircle2, XCircle, ChevronLeft, ChevronRight } from "lucide-react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Plus, Search, Pencil, Trash2, X, Eye, Save, Printer, Package, Gem, Users, ShieldCheck, Clock3, Hammer, CalendarCheck, ClipboardList, CalendarDays, CheckCircle2, XCircle, ChevronLeft, ChevronRight } from "lucide-react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Page } from "../../shared/layouts/OwnerShell";
 import { money } from "../../shared/utils/formatters";
 import { request } from "../../core/api/client";
@@ -82,6 +82,7 @@ export default function ErpModulePage({ module }) {
   const [rows, setRows] = useState([]);
   const [staffOptions, setStaffOptions] = useState([]);
   const [salaryOptions, setSalaryOptions] = useState([]);
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const staffFilter = searchParams.get("staffId") || "";
   const staffLinkedModule = ["attendance", "leaves", "salary", "salary-payments"].includes(module);
@@ -393,6 +394,14 @@ export default function ErpModulePage({ module }) {
     } finally {
       setCustomerInvoiceLoading(false);
     }
+  };
+
+  const openSavedCustomerInvoice = (invoice) => {
+    if (!invoice?.id) {
+      setCustomerInvoiceError("This invoice cannot be opened because its saved database ID is missing.");
+      return;
+    }
+    navigate(`/saved-invoices?invoiceId=${encodeURIComponent(invoice.id)}`);
   };
 
   const formatCustomerInvoiceDate = (value) => {
@@ -1036,9 +1045,6 @@ export default function ErpModulePage({ module }) {
                 <>
                   <div className="nkj-customer-invoice-summary">
                     <div><span>Total Invoices</span><strong>{customerInvoiceData.summary?.invoiceCount ?? customerInvoiceData.invoices?.length ?? 0}</strong></div>
-                    <div><span>Total Billed</span><strong>₹ {money(Number(customerInvoiceData.summary?.totalBilled || 0))}</strong></div>
-                    <div><span>Total Paid</span><strong>₹ {money(Number(customerInvoiceData.summary?.totalPaid || 0))}</strong></div>
-                    <div><span>Outstanding</span><strong>₹ {money(Number(customerInvoiceData.summary?.totalDue || 0))}</strong></div>
                   </div>
 
                   <div className="nkj-customer-invoice-list-heading">
@@ -1056,6 +1062,7 @@ export default function ErpModulePage({ module }) {
                           <th>Paid</th>
                           <th>Balance</th>
                           <th>Status</th>
+                          <th>View Invoice</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1067,10 +1074,20 @@ export default function ErpModulePage({ module }) {
                             <td>₹ {money(Number(invoice.paidAmount || 0))}</td>
                             <td>₹ {money(Number(invoice.balanceAmount || 0))}</td>
                             <td><span className={`nkj-customer-invoice-status ${String(invoice.paymentStatus || "UNPAID").toLowerCase().replaceAll(" ", "-")}`}>{invoice.paymentStatus || "UNPAID"}</span></td>
+                            <td>
+                              <button
+                                type="button"
+                                className="small-action nkj-customer-invoice-view-action"
+                                onClick={() => openSavedCustomerInvoice(invoice)}
+                                disabled={!invoice.id}
+                              >
+                                <Eye size={14} /> View Invoice
+                              </button>
+                            </td>
                           </tr>
                         ))}
                         {!customerInvoiceData.invoices?.length && (
-                          <tr><td colSpan={6} className="nkj-customer-invoice-empty">No invoices found for this customer or contact number.</td></tr>
+                          <tr><td colSpan={7} className="nkj-customer-invoice-empty">No invoices found for this customer or contact number.</td></tr>
                         )}
                       </tbody>
                     </table>
