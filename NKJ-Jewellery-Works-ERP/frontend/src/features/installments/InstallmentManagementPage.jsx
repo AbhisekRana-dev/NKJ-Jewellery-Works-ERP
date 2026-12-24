@@ -560,7 +560,7 @@ export default function InstallmentManagementPage() {
       width: min(100%, 210mm);
       min-height: 265mm;
       margin: 0 auto;
-      padding: 15mm 14mm 13mm;
+      padding: 19mm 14mm 13mm;
       overflow: hidden;
       background: var(--paper);
       box-shadow: 0 12px 42px rgba(52, 27, 32, .13);
@@ -573,11 +573,25 @@ export default function InstallmentManagementPage() {
     }
     .brand-header {
       display: grid;
-      grid-template-columns: 58px minmax(0, 1fr) auto;
+      grid-template-columns: 62px minmax(0, 1fr) 178px;
       align-items: center;
-      gap: 15px;
-      padding-bottom: 17px;
-      border-bottom: 2px solid var(--gold);
+      gap: 16px;
+      min-height: 94px;
+      margin-top: 5px;
+      padding: 15px 16px 16px;
+      border: 1px solid #e8ddcf;
+      border-bottom: 3px solid var(--gold);
+      border-radius: 8px;
+      background: linear-gradient(105deg, #fffdf9 0%, #ffffff 58%, #fcf7ed 100%);
+    }
+    .brand-copy {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 4px;
+      min-width: 0;
+      padding: 1px 0;
     }
     .brand-mark {
       display: grid;
@@ -592,28 +606,38 @@ export default function InstallmentManagementPage() {
       letter-spacing: -1px;
     }
     .brand-copy .eyebrow {
-      margin: 0 0 4px;
+      display: block;
+      margin: 0;
       color: var(--burgundy);
       font-size: 10px;
       font-weight: 800;
+      line-height: 1.35;
       letter-spacing: 1.5px;
       text-transform: uppercase;
     }
     h1 {
-      margin: 0;
+      display: block;
+      margin: 1px 0 0;
       color: var(--burgundy-dark);
-      font: 700 25px/1.15 Georgia, "Times New Roman", serif;
+      font: 700 24px/1.18 Georgia, "Times New Roman", serif;
+      letter-spacing: .1px;
+      overflow-wrap: anywhere;
     }
     .brand-copy .subtitle {
-      margin: 5px 0 0;
+      display: block;
+      margin: 2px 0 0;
       color: var(--muted);
       font-size: 11px;
+      line-height: 1.4;
     }
     .document-meta {
-      display: grid;
-      justify-items: end;
-      gap: 5px;
-      min-width: 145px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      min-width: 0;
       text-align: right;
     }
     .document-meta .document-label {
@@ -895,11 +919,22 @@ export default function InstallmentManagementPage() {
         width: auto;
         min-height: 0;
         margin: 0;
-        padding: 0;
+        padding: 8mm 0 0;
         overflow: visible;
         box-shadow: none;
       }
-      .brand-header { break-inside: avoid; page-break-inside: avoid; }
+      .brand-header {
+        min-height: 94px;
+        margin-top: 0;
+        padding: 15px 16px 16px;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      .brand-copy { gap: 5px; }
+      .brand-copy .eyebrow { line-height: 1.4; }
+      .brand-copy h1 { line-height: 1.2; }
+      .brand-copy .subtitle { line-height: 1.4; }
+      .document-meta { gap: 6px; }
       .customer-panel, .summary-grid, .progress-panel,
       .closing-grid, .footer {
         break-inside: avoid;
@@ -1304,7 +1339,7 @@ export default function InstallmentManagementPage() {
               </div>
               <div className="table-wrap">
                 <table>
-                  <thead><tr><th>Invoice Number</th><th>Customer</th><th>Installments</th><th>Original Amount (₹)</th><th>Amount Paid (₹)</th><th>Remaining (₹)</th><th>Progress</th><th>Next Due</th><th>Action</th></tr></thead>
+                  <thead><tr><th>Invoice Number</th><th>Customer</th><th>Mobile Number</th><th>Installments</th><th>Original Amount (₹)</th><th>Amount Paid (₹)</th><th>Remaining (₹)</th><th>Progress</th><th>Next Due</th><th>Action</th></tr></thead>
                   <tbody>
                     {filteredAccounts.map((account) => {
                       const next = account.schedules.find((schedule) => Number(schedule.remainingAmount) > 0);
@@ -1312,7 +1347,8 @@ export default function InstallmentManagementPage() {
                       return (
                         <tr key={account.id}>
                           <td><b>{account.invoiceNo || account.accountNo}</b><small className="nkj-table-sub">{account.accountNo}</small></td>
-                          <td>{account.customerName}<small className="nkj-table-sub">{account.mobile || "—"}</small></td>
+                          <td>{account.customerName || "—"}</td>
+                          <td><span className="nkj-account-mobile">{account.mobile || "—"}</span></td>
                           <td>{account.paidCount}/{account.count}<small className="nkj-table-sub">{account.count} selected</small></td>
                           <td>{money(account.total)}</td>
                           <td>{money(account.paid)}</td>
@@ -1327,7 +1363,7 @@ export default function InstallmentManagementPage() {
                         </tr>
                       );
                     })}
-                    {!filteredAccounts.length && <tr><td colSpan="9" className="empty">No installment accounts found. Create one from an eligible saved invoice.</td></tr>}
+                    {!filteredAccounts.length && <tr><td colSpan="10" className="empty">No installment accounts found. Create one from an eligible saved invoice.</td></tr>}
                   </tbody>
                 </table>
               </div>
