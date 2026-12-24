@@ -3393,6 +3393,13 @@ export function SavedInvoices() {
     setVerifiedInvoiceId(null);
     setSharePdfFile(null);
     setDetailError("");
+
+    const customerReturn = location.state?.returnTo;
+    if (customerReturn?.pathname === "/customers" && customerReturn.customerId != null) {
+      navigate(`/customers?customerInvoiceId=${encodeURIComponent(customerReturn.customerId)}`, { replace: true });
+      return;
+    }
+
     if (location.search) navigate("/saved-invoices", { replace: true });
   };
 
