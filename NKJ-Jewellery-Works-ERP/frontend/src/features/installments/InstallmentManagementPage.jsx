@@ -1411,9 +1411,8 @@ export default function InstallmentManagementPage() {
           </section>
         )}
 
-        {(tab === "accounts" || tab === "history") && (
-          {selectedAccount && (
-            <section className="panel nkj-installment-detail-panel">
+        {(tab === "accounts" || tab === "history") && selectedAccount && (
+          <section className="panel nkj-installment-detail-panel">
               <div className="nkj-panel-head">
                 <div><h3><Eye size={18}/> Installment Details · {selectedAccount.invoiceNo}</h3><span>{selectedAccount.customerName}</span></div>
                 <button type="button" className="secondary" onClick={() => { setSelectedAccount(null); setAccountDetails(null); }}>Close</button>
@@ -1473,7 +1472,6 @@ export default function InstallmentManagementPage() {
                 </>
               )}
             </section>
-          )}
         )}
         {tab === "receipts" && (
           <div className="nkj-installment-receipt-layout">
