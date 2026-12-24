@@ -444,3 +444,41 @@
   .nkj-receipt-confirm-modal {padding: 17px}
   .nkj-receipt-confirm-summary {grid-template-columns: 1fr 1fr}
 }
+
+
+/* Separate completed EMI accounts from the active collection workspace. */
+.nkj-completed-installment-panel .nkj-installment-toolbar > div:first-child {
+  display: grid;
+  flex: 1 1 260px;
+  gap: 4px;
+  min-width: 220px;
+}
+.nkj-completed-history-title {
+  display: block;
+  color: #850b2b;
+  font-size: 14px;
+  font-weight: 800;
+}
+.nkj-completed-history-note {
+  display: block;
+  color: #766b65;
+  font-size: 11px;
+  line-height: 1.45;
+}
+.nkj-completed-collected {
+  color: #276744;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.nkj-completed-installment-panel .nkj-installment-status {
+  white-space: nowrap;
+}
+@media (max-width: 900px) {
+  .nkj-completed-installment-panel .nkj-installment-toolbar {
+    align-items: stretch;
+  }
+  .nkj-completed-installment-panel .nkj-module-toolbar {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+}

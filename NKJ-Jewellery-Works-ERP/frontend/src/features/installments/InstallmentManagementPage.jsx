@@ -207,10 +207,15 @@ export default function InstallmentManagementPage() {
     .sort((a, b) => String(b.planCreatedDate || "").localeCompare(String(a.planCreatedDate || ""))),
   [installmentAccounts, schedules]);
 
-  const filteredAccounts = accounts.filter((account) =>
+  // An account is complete when its outstanding balance rounds to zero cents.
+  // Keep every record in the same source collection; the two tables are separate views.
+  const activeAccounts = accounts.filter((account) => asCents(account.outstanding) > 0);
+  const completedAccounts = accounts.filter((account) => asCents(account.outstanding) <= 0);
+  const accountMatchesSearch = (account) =>
     `${account.invoiceNo || account.accountNo || ""} ${account.customerName || ""} ${account.mobile || ""}`
-      .toLowerCase().includes(search.toLowerCase()),
-  );
+      .toLowerCase().includes(search.toLowerCase());
+  const filteredActiveAccounts = activeAccounts.filter(accountMatchesSearch);
+  const filteredCompletedAccounts = completedAccounts.filter(accountMatchesSearch);
 
   const dueRows = schedules
     .filter((schedule) => Number(schedule.remainingAmount || 0) > 0)
@@ -1170,14 +1175,14 @@ export default function InstallmentManagementPage() {
         {message && <p className="success">{message}</p>}
 
         <div className="nkj-installment-kpis">
-          <div><UserRound/><span>Active Accounts</span><strong>{accounts.filter((account) => account.outstanding > 0).length}</strong></div>
+          <div><UserRound/><span>Active Accounts</span><strong>{activeAccounts.length}</strong></div>
           <div><Wallet/><span>Total Outstanding</span><strong>₹ {money(totalOutstanding)}</strong></div>
           <div><CheckCircle2/><span>Total Collected</span><strong>₹ {money(totalCollected)}</strong></div>
           <div><Clock3/><span>Due Today / Overdue</span><strong>{dueTodayRows.length} / {overdueRows.length}</strong></div>
         </div>
 
         <div className="nkj-installment-tabs">
-          {[["new", "New Installment"], ["accounts", "Installment Accounts"], ["receipts", "Payments / Receipts"], ["due", "Due & Reminder"]].map(([key, label]) => (
+          {[["new", "New Installment"], ["accounts", "Active Installment Accounts"], ["history", "Completed History"], ["receipts", "Payments / Receipts"], ["due", "Due & Reminder"]].map(([key, label]) => (
             <button key={key} className={tab === key ? "active" : ""} onClick={() => setTab(key)}>{label}</button>
           ))}
         </div>
@@ -1331,109 +1336,143 @@ export default function InstallmentManagementPage() {
         )}
 
         {tab === "accounts" && (
-          <>
-            <section className="panel nkj-module-table">
-              <div className="nkj-installment-toolbar">
-                <div className="nkj-module-toolbar"><Search size={17}/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search invoice, customer or mobile"/></div>
-                <span>{filteredAccounts.length} accounts</span>
-              </div>
-              <div className="table-wrap">
-                <table>
-                  <thead><tr><th>Invoice Number</th><th>Customer</th><th>Mobile Number</th><th>Installments</th><th>Original Amount (₹)</th><th>Amount Paid (₹)</th><th>Remaining (₹)</th><th>Progress</th><th>Next Due</th><th>Action</th></tr></thead>
-                  <tbody>
-                    {filteredAccounts.map((account) => {
-                      const next = account.schedules.find((schedule) => Number(schedule.remainingAmount) > 0);
-                      const progress = account.total > 0 ? Math.min(100, account.paid / account.total * 100) : 0;
-                      return (
-                        <tr key={account.id}>
-                          <td><b>{account.invoiceNo || account.accountNo}</b><small className="nkj-table-sub">{account.accountNo}</small></td>
-                          <td>{account.customerName || "—"}</td>
-                          <td><span className="nkj-account-mobile">{account.mobile || "—"}</span></td>
-                          <td>{account.paidCount}/{account.count}<small className="nkj-table-sub">{account.count} selected</small></td>
-                          <td>{money(account.total)}</td>
-                          <td>{money(account.paid)}</td>
-                          <td className="nkj-outstanding">{money(account.outstanding)}</td>
-                          <td><div className="nkj-installment-progress"><i style={{ width: `${progress}%` }}/></div><small>{progress.toFixed(0)}%</small></td>
-                          <td>{next ? fmtDate(next.dueDate) : "Completed"}</td>
-                          <td className="nkj-installment-row-actions">
-                            <button type="button" className="small-action" onClick={() => openAccountDetails(account)}><Eye size={14}/> View</button>
-                            <button type="button" className="small-action" onClick={() => printAccount(account)}><Printer size={14}/> Print</button>
-                            {next && <button type="button" className="small-action" onClick={() => startReceipt(next)}><CreditCard size={14}/> Collect</button>}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                    {!filteredAccounts.length && <tr><td colSpan="10" className="empty">No installment accounts found. Create one from an eligible saved invoice.</td></tr>}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-
-            {selectedAccount && (
-              <section className="panel nkj-installment-detail-panel">
-                <div className="nkj-panel-head">
-                  <div><h3><Eye size={18}/> Installment Details · {selectedAccount.invoiceNo}</h3><span>{selectedAccount.customerName}</span></div>
-                  <button type="button" className="secondary" onClick={() => { setSelectedAccount(null); setAccountDetails(null); }}>Close</button>
-                </div>
-                {detailLoading && <p>Loading installment details…</p>}
-                {accountDetails && (
-                  <>
-                    <div className="nkj-installment-detail-summary">
-                      <div><span>Original invoice</span><b>₹ {money(accountDetails.plan.originalInvoiceAmount)}</b><small>{fmtDate(accountDetails.plan.invoiceDate)}</small></div>
-                      <div><span>Down payment</span><b>₹ {money(accountDetails.plan.downPayment)}</b><small>{fmtDate(accountDetails.plan.downPaymentDate)} · {accountDetails.plan.downPaymentMethod || "Method not recorded"}</small></div>
-                      <div><span>Paid amount</span><b>₹ {money(accountDetails.plan.paidAmount)}</b></div>
-                      <div><span>Remaining balance</span><b>₹ {money(accountDetails.plan.remainingBalance)}</b></div>
-                      <div><span>Total installments</span><b>{accountDetails.plan.totalInstallments}</b><small>{accountDetails.plan.paymentFrequency}</small></div>
-                    </div>
-                    <div className="nkj-installment-customer-invoice">
-                      <div><span>Customer</span><b>{accountDetails.plan.customerName}</b></div>
-                      <div><span>Mobile</span><b>{accountDetails.plan.mobile || "—"}</b></div>
-                      <div><span>Address</span><b>{accountDetails.plan.customerAddress || "—"}</b></div>
-                      <div><span>Invoice Number</span><b>{accountDetails.plan.invoiceNo}</b></div>
-                      <div><span>Invoice Date</span><b>{fmtDate(accountDetails.plan.invoiceDate)}</b></div>
-                      <div><span>Payment Frequency</span><b>{accountDetails.plan.paymentFrequency}</b></div>
-                      <div><span>Next Due Date</span><b>{fmtDate((accountDetails.schedule || []).find((row) => Number(row.remainingAmount) > 0)?.dueDate)}</b></div>
-                      <div><span>Plan Status</span><b>{accountDetails.plan.status || "OPEN"}</b></div>
-                    </div>
-                    {Array.isArray(accountDetails.invoiceItems) && accountDetails.invoiceItems.length > 0 && (
-                      <>
-                        <h4>Original Invoice Items</h4>
-                        <div className="table-wrap">
-                          <table>
-                            <thead><tr><th>Type</th><th>Description</th><th>Purity</th><th>Gross (g)</th><th>Net (g)</th><th>Rate / g</th><th>Amount (₹)</th></tr></thead>
-                            <tbody>
-                              {accountDetails.invoiceItems.map((item, index) => (
-                                <tr key={`${item.itemType}-${index}`}>
-                                  <td>{item.itemType || "—"}</td>
-                                  <td>{item.description || "—"}</td>
-                                  <td>{item.purity || "—"}</td>
-                                  <td>{item.grossWeight ?? "—"}</td>
-                                  <td>{item.netWeight ?? "—"}</td>
-                                  <td>{money(item.rate)}</td>
-                                  <td>{money(item.amount)}</td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      </>
-                    )}
-                    <h4>Installment Schedule</h4>
-                    {renderScheduleTable(accountDetails.schedule || [], accountDetails.plan.totalInstallments)}
-                    {Number(accountDetails.legacyBalanceReconciliation || 0) > 0 && (
-                      <p className="nkj-module-footnote">
-                        ₹ {money(accountDetails.legacyBalanceReconciliation)} is a legacy reconciled paid amount from the older system. Its original individual receipt transaction details were not retained. It remains included in the paid and remaining balance calculations, but is intentionally not listed as an actual receipt transaction.
-                      </p>
-                    )}
-                    <h4>Payment History</h4>
-                    {renderPaymentHistory(accountDetails.payments || [])}
-                  </>
-                )}
-              </section>
-            )}
-          </>
+          <section className="panel nkj-module-table">
+            <div className="nkj-installment-toolbar">
+              <div className="nkj-module-toolbar"><Search size={17}/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search invoice, customer or mobile"/></div>
+              <span>{filteredActiveAccounts.length} active accounts</span>
+            </div>
+            <div className="table-wrap">
+              <table>
+                <thead><tr><th>Invoice Number</th><th>Customer</th><th>Mobile Number</th><th>Installments</th><th>Original Amount (₹)</th><th>Amount Paid (₹)</th><th>Remaining (₹)</th><th>Progress</th><th>Next Due</th><th>Action</th></tr></thead>
+                <tbody>
+                  {filteredActiveAccounts.map((account) => {
+                    const next = account.schedules.find((schedule) => Number(schedule.remainingAmount) > 0);
+                    const progress = account.total > 0 ? Math.min(100, account.paid / account.total * 100) : 0;
+                    return (
+                      <tr key={account.id}>
+                        <td><b>{account.invoiceNo || account.accountNo}</b><small className="nkj-table-sub">{account.accountNo}</small></td>
+                        <td>{account.customerName || "—"}</td>
+                        <td><span className="nkj-account-mobile">{account.mobile || "—"}</span></td>
+                        <td>{account.paidCount}/{account.count}<small className="nkj-table-sub">{account.count} selected</small></td>
+                        <td>{money(account.total)}</td>
+                        <td>{money(account.paid)}</td>
+                        <td className="nkj-outstanding">{money(account.outstanding)}</td>
+                        <td><div className="nkj-installment-progress"><i style={{ width: `${progress}%` }}/></div><small>{progress.toFixed(0)}%</small></td>
+                        <td>{next ? fmtDate(next.dueDate) : "—"}</td>
+                        <td className="nkj-installment-row-actions">
+                          <button type="button" className="small-action" onClick={() => openAccountDetails(account)}><Eye size={14}/> View</button>
+                          <button type="button" className="small-action" onClick={() => printAccount(account)}><Printer size={14}/> Print</button>
+                          {next && <button type="button" className="small-action" onClick={() => startReceipt(next)}><CreditCard size={14}/> Collect</button>}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {!filteredActiveAccounts.length && <tr><td colSpan="10" className="empty">No active installment accounts found. Fully paid accounts are available in Completed History.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+          </section>
         )}
 
+        {tab === "history" && (
+          <section className="panel nkj-module-table nkj-completed-installment-panel">
+            <div className="nkj-installment-toolbar">
+              <div>
+                <strong className="nkj-completed-history-title">Completed Installment History</strong>
+                <small className="nkj-completed-history-note">Fully settled accounts are kept here for reference and audit.</small>
+              </div>
+              <div className="nkj-module-toolbar"><Search size={17}/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search invoice, customer or mobile"/></div>
+              <span>{filteredCompletedAccounts.length} completed</span>
+            </div>
+            <div className="table-wrap">
+              <table>
+                <thead><tr><th>Invoice Number</th><th>Customer</th><th>Mobile Number</th><th>Installments</th><th>Original Amount (₹)</th><th>Total Collected (₹)</th><th>Progress</th><th>Status</th><th>Action</th></tr></thead>
+                <tbody>
+                  {filteredCompletedAccounts.map((account) => (
+                    <tr key={account.id}>
+                      <td><b>{account.invoiceNo || account.accountNo}</b><small className="nkj-table-sub">{account.accountNo}</small></td>
+                      <td>{account.customerName || "—"}</td>
+                      <td><span className="nkj-account-mobile">{account.mobile || "—"}</span></td>
+                      <td>{account.count}/{account.count}<small className="nkj-table-sub">Plan complete</small></td>
+                      <td>{money(account.total)}</td>
+                      <td className="nkj-completed-collected">{money(account.paid)}</td>
+                      <td><div className="nkj-installment-progress"><i style={{ width: "100%" }}/></div><small>100%</small></td>
+                      <td><span className="nkj-installment-status paid">Fully Paid</span></td>
+                      <td className="nkj-installment-row-actions">
+                        <button type="button" className="small-action" onClick={() => openAccountDetails(account)}><Eye size={14}/> View</button>
+                        <button type="button" className="small-action" onClick={() => printAccount(account)}><Printer size={14}/> Print</button>
+                      </td>
+                    </tr>
+                  ))}
+                  {!filteredCompletedAccounts.length && <tr><td colSpan="9" className="empty">No completed installment accounts found yet. Accounts move here automatically when the outstanding balance reaches ₹0.00.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
+        {(tab === "accounts" || tab === "history") && selectedAccount && (
+          <section className="panel nkj-installment-detail-panel">
+              <div className="nkj-panel-head">
+                <div><h3><Eye size={18}/> Installment Details · {selectedAccount.invoiceNo}</h3><span>{selectedAccount.customerName}</span></div>
+                <button type="button" className="secondary" onClick={() => { setSelectedAccount(null); setAccountDetails(null); }}>Close</button>
+              </div>
+              {detailLoading && <p>Loading installment details…</p>}
+              {accountDetails && (
+                <>
+                  <div className="nkj-installment-detail-summary">
+                    <div><span>Original invoice</span><b>₹ {money(accountDetails.plan.originalInvoiceAmount)}</b><small>{fmtDate(accountDetails.plan.invoiceDate)}</small></div>
+                    <div><span>Down payment</span><b>₹ {money(accountDetails.plan.downPayment)}</b><small>{fmtDate(accountDetails.plan.downPaymentDate)} · {accountDetails.plan.downPaymentMethod || "Method not recorded"}</small></div>
+                    <div><span>Paid amount</span><b>₹ {money(accountDetails.plan.paidAmount)}</b></div>
+                    <div><span>Remaining balance</span><b>₹ {money(accountDetails.plan.remainingBalance)}</b></div>
+                    <div><span>Total installments</span><b>{accountDetails.plan.totalInstallments}</b><small>{accountDetails.plan.paymentFrequency}</small></div>
+                  </div>
+                  <div className="nkj-installment-customer-invoice">
+                    <div><span>Customer</span><b>{accountDetails.plan.customerName}</b></div>
+                    <div><span>Mobile</span><b>{accountDetails.plan.mobile || "—"}</b></div>
+                    <div><span>Address</span><b>{accountDetails.plan.customerAddress || "—"}</b></div>
+                    <div><span>Invoice Number</span><b>{accountDetails.plan.invoiceNo}</b></div>
+                    <div><span>Invoice Date</span><b>{fmtDate(accountDetails.plan.invoiceDate)}</b></div>
+                    <div><span>Payment Frequency</span><b>{accountDetails.plan.paymentFrequency}</b></div>
+                    <div><span>Next Due Date</span><b>{fmtDate((accountDetails.schedule || []).find((row) => Number(row.remainingAmount) > 0)?.dueDate)}</b></div>
+                    <div><span>Plan Status</span><b>{accountDetails.plan.status || "OPEN"}</b></div>
+                  </div>
+                  {Array.isArray(accountDetails.invoiceItems) && accountDetails.invoiceItems.length > 0 && (
+                    <>
+                      <h4>Original Invoice Items</h4>
+                      <div className="table-wrap">
+                        <table>
+                          <thead><tr><th>Type</th><th>Description</th><th>Purity</th><th>Gross (g)</th><th>Net (g)</th><th>Rate / g</th><th>Amount (₹)</th></tr></thead>
+                          <tbody>
+                            {accountDetails.invoiceItems.map((item, index) => (
+                              <tr key={`${item.itemType}-${index}`}>
+                                <td>{item.itemType || "—"}</td>
+                                <td>{item.description || "—"}</td>
+                                <td>{item.purity || "—"}</td>
+                                <td>{item.grossWeight ?? "—"}</td>
+                                <td>{item.netWeight ?? "—"}</td>
+                                <td>{money(item.rate)}</td>
+                                <td>{money(item.amount)}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </>
+                  )}
+                  <h4>Installment Schedule</h4>
+                  {renderScheduleTable(accountDetails.schedule || [], accountDetails.plan.totalInstallments)}
+                  {Number(accountDetails.legacyBalanceReconciliation || 0) > 0 && (
+                    <p className="nkj-module-footnote">
+                      ₹ {money(accountDetails.legacyBalanceReconciliation)} is a legacy reconciled paid amount from the older system. Its original individual receipt transaction details were not retained. It remains included in the paid and remaining balance calculations, but is intentionally not listed as an actual receipt transaction.
+                    </p>
+                  )}
+                  <h4>Payment History</h4>
+                  {renderPaymentHistory(accountDetails.payments || [])}
+                </>
+              )}
+            </section>
+        )}
         {tab === "receipts" && (
           <div className="nkj-installment-receipt-layout">
             <form className="nkj-module-form" onSubmit={postReceipt}>
