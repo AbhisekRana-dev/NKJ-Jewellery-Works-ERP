@@ -208,7 +208,15 @@
   min-width: 980px;
 }
 .nkj-installment-page .nkj-module-table table {
-  min-width: 1120px;
+  min-width: 1280px;
+}
+.nkj-installment-page .nkj-account-mobile {
+  display: inline-block;
+  color: #514448;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .nkj-installment-page .nkj-outstanding {
   color: #8b0b2e;
