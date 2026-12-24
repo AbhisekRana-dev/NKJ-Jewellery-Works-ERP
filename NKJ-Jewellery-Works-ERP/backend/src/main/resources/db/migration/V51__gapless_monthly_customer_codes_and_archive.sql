@@ -1,5 +1,5 @@
 -- V51: transactional monthly customer codes and safe customer archiving.
--- Existing customer codes are intentionally preserved; only new customers use
+-- Existing customer codes are intentionally preserved. Only new customers use
 -- NKJ-CUS-MMYY-0001. The counter update participates in the customer transaction.
 ALTER TABLE public.customers
     ADD COLUMN IF NOT EXISTS archived_at TIMESTAMPTZ,
