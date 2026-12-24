@@ -89,6 +89,7 @@ export default function ErpModulePage({ module }) {
   const [editingId, setEditingId] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [search, setSearch] = useState("");
+  const [showArchivedCustomers, setShowArchivedCustomers] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -140,6 +141,7 @@ export default function ErpModulePage({ module }) {
     setEditingId(null);
     setShowForm(false);
     setSearch("");
+    setShowArchivedCustomers(false);
     setAuditPage(1);
     setSelectedAuditIds([]);
     setDeletingAuditSelection(false);
@@ -157,13 +159,16 @@ export default function ErpModulePage({ module }) {
   const salarySelectionBlocked = module === "salary-payments" && !salaryOptions.some((record) => Number(record.remainingSalary || 0) > 0) && !editingId;
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
-    if (!query) return rows;
-    return rows.filter((row) => {
+    const sourceRows = module === "customers"
+      ? rows.filter((row) => showArchivedCustomers ? Boolean(row.archivedAt) : !row.archivedAt)
+      : rows;
+    if (!query) return sourceRows;
+    return sourceRows.filter((row) => {
       const matchesSearch = Object.values(row).some((value) => String(value ?? "").toLowerCase().includes(query));
       const matchesStaff = !staffLinkedModule || !staffFilter || String(row.staffId || "") === String(staffFilter);
       return matchesSearch && matchesStaff;
     });
-  }, [rows, search, staffLinkedModule, staffFilter]);
+  }, [rows, search, module, showArchivedCustomers, staffLinkedModule, staffFilter]);
 
   const auditPageCount = auditDeleteOnly
     ? Math.max(1, Math.ceil(filtered.length / auditPageSize))
@@ -323,15 +328,36 @@ export default function ErpModulePage({ module }) {
       requestAuditDeletion([row.id]);
       return;
     }
-    if (!window.confirm(`Delete this ${config.title.toLowerCase()} record?`)) return;
+    const customerArchive = module === "customers";
+    const confirmation = customerArchive
+      ? `Archive customer ${row.name || "record"}? The customer and all linked invoices will be preserved, and this Customer ID will never be reused.`
+      : `Delete this ${config.title.toLowerCase()} record?`;
+    if (!window.confirm(confirmation)) return;
     setError("");
     setMessage("");
     try {
       await request(`/admin/modules/${config.api}/${row.id}`, { method: "DELETE" });
-      setMessage("Record deleted.");
+      setMessage(customerArchive
+        ? "Customer archived. You can restore it from Show Archived Customers."
+        : "Record deleted.");
       await load();
     } catch (e) {
       setError(e.message || "Could not delete record.");
+    }
+  };
+
+  const restoreCustomer = async (row) => {
+    if (module !== "customers" || !row.archivedAt) return;
+    if (!window.confirm(`Restore ${row.name || "this customer"}? The original Customer ID will remain unchanged.`)) return;
+    setError("");
+    setMessage("");
+    try {
+      await request(`/admin/modules/customers/${row.id}/restore`, { method: "POST" });
+      setMessage("Customer restored successfully.");
+      setShowArchivedCustomers(false);
+      await load();
+    } catch (e) {
+      setError(e.message || "Could not restore customer.");
     }
   };
 
@@ -622,7 +648,12 @@ export default function ErpModulePage({ module }) {
           )}
           <Search size={18} />
           <input value={search} onChange={(event) => { setSearch(event.target.value); if (auditDeleteOnly) { setAuditPage(1); setSelectedAuditIds([]); } }} placeholder={`Search ${config.title.toLowerCase()}...`} />
-          <span>{filtered.length} records</span>
+          {module === "customers" && (
+            <button type="button" className="small-action" onClick={() => setShowArchivedCustomers((current) => !current)}>
+              {showArchivedCustomers ? "Show Active Customers" : "Show Archived Customers"}
+            </button>
+          )}
+          <span>{filtered.length} {module === "customers" ? (showArchivedCustomers ? "archived customers" : "active customers") : "records"}</span>
         </div>
 
         {auditDeleteOnly && (
@@ -665,6 +696,11 @@ export default function ErpModulePage({ module }) {
                 {module === "bookings" && (
                   <p className="nkj-booking-id-note">
                     Booking ID is generated automatically after saving. No manual ID entry is needed.
+                  </p>
+                )}
+                {module === "customers" && (
+                  <p className="nkj-booking-id-note">
+                    Customer ID is generated automatically as NKJ-CUS-MMYY-0001. The monthly counter advances only when a new customer is created.
                   </p>
                 )}
               </div>
@@ -870,17 +906,21 @@ export default function ErpModulePage({ module }) {
                         ? <Link className="nkj-module-staff-link" to={`/staff?staffId=${row.staffId}`}>{row[key] || "Staff member"}</Link>
                         : module === "leaves" && key === "status"
                           ? <span className={`nkj-status-pill ${String(row.status || "").toLowerCase()}`}>{String(row.status || "PENDING").replaceAll("_", " ")}</span>
-                          : businessCodeFields.has(key) && row[key] ? <span className="nkj-business-code">{row[key]}</span> : display(key, row[key])}
+                          : module === "customers" && key === "customerStatus"
+                            ? <span className={`nkj-status-pill ${row.archivedAt ? "inactive" : "active"}`}>{row.archivedAt ? "Archived" : "Active"}</span>
+                            : businessCodeFields.has(key) && row[key] ? <span className="nkj-business-code">{row[key]}</span> : display(key, row[key])}
                     </td>)}
                     {showActions && <td><div className="nkj-row-actions">
-                      {!auditDeleteOnly && !config.readOnly && !config.appendOnly && <button className="small-action" onClick={() => startEdit(row)}><Pencil size={14} /> Edit</button>}
+                      {!auditDeleteOnly && !config.readOnly && !config.appendOnly && !(module === "customers" && row.archivedAt) && <button className="small-action" onClick={() => startEdit(row)}><Pencil size={14} /> Edit</button>}
                       {module === "leaves" && String(row.status).toUpperCase() === "PENDING" && <>
                         <button className="small-action nkj-leave-approve-action" onClick={() => updateLeaveStatus(row, "APPROVED")}>Approve</button>
                         <button className="small-action nkj-leave-reject-action" onClick={() => updateLeaveStatus(row, "REJECTED")}>Reject</button>
                       </>}
                       {module === "leaves" && String(row.status).toUpperCase() === "APPROVED" && <button className="small-action nkj-leave-reject-action" onClick={() => updateLeaveStatus(row, "CANCELLED")}>Cancel Leave</button>}
                       {module === "bookings" && <button className="small-action" onClick={() => printBooking(row)}><Printer size={14}/> Print</button>}
-                      {(auditDeleteOnly || (!config.readOnly && !config.appendOnly)) && <button className="small-action nkj-delete-action" onClick={() => remove(row)}><Trash2 size={14} /> Delete</button>}
+                      {module === "customers" && row.archivedAt
+                        ? <button className="small-action" onClick={() => restoreCustomer(row)}>Restore</button>
+                        : (auditDeleteOnly || (!config.readOnly && !config.appendOnly)) && <button className="small-action nkj-delete-action" onClick={() => remove(row)}><Trash2 size={14} /> {module === "customers" ? "Archive" : "Delete"}</button>}
                     </div></td>}
                   </tr>
                 ))}
