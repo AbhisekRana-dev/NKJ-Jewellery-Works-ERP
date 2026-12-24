@@ -401,7 +401,9 @@ export default function ErpModulePage({ module }) {
       setCustomerInvoiceError("This invoice cannot be opened because its saved database ID is missing.");
       return;
     }
-    navigate(`/saved-invoices?invoiceId=${encodeURIComponent(invoice.id)}`);
+    navigate(`/saved-invoices?invoiceId=${encodeURIComponent(invoice.id)}`, {
+      state: { returnTo: "/customers" },
+    });
   };
 
   const formatCustomerInvoiceDate = (value) => {

@@ -3393,7 +3393,12 @@ export function SavedInvoices() {
     setVerifiedInvoiceId(null);
     setSharePdfFile(null);
     setDetailError("");
-    if (location.search) navigate("/saved-invoices", { replace: true });
+    if (location.search) {
+      const returnTo = location.state?.returnTo === "/customers"
+        ? "/customers"
+        : "/saved-invoices";
+      navigate(returnTo, { replace: true, state: null });
+    }
   };
 
   const copyInvoiceToNew = async (invoice) => {
