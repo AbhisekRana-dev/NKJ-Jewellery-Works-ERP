@@ -11,49 +11,66 @@ public class CustomerRepository {
             BeanPropertyRowMapper.newInstance(Customer.class);
 
     private final JdbcTemplate jdbc;
+    private final com.nkj.billing.service.CustomerCodeGenerator customerCodeGenerator;
 
-    public CustomerRepository(JdbcTemplate jdbc) {
+    public CustomerRepository(
+            JdbcTemplate jdbc,
+            com.nkj.billing.service.CustomerCodeGenerator customerCodeGenerator) {
         this.jdbc = jdbc;
+        this.customerCodeGenerator = customerCodeGenerator;
     }
 
     /**
-     * PostgreSQL performs the find-or-create in one statement. The unique
-     * partial index on normalized_phone arbitrates concurrent invoice saves.
-     * Existing non-empty customer details are never overwritten by a sale.
+     * Serialize invoice/customer creation by normalized phone. Existing customers
+     * are found before a new code is allocated, so saving another invoice for the
+     * same phone does not consume a customer-facing ID.
      */
     public Customer upsertByNormalizedPhone(
             String name, String normalizedPhone, String email, String address) {
-        Long id = jdbc.queryForObject("""
-            INSERT INTO customers(name, phone, email, address)
-            VALUES (?, ?, ?, ?)
-            ON CONFLICT (normalized_phone) WHERE normalized_phone IS NOT NULL
-            DO UPDATE SET
-                name = CASE
-                    WHEN NULLIF(BTRIM(customers.name), '') IS NULL
-                    THEN COALESCE(NULLIF(BTRIM(EXCLUDED.name), ''), customers.name)
-                    ELSE customers.name
-                END,
-                email = CASE
-                    WHEN NULLIF(BTRIM(customers.email), '') IS NULL
-                    THEN COALESCE(NULLIF(BTRIM(EXCLUDED.email), ''), customers.email)
-                    ELSE customers.email
-                END,
-                address = CASE
-                    WHEN NULLIF(BTRIM(customers.address), '') IS NULL
-                    THEN COALESCE(NULLIF(BTRIM(EXCLUDED.address), ''), customers.address)
-                    ELSE customers.address
-                END,
-                updated_at = NOW()
-            RETURNING id
-            """, Long.class,
-            name, normalizedPhone, emptyToNull(email), emptyToNull(address));
+        jdbc.query(
+                "SELECT pg_advisory_xact_lock(hashtextextended(?, 0))",
+                rs -> null,
+                normalizedPhone);
 
-        String generatedCode = "NKJ-CUS-" + String.format(java.util.Locale.ROOT, "%06d", id);
-        jdbc.update("""
-            UPDATE customers
-               SET customer_code = COALESCE(NULLIF(BTRIM(customer_code), ''), ?)
-             WHERE id = ?
-            """, generatedCode, id);
+        java.util.List<Long> existingIds = jdbc.queryForList(
+                "SELECT id FROM customers WHERE normalized_phone = ? ORDER BY id LIMIT 1 FOR UPDATE",
+                Long.class,
+                normalizedPhone);
+
+        final Long id;
+        if (!existingIds.isEmpty()) {
+            id = existingIds.get(0);
+            jdbc.update("""
+                UPDATE customers
+                   SET name = CASE
+                         WHEN NULLIF(BTRIM(name), '') IS NULL
+                         THEN COALESCE(NULLIF(BTRIM(?), ''), name)
+                         ELSE name
+                       END,
+                       email = CASE
+                         WHEN NULLIF(BTRIM(email), '') IS NULL
+                         THEN COALESCE(NULLIF(BTRIM(?), ''), email)
+                         ELSE email
+                       END,
+                       address = CASE
+                         WHEN NULLIF(BTRIM(address), '') IS NULL
+                         THEN COALESCE(NULLIF(BTRIM(?), ''), address)
+                         ELSE address
+                       END,
+                       updated_at = NOW()
+                 WHERE id = ?
+                """,
+                name, emptyToNull(email), emptyToNull(address), id);
+        } else {
+            String customerCode = customerCodeGenerator.nextCode();
+            id = jdbc.queryForObject("""
+                INSERT INTO customers(customer_code, name, phone, email, address)
+                VALUES (?, ?, ?, ?, ?)
+                RETURNING id
+                """,
+                Long.class,
+                customerCode, name, normalizedPhone, emptyToNull(email), emptyToNull(address));
+        }
 
         return jdbc.queryForObject("""
             SELECT id, customer_code, name, phone, normalized_phone, email, address,

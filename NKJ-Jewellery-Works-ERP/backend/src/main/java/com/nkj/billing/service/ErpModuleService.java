@@ -24,6 +24,7 @@ public class ErpModuleService {
     private final ObjectMapper mapper;
     private final AuthService auth;
     private final CustomerService customerService;
+    private final CustomerCodeGenerator customerCodeGenerator;
     private final CashFlowService cashFlow;
     private final Map<String, Definition> definitions = new LinkedHashMap<>();
     private static final Set<String> APPEND_ONLY_MODULES = Set.of(
@@ -32,9 +33,11 @@ public class ErpModuleService {
             "payments", "pre-bookings", "expenses", "purchases", "salary", "salary-payments");
 
     public ErpModuleService(JdbcTemplate jdbc, ObjectMapper mapper, AuthService auth,
-                            CustomerService customerService, CashFlowService cashFlow) {
+                            CustomerService customerService, CustomerCodeGenerator customerCodeGenerator,
+                            CashFlowService cashFlow) {
         this.jdbc = jdbc; this.mapper = mapper; this.auth = auth;
         this.customerService = customerService;
+        this.customerCodeGenerator = customerCodeGenerator;
         this.cashFlow = cashFlow;
         register("staff", "staff", true, List.of(
             f("fullName","full_name","text","Full name"), f("photoUrl","photo_url","text","Photo URL"),
@@ -161,7 +164,8 @@ public class ErpModuleService {
             // Customer Management must show the complete customer master.
             return jdbc.queryForList("""
                 SELECT id, customer_code AS "customerCode", name, phone,
-                       address, notes, created_at AS "createdAt", updated_at AS "updatedAt"
+                       address, notes, created_at AS "createdAt", updated_at AS "updatedAt",
+                       archived_at AS "archivedAt", archived_by AS "archivedBy"
                   FROM customers
                  ORDER BY id DESC
                 """);
@@ -424,6 +428,9 @@ public class ErpModuleService {
             }
         }
         Map<String,Object> data = new LinkedHashMap<>(body);
+        // Customer IDs are server-generated and immutable; never accept a
+        // customer code submitted by a browser form or API client.
+        if (module.equals("customers")) data.remove("customerCode");
         // Browser forms submit empty strings for optional inputs. Convert them to null
         // so empty date/time values do not reach PostgreSQL CAST operations.
         data.replaceAll((key, value) -> value instanceof String text && text.isBlank() ? null : value);
@@ -486,8 +493,8 @@ public class ErpModuleService {
             jdbc.update("INSERT INTO staff_notes(staff_id,note_date,note_type,description,created_by) VALUES (?,CURRENT_DATE,'PROFILE CREATED',?,?)",
                     id, initialNote.isBlank() ? "Staff profile created." : initialNote, auth.getUsername());
         }
-        if (module.equals("customers") && (data.get("customerCode") == null || String.valueOf(data.get("customerCode")).isBlank())) {
-            String customerCode = "NKJ-CUS-" + String.format("%06d", id);
+        if (module.equals("customers")) {
+            String customerCode = customerCodeGenerator.nextCode();
             jdbc.update("UPDATE customers SET customer_code=? WHERE id=?", customerCode, id);
             data.put("customerCode", customerCode);
         }
@@ -1770,6 +1777,8 @@ public class ErpModuleService {
         // Pre-Bookings are loaded and updated only from pre_booking_bills.
         Map<String,Object> normalized = new LinkedHashMap<>(body);
         normalized.replaceAll((key, value) -> value instanceof String text && text.isBlank() ? null : value);
+        // A customer code is a permanent business identifier and cannot be edited.
+        if ("customers".equals(module)) normalized.remove("customerCode");
         if ("pre-bookings".equals(module)) {
             // A saved booking ID is immutable, even if a client sends a modified value.
             normalized.remove("bookingNo");
@@ -1983,6 +1992,24 @@ public class ErpModuleService {
     }
 
     @Transactional
+    public Map<String,Object> restoreCustomer(long id, String ip) {
+        Map<String,Object> before = jdbc.queryForMap(
+                "SELECT * FROM customers WHERE id = ? FOR UPDATE", id);
+        if (before.get("archived_at") == null) {
+            return Map.of("success", true, "message", "Customer is already active.");
+        }
+        jdbc.update("""
+            UPDATE customers
+               SET archived_at = NULL, archived_by = NULL, updated_at = NOW()
+             WHERE id = ?
+            """, id);
+        Map<String,Object> after = jdbc.queryForMap(
+                "SELECT * FROM customers WHERE id = ?", id);
+        audit("RESTORE", "customers", id, before, after, ip);
+        return Map.of("success", true, "message", "Customer restored successfully. Its original Customer ID is unchanged.");
+    }
+
+    @Transactional
     public Map<String,Object> deleteStaffNote(long staffId, long noteId, String ip) {
         List<Map<String,Object>> matches = jdbc.queryForList("""
             SELECT id, staff_id AS "staffId", note_date AS "noteDate",
@@ -2012,6 +2039,21 @@ public class ErpModuleService {
         Definition d = writableDefinition(module);
         lockStaffForLinkedRecord(module, id);
         Map<String,Object> before = jdbc.queryForMap("SELECT * FROM " + d.table() + " WHERE id=? FOR UPDATE", id);
+        if ("customers".equals(module)) {
+            if (before.get("archived_at") != null) {
+                return Map.of("success", true, "message", "Customer is already archived.");
+            }
+            jdbc.update("""
+                UPDATE customers
+                   SET archived_at = NOW(), archived_by = ?, updated_at = NOW()
+                 WHERE id = ? AND archived_at IS NULL
+                """, auth.getUsername(), id);
+            Map<String,Object> after = jdbc.queryForMap(
+                    "SELECT * FROM customers WHERE id = ?", id);
+            audit("ARCHIVE", "customers", id, before, after, ip);
+            return Map.of("success", true,
+                    "message", "Customer archived. Its Customer ID is permanently reserved and will not be reused.");
+        }
         if ("attendance".equals(module)) {
             if (Boolean.TRUE.equals(before.get("is_locked")) || Boolean.TRUE.equals(before.get("is_system_generated"))
                     || before.get("leave_id") != null) {

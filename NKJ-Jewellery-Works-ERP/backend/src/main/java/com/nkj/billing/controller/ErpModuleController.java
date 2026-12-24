@@ -142,6 +142,13 @@ public class ErpModuleController {
         return cashFlow.createRefund(body, idempotencyKey, request.getRemoteAddr());
     }
 
+    @PostMapping("/modules/customers/{id}/restore")
+    public Map<String,Object> restoreCustomer(
+            @PathVariable long id,
+            jakarta.servlet.http.HttpServletRequest request) {
+        return modules.restoreCustomer(id, request.getRemoteAddr());
+    }
+
     @PostMapping("/modules/{module}")
     public Map<String,Object> create(@PathVariable String module, @RequestBody Map<String,Object> body,
                                      @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
