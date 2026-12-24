@@ -380,7 +380,7 @@ export default function ErpModulePage({ module }) {
     setCustomerInvoiceError("");
   };
 
-  const openCustomerInvoiceHistory = async (customer) => {
+  const openCustomerInvoiceHistory = useCallback(async (customer) => {
     setInvoiceHistoryCustomer(customer);
     setCustomerInvoiceData(null);
     setCustomerInvoiceError("");
@@ -394,14 +394,35 @@ export default function ErpModulePage({ module }) {
     } finally {
       setCustomerInvoiceLoading(false);
     }
-  };
+  }, []);
+
+  // Reopen the same customer's invoice history when returning from a saved invoice.
+  useEffect(() => {
+    if (module !== "customers" || loading) return;
+    const customerId = searchParams.get("customerInvoiceId");
+    if (!customerId) return;
+    const customer = rows.find((row) => String(row.id) === String(customerId));
+    if (!customer) return;
+
+    const next = new URLSearchParams(searchParams);
+    next.delete("customerInvoiceId");
+    setSearchParams(next, { replace: true });
+    openCustomerInvoiceHistory(customer);
+  }, [module, loading, rows, searchParams, setSearchParams, openCustomerInvoiceHistory]);
 
   const openSavedCustomerInvoice = (invoice) => {
     if (!invoice?.id) {
       setCustomerInvoiceError("This invoice cannot be opened because its saved database ID is missing.");
       return;
     }
-    navigate(`/saved-invoices?invoiceId=${encodeURIComponent(invoice.id)}`);
+    navigate(`/saved-invoices?invoiceId=${encodeURIComponent(invoice.id)}`, {
+      state: {
+        returnTo: {
+          pathname: "/customers",
+          customerId: invoiceHistoryCustomer?.id,
+        },
+      },
+    });
   };
 
   const formatCustomerInvoiceDate = (value) => {
