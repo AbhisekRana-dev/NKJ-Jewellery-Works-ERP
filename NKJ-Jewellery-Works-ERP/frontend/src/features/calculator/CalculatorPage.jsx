@@ -189,28 +189,84 @@ function evaluateExpression(source) {
   return result;
 }
 
+function getLiveExpressionPreview(source) {
+  let candidate = String(source || "").replace(/\s+/g, "");
+  if (!candidate) return null;
+
+  // Keep the last completed value visible while the next operand is entered.
+  // Example: "99*32*" previews 3,168 while awaiting the next number.
+  candidate = candidate.replace(/[+\-*/]+$/, "");
+  if (!candidate || candidate === "(") return null;
+
+  // A trailing decimal point is a valid in-progress number, such as "12.".
+  if (/\d\.$/.test(candidate)) candidate += "0";
+
+  // Preview partially-entered parenthesized expressions without changing
+  // the expression shown to the user.
+  const openCount = (candidate.match(/\(/g) || []).length;
+  const closeCount = (candidate.match(/\)/g) || []).length;
+  if (openCount > closeCount) candidate += ")".repeat(openCount - closeCount);
+
+  try {
+    return evaluateExpression(candidate);
+  } catch {
+    return null;
+  }
+}
+
+function formatCalculatorNumber(value) {
+  return Number(Number(value).toFixed(8)).toLocaleString("en-IN", {
+    maximumFractionDigits: 8,
+  });
+}
+
 function ManualCalculator({ active }) {
   const [draft, setDraft] = usePersistentDraft("nkj_manual_calculator_draft", INITIAL_MANUAL_DRAFT);
   const { expression, result, error, calculated } = draft;
   // Evaluate the current expression for a live preview while preserving the
   // explicit equals action as the point that commits a result to calculator history.
-  const liveResult = useMemo(() => {
-    try {
-      return evaluateExpression(expression);
-    } catch {
-      return null;
-    }
-  }, [expression]);
+  const liveResult = useMemo(
+    () => getLiveExpressionPreview(expression),
+    [expression],
+  );
 
   const append = useCallback((value) => {
     setDraft((current) => {
-      const isOperator = ["+", "-", "*", "/", "%"].includes(value);
+      const arithmeticOperators = ["+", "-", "*", "/"];
+      const isOperator = [...arithmeticOperators, "%"].includes(value);
       const baseExpression = current.calculated
         ? (isOperator ? current.result : "0")
         : current.expression;
-      const nextExpression = baseExpression === "0"
-        ? value === "(" ? "(" : value === "." ? "0." : /\d/.test(value) ? value : baseExpression + value
-        : baseExpression + value;
+      const lastCharacter = baseExpression.slice(-1);
+      let nextExpression = baseExpression;
+
+      if (arithmeticOperators.includes(value)) {
+        if (arithmeticOperators.includes(lastCharacter)) {
+          // Permit a negative next operand after multiply/divide. Otherwise
+          // replace the previous operator instead of accumulating operators.
+          if (value === "-" && ["*", "/"].includes(lastCharacter)) {
+            nextExpression = baseExpression + value;
+          } else {
+            nextExpression = baseExpression.slice(0, -1) + value;
+          }
+        } else if (lastCharacter === "(") {
+          nextExpression = value === "-" ? baseExpression + value : baseExpression;
+        } else {
+          nextExpression = baseExpression + value;
+        }
+      } else if (value === "%") {
+        nextExpression = lastCharacter === "%" ? baseExpression : baseExpression + value;
+      } else if (value === ".") {
+        const currentOperand = baseExpression.split(/[+\-*/()%]/).pop() || "";
+        if (!currentOperand.includes(".")) {
+          nextExpression = baseExpression + (currentOperand ? "." : "0.");
+        }
+      } else if (value === "(") {
+        nextExpression = baseExpression === "0" ? "(" : baseExpression + value;
+      } else {
+        nextExpression = baseExpression === "0" ? value : baseExpression + value;
+      }
+
       return {
         ...current,
         error: "",
@@ -232,7 +288,6 @@ function ManualCalculator({ active }) {
   }, [expression, setDraft]);
 
   const clear = useCallback(() => {
-    setShowResult(false);
     setDraft({ ...INITIAL_MANUAL_DRAFT });
   }, [setDraft]);
 
@@ -240,7 +295,6 @@ function ManualCalculator({ active }) {
   const resetManualCalculator = clear;
 
   const backspace = useCallback(() => {
-    setShowResult(false);
     setDraft((current) => {
       const source = current.calculated ? current.result : current.expression;
       return {
@@ -336,7 +390,7 @@ function ManualCalculator({ active }) {
         <div className="nkj-calc-display">
           <span>MANUAL CALCULATOR</span>
           <div className="nkj-calc-expression" aria-live="polite">{expression}</div>
-          <div className="nkj-calc-result" aria-live="polite">{liveResult !== null ? `= ${Number(liveResult).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : ""}</div>
+          <div className="nkj-calc-result" aria-live="polite">{liveResult !== null ? formatCalculatorNumber(liveResult) : ""}</div>
           {error && <small className="nkj-calc-error">{error}</small>}
         </div>
 
