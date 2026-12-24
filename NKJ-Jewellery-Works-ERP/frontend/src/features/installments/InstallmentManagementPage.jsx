@@ -496,34 +496,534 @@ export default function InstallmentManagementPage() {
   };
 
   const printAccount = (account) => {
-    const rows = account.schedules.map((schedule) => `
-      <tr>
-        <td>${escapeHtml(schedule.installmentNo)}/${escapeHtml(account.count)}</td>
-        <td>${escapeHtml(fmtDate(schedule.dueDate))}</td>
-        <td>₹ ${escapeHtml(money(schedule.amountDue))}</td>
-        <td>₹ ${escapeHtml(money(schedule.amountPaid))}</td>
-        <td>₹ ${escapeHtml(money(schedule.remainingAmount))}</td>
-        <td>${escapeHtml(statusLabel(schedule.paymentStatus))}</td>
-      </tr>`).join("");
-    const html = `<!doctype html><html><head><title>Installment ${escapeHtml(account.invoiceNo)}</title>
-      <style>body{font:14px Arial;padding:28px;color:#241b1b}h1{color:#850d2d}
-      table{border-collapse:collapse;width:100%;margin-top:20px}th,td{border:1px solid #ddd;padding:9px;text-align:left}
-      th{background:#8c0b2e;color:#fff}.sum{margin-top:18px;line-height:1.8}</style></head><body>
-      <h1>Nandikishor Jewellery Works</h1><h2>Installment Account Statement</h2>
-      <p><b>Invoice:</b> ${escapeHtml(account.invoiceNo)}<br><b>Customer:</b> ${escapeHtml(account.customerName)}
-      <br><b>Mobile:</b> ${escapeHtml(account.mobile || "—")}</p>
-      <table><thead><tr><th>No.</th><th>Due date</th><th>Scheduled</th><th>Paid</th><th>Remaining</th><th>Status</th></tr></thead>
-      <tbody>${rows || '<tr><td colspan="6">No future instalments required.</td></tr>'}</tbody></table>
-      <div class="sum"><b>Original invoice:</b> ₹ ${escapeHtml(money(account.total))}
-      <br><b>Down payment:</b> ₹ ${escapeHtml(money(account.advanceAmount))}
-      <br><b>Collected:</b> ₹ ${escapeHtml(money(account.paid))}
-      <br><b>Outstanding:</b> ₹ ${escapeHtml(money(account.outstanding))}</div>
-      <script>window.onload=()=>window.print()</script></body></html>`;
-    const win = window.open("", "_blank", "width=900,height=700");
+    const statementDate = new Intl.DateTimeFormat("en-IN", {
+      timeZone: "Asia/Kolkata",
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+    }).format(new Date());
+    const accountNumber = account.accountNo || account.invoiceNo || "—";
+    const customerName = account.customerName || "—";
+    const invoiceNumber = account.invoiceNo || "—";
+    const scheduleCount = account.schedules.length;
+    const paidPercent = account.total > 0
+      ? Math.max(0, Math.min(100, (account.paid / account.total) * 100))
+      : 0;
+
+    const rows = account.schedules.map((schedule) => {
+      const status = statusClass(schedule.paymentStatus);
+      return `
+        <tr>
+          <td class="installment-no"><span>${escapeHtml(schedule.installmentNo)}/${escapeHtml(account.count)}</span></td>
+          <td>${escapeHtml(fmtDate(schedule.dueDate))}</td>
+          <td class="amount">₹ ${escapeHtml(money(schedule.amountDue))}</td>
+          <td class="amount paid-amount">₹ ${escapeHtml(money(schedule.amountPaid))}</td>
+          <td class="amount balance-amount">₹ ${escapeHtml(money(schedule.remainingAmount))}</td>
+          <td><span class="status status-${status}">${escapeHtml(statusLabel(schedule.paymentStatus))}</span></td>
+        </tr>`;
+    }).join("");
+
+    const html = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Installment Statement - ${escapeHtml(accountNumber)}</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #302326;
+      --muted: #76696a;
+      --burgundy: #850b2e;
+      --burgundy-dark: #5f0922;
+      --gold: #bd9144;
+      --gold-soft: #f7f0e3;
+      --line: #e9e0d8;
+      --paper: #ffffff;
+    }
+    * { box-sizing: border-box; }
+    html { background: #f1eeeb; }
+    body {
+      margin: 0;
+      padding: 22px;
+      background: #f1eeeb;
+      color: var(--ink);
+      font: 13px/1.45 Arial, Helvetica, sans-serif;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .statement-sheet {
+      position: relative;
+      width: min(100%, 210mm);
+      min-height: 265mm;
+      margin: 0 auto;
+      padding: 15mm 14mm 13mm;
+      overflow: hidden;
+      background: var(--paper);
+      box-shadow: 0 12px 42px rgba(52, 27, 32, .13);
+    }
+    .top-rule {
+      position: absolute;
+      inset: 0 0 auto;
+      height: 7px;
+      background: linear-gradient(90deg, var(--burgundy-dark), var(--burgundy) 65%, var(--gold));
+    }
+    .brand-header {
+      display: grid;
+      grid-template-columns: 58px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 15px;
+      padding-bottom: 17px;
+      border-bottom: 2px solid var(--gold);
+    }
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 56px;
+      height: 56px;
+      border: 1px solid #d9bf8c;
+      border-radius: 14px 4px 14px 4px;
+      background: linear-gradient(145deg, #fffaf0, #f4e6ca);
+      color: var(--burgundy);
+      font: 700 21px Georgia, "Times New Roman", serif;
+      letter-spacing: -1px;
+    }
+    .brand-copy .eyebrow {
+      margin: 0 0 4px;
+      color: var(--burgundy);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 0;
+      color: var(--burgundy-dark);
+      font: 700 25px/1.15 Georgia, "Times New Roman", serif;
+    }
+    .brand-copy .subtitle {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 11px;
+    }
+    .document-meta {
+      display: grid;
+      justify-items: end;
+      gap: 5px;
+      min-width: 145px;
+      text-align: right;
+    }
+    .document-meta .document-label {
+      display: inline-block;
+      padding: 5px 9px;
+      border: 1px solid #e7d7b8;
+      border-radius: 3px;
+      background: var(--gold-soft);
+      color: #795a25;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 1px;
+    }
+    .document-meta strong {
+      color: var(--burgundy);
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+    .document-meta small {
+      color: var(--muted);
+      font-size: 10px;
+    }
+    .section-heading {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin: 21px 0 10px;
+      color: var(--burgundy-dark);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    .section-heading::before {
+      width: 4px;
+      height: 15px;
+      border-radius: 2px;
+      background: var(--gold);
+      content: "";
+    }
+    .customer-panel {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 1fr;
+      gap: 0;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: #fffdfa;
+    }
+    .customer-field {
+      min-width: 0;
+      padding: 12px 14px;
+    }
+    .customer-field + .customer-field {
+      border-left: 1px solid var(--line);
+    }
+    .field-label {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: .7px;
+      text-transform: uppercase;
+    }
+    .field-value {
+      display: block;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 9px;
+      margin-top: 12px;
+    }
+    .summary-card {
+      min-width: 0;
+      padding: 12px 11px;
+      border: 1px solid var(--line);
+      border-top: 3px solid #d7c29d;
+      border-radius: 5px;
+      background: #fff;
+    }
+    .summary-card.total { border-top-color: var(--burgundy); }
+    .summary-card.collected { border-top-color: #43805e; }
+    .summary-card.balance { border-top-color: #c08a30; background: #fffbf2; }
+    .summary-label {
+      display: block;
+      min-height: 25px;
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 700;
+      line-height: 1.3;
+      text-transform: uppercase;
+      letter-spacing: .45px;
+    }
+    .summary-value {
+      display: block;
+      margin-top: 4px;
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .summary-card.total .summary-value { color: var(--burgundy); }
+    .summary-card.collected .summary-value { color: #276744; }
+    .summary-card.balance .summary-value { color: #8b5b0a; }
+    .progress-panel {
+      margin-top: 12px;
+      padding: 11px 13px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      background: #fcfaf7;
+    }
+    .progress-copy {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 7px;
+      color: var(--muted);
+      font-size: 10px;
+    }
+    .progress-copy strong { color: var(--burgundy); font-size: 11px; }
+    .progress-track {
+      height: 7px;
+      overflow: hidden;
+      border-radius: 20px;
+      background: #eee8e2;
+    }
+    .progress-fill {
+      width: ${paidPercent.toFixed(2)}%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #8e1537, #c49a4d);
+    }
+    .schedule-wrap {
+      margin-top: 12px;
+      overflow: visible;
+      border: 1px solid #e6dcd5;
+      border-radius: 6px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    thead { display: table-header-group; }
+    th {
+      padding: 11px 9px;
+      background: var(--burgundy);
+      color: #fff;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: .5px;
+      text-align: left;
+      text-transform: uppercase;
+    }
+    td {
+      padding: 12px 9px;
+      border-top: 1px solid #eee7e1;
+      color: var(--ink);
+      font-size: 11px;
+      vertical-align: middle;
+    }
+    tbody tr:nth-child(even) { background: #fcf9f5; }
+    tbody tr { break-inside: avoid; page-break-inside: avoid; }
+    th:nth-child(1), td:nth-child(1) { width: 10%; }
+    th:nth-child(2), td:nth-child(2) { width: 18%; }
+    th:nth-child(3), td:nth-child(3) { width: 17%; }
+    th:nth-child(4), td:nth-child(4) { width: 17%; }
+    th:nth-child(5), td:nth-child(5) { width: 19%; }
+    th:nth-child(6), td:nth-child(6) { width: 19%; }
+    .installment-no span {
+      display: inline-grid;
+      place-items: center;
+      min-width: 29px;
+      padding: 4px 6px;
+      border-radius: 4px;
+      background: var(--gold-soft);
+      color: var(--burgundy);
+      font-weight: 800;
+    }
+    .amount {
+      text-align: right;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    th.amount { text-align: right; }
+    .paid-amount { color: #276744; font-weight: 700; }
+    .balance-amount { color: #8b5b0a; font-weight: 800; }
+    .status {
+      display: inline-block;
+      padding: 4px 7px;
+      border: 1px solid transparent;
+      border-radius: 20px;
+      font-size: 9px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .status-pending { border-color: #f0dcae; background: #fff5dc; color: #805900; }
+    .status-partial { border-color: #c8ddef; background: #edf6ff; color: #275e88; }
+    .status-paid { border-color: #c6e4d0; background: #eaf7ef; color: #21623d; }
+    .status-overdue { border-color: #edc5ce; background: #fff0f2; color: #9b2440; }
+    .empty-row {
+      padding: 22px 12px;
+      color: var(--muted);
+      text-align: center;
+    }
+    .closing-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 20px;
+    }
+    .closing-note {
+      padding: 13px 14px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      background: #fcfaf7;
+    }
+    .closing-note h3 {
+      margin: 0 0 6px;
+      color: var(--burgundy);
+      font: 700 13px Georgia, "Times New Roman", serif;
+    }
+    .closing-note p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1.55;
+    }
+    .signature-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      min-height: 82px;
+      padding: 10px 13px 0;
+      text-align: center;
+    }
+    .signature-line {
+      width: 72%;
+      margin: 0 auto 6px;
+      border-top: 1px solid #8f7d78;
+    }
+    .signature-card strong { color: var(--ink); font-size: 10px; }
+    .signature-card small { color: var(--muted); font-size: 9px; }
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 15px;
+      margin-top: 22px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 9px;
+    }
+    .footer strong { color: var(--burgundy); }
+    @page {
+      size: A4 portrait;
+      margin: 12mm 12mm 14mm;
+    }
+    @media screen {
+      .statement-sheet { min-height: 265mm; }
+    }
+    @media print {
+      html, body {
+        width: auto;
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        background: #fff;
+      }
+      body { font-size: 11px; }
+      .statement-sheet {
+        width: auto;
+        min-height: 0;
+        margin: 0;
+        padding: 0;
+        overflow: visible;
+        box-shadow: none;
+      }
+      .brand-header { break-inside: avoid; page-break-inside: avoid; }
+      .customer-panel, .summary-grid, .progress-panel,
+      .closing-grid, .footer {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      .section-heading { break-after: avoid; page-break-after: avoid; }
+      th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+  <main class="statement-sheet">
+    <div class="top-rule"></div>
+    <header class="brand-header">
+      <div class="brand-mark">NKJ</div>
+      <div class="brand-copy">
+        <p class="eyebrow">Nandikishor Jewellery Works</p>
+        <h1>Installment Account Statement</h1>
+        <p class="subtitle">Payment schedule and account balance summary</p>
+      </div>
+      <div class="document-meta">
+        <span class="document-label">ACCOUNT STATEMENT</span>
+        <strong>${escapeHtml(accountNumber)}</strong>
+        <small>Printed: ${escapeHtml(statementDate)}</small>
+      </div>
+    </header>
+
+    <div class="section-heading">Customer &amp; Invoice Details</div>
+    <section class="customer-panel">
+      <div class="customer-field">
+        <span class="field-label">Customer Name</span>
+        <strong class="field-value">${escapeHtml(customerName)}</strong>
+      </div>
+      <div class="customer-field">
+        <span class="field-label">Mobile Number</span>
+        <strong class="field-value">${escapeHtml(account.mobile || "—")}</strong>
+      </div>
+      <div class="customer-field">
+        <span class="field-label">Original Invoice</span>
+        <strong class="field-value">${escapeHtml(invoiceNumber)}</strong>
+      </div>
+    </section>
+
+    <div class="section-heading">Account Summary</div>
+    <section class="summary-grid">
+      <div class="summary-card total">
+        <span class="summary-label">Original Invoice Value</span>
+        <strong class="summary-value">₹ ${escapeHtml(money(account.total))}</strong>
+      </div>
+      <div class="summary-card">
+        <span class="summary-label">Down Payment</span>
+        <strong class="summary-value">₹ ${escapeHtml(money(account.advanceAmount))}</strong>
+      </div>
+      <div class="summary-card collected">
+        <span class="summary-label">Total Collected</span>
+        <strong class="summary-value">₹ ${escapeHtml(money(account.paid))}</strong>
+      </div>
+      <div class="summary-card balance">
+        <span class="summary-label">Outstanding Balance</span>
+        <strong class="summary-value">₹ ${escapeHtml(money(account.outstanding))}</strong>
+      </div>
+    </section>
+
+    <section class="progress-panel">
+      <div class="progress-copy">
+        <span>Payment progress</span>
+        <strong>${paidPercent.toFixed(1)}% collected</strong>
+      </div>
+      <div class="progress-track"><div class="progress-fill"></div></div>
+    </section>
+
+    <div class="section-heading">Installment Schedule</div>
+    <div class="schedule-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>No.</th>
+            <th>Due Date</th>
+            <th class="amount">Scheduled</th>
+            <th class="amount">Paid</th>
+            <th class="amount">Remaining</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows || '<tr><td class="empty-row" colspan="6">No future installments are required. The down payment covers the invoice.</td></tr>'}
+        </tbody>
+      </table>
+    </div>
+
+    <section class="closing-grid">
+      <div class="closing-note">
+        <h3>Statement Information</h3>
+        <p>This statement reflects the installment schedule and account balances recorded in the NKJ Jewellery Works system at the time of printing. Please contact the shop if you notice any discrepancy.</p>
+      </div>
+      <div class="signature-card">
+        <div class="signature-line"></div>
+        <strong>Authorized Signature</strong>
+        <small>Nandikishor Jewellery Works</small>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span><strong>Thank you</strong> for choosing Nandikishor Jewellery Works.</span>
+      <span>${scheduleCount} installment record${scheduleCount === 1 ? "" : "s"} · Generated electronically</span>
+    </footer>
+  </main>
+  <script>
+    window.addEventListener("load", () => {
+      window.setTimeout(() => {
+        window.focus();
+        window.print();
+      }, 300);
+    });
+  </script>
+</body>
+</html>`;
+
+    const win = window.open("", "_blank", "width=980,height=760");
     if (!win) {
       setError("Your browser blocked the print popup. Allow popups for this site and retry.");
       return;
     }
+    win.document.open();
     win.document.write(html);
     win.document.close();
   };
