@@ -157,6 +157,89 @@ public class ErpModuleService {
     }
     public Set<String> moduleNames() { return Collections.unmodifiableSet(definitions.keySet()); }
 
+    /**
+     * Returns every invoice associated with one customer master record.
+     * Prefer the stable customer_id relation and also match the canonical
+     * contact number so older invoices created before customer linking remain
+     * visible in the same customer history.
+     */
+    public Map<String,Object> customerInvoices(long customerId) {
+        Map<String,Object> customer;
+        try {
+            customer = jdbc.queryForMap("""
+                SELECT id, customer_code AS "customerCode", name, phone,
+                       normalized_phone AS "normalizedPhone",
+                       archived_at AS "archivedAt"
+                  FROM customers
+                 WHERE id = ?
+                """, customerId);
+        } catch (org.springframework.dao.EmptyResultDataAccessException ex) {
+            throw new IllegalArgumentException("Customer not found.");
+        }
+
+        Object phoneValue = customer.get("normalizedPhone") != null
+                ? customer.get("normalizedPhone") : customer.get("phone");
+        String normalizedPhone = phoneValue == null
+                ? "" : String.valueOf(phoneValue).replaceAll("[^0-9]", "");
+
+        List<Map<String,Object>> invoices = jdbc.queryForList("""
+            SELECT i.id,
+                   i.invoice_no AS "invoiceNo",
+                   i.invoice_date AS "invoiceDate",
+                   i.customer_name AS "customerName",
+                   i.mobile,
+                   i.grand_total AS "grandTotal",
+                   i.payment_mode AS "paymentMode",
+                   i.created_at AS "createdAt",
+                   COALESCE(p.total_paid, 0) AS "paidAmount",
+                   GREATEST(i.grand_total - COALESCE(p.total_paid, 0), 0) AS "balanceAmount",
+                   CASE
+                       WHEN COALESCE(p.total_paid, 0) >= i.grand_total THEN 'PAID'
+                       WHEN COALESCE(p.total_paid, 0) > 0 THEN 'PARTIALLY PAID'
+                       ELSE 'UNPAID'
+                   END AS "paymentStatus"
+              FROM invoices i
+              LEFT JOIN (
+                  SELECT invoice_id, SUM(amount) AS total_paid
+                    FROM payments
+                   WHERE invoice_id IS NOT NULL
+                   GROUP BY invoice_id
+              ) p ON p.invoice_id = i.id
+             WHERE i.customer_id = ?
+                OR (? <> '' AND regexp_replace(COALESCE(i.mobile, ''), '[^0-9]', '', 'g') = ?)
+             ORDER BY i.invoice_date DESC, i.created_at DESC, i.id DESC
+            """, customerId, normalizedPhone, normalizedPhone);
+
+        BigDecimal totalBilled = BigDecimal.ZERO;
+        BigDecimal totalPaid = BigDecimal.ZERO;
+        BigDecimal totalDue = BigDecimal.ZERO;
+        for (Map<String,Object> invoice : invoices) {
+            totalBilled = totalBilled.add(invoiceDecimal(invoice.get("grandTotal")));
+            totalPaid = totalPaid.add(invoiceDecimal(invoice.get("paidAmount")));
+            totalDue = totalDue.add(invoiceDecimal(invoice.get("balanceAmount")));
+        }
+
+        Map<String,Object> summary = new LinkedHashMap<>();
+        summary.put("invoiceCount", invoices.size());
+        summary.put("totalBilled", totalBilled);
+        summary.put("totalPaid", totalPaid);
+        summary.put("totalDue", totalDue);
+
+        Map<String,Object> response = new LinkedHashMap<>();
+        response.put("customer", customer);
+        response.put("summary", summary);
+        response.put("invoices", invoices);
+        response.put("matchedBy", normalizedPhone.isBlank()
+                ? "customer" : "customer ID and contact number");
+        return response;
+    }
+
+    private BigDecimal invoiceDecimal(Object value) {
+        if (value == null) return BigDecimal.ZERO;
+        if (value instanceof BigDecimal amount) return amount;
+        return new BigDecimal(String.valueOf(value));
+    }
+
     public List<Map<String,Object>> list(String module) {
         Definition d = definition(module);
         String select = "id" + d.fields().stream().map(x -> ", " + x.column() + " AS \"" + x.key() + "\"").reduce("", String::concat);
