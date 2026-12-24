@@ -492,3 +492,218 @@
   pointer-events: none;
 }
 
+
+/* Customer invoice history opened from the Customer Management action column. */
+.nkj-customer-invoice-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(22, 13, 18, .58);
+  backdrop-filter: blur(3px);
+}
+.nkj-customer-invoice-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(1060px, 100%);
+  max-height: min(88vh, 900px);
+  overflow: hidden;
+  border: 1px solid #ead9bc;
+  border-radius: 16px;
+  background: #fffdfa;
+  box-shadow: 0 24px 80px rgba(18, 9, 13, .28);
+}
+.nkj-customer-invoice-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px 24px 18px;
+  border-bottom: 1px solid #eee3d2;
+  background: linear-gradient(120deg, #fffaf2, #fff);
+}
+.nkj-customer-invoice-kicker {
+  color: #a66a00;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+}
+.nkj-customer-invoice-header h3 {
+  margin: 5px 0 4px;
+  color: #74102a;
+  font: 700 23px Georgia, serif;
+}
+.nkj-customer-invoice-header p {
+  margin: 0;
+  color: #575057;
+  font-size: 13px;
+  font-weight: 700;
+}
+.nkj-customer-invoice-code {
+  display: inline-block;
+  margin-top: 8px;
+  color: #867b81;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .3px;
+}
+.nkj-customer-invoice-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border: 1px solid #e9ddce;
+  border-radius: 9px;
+  background: #fff;
+  color: #74102a;
+  cursor: pointer;
+}
+.nkj-customer-invoice-close:disabled { opacity: .5; cursor: not-allowed; }
+.nkj-customer-invoice-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  padding: 16px 22px 4px;
+}
+.nkj-customer-invoice-summary>div {
+  min-width: 0;
+  padding: 13px 14px;
+  border: 1px solid #eee2d4;
+  border-radius: 11px;
+  background: #fff;
+}
+.nkj-customer-invoice-summary span {
+  display: block;
+  color: #83777d;
+  font-size: 10px;
+  font-weight: 700;
+}
+.nkj-customer-invoice-summary strong {
+  display: block;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+  color: #78132e;
+  font-size: 17px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.nkj-customer-invoice-list-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 17px 22px 10px;
+}
+.nkj-customer-invoice-list-heading h4 {
+  margin: 0;
+  color: #342a30;
+  font-size: 14px;
+  font-weight: 800;
+}
+.nkj-customer-invoice-list-heading p {
+  margin: 4px 0 0;
+  color: #898087;
+  font-size: 11px;
+}
+.nkj-customer-invoice-list-heading>span {
+  color: #8b1838;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.nkj-customer-invoice-table-wrap {
+  min-height: 100px;
+  margin: 0 22px;
+  overflow: auto;
+  border: 1px solid #eee5dc;
+  border-radius: 10px;
+  background: #fff;
+}
+.nkj-customer-invoice-table {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.nkj-customer-invoice-table th {
+  position: sticky;
+  top: 0;
+  padding: 11px 12px;
+  background: #760e29;
+  color: #fff;
+  text-align: left;
+  white-space: nowrap;
+}
+.nkj-customer-invoice-table td {
+  padding: 11px 12px;
+  border-bottom: 1px solid #f0ebe6;
+  color: #484047;
+  white-space: nowrap;
+}
+.nkj-customer-invoice-table tbody tr:last-child td { border-bottom: 0; }
+.nkj-customer-invoice-number { color: #79152f; }
+.nkj-customer-invoice-status {
+  display: inline-block;
+  padding: 5px 9px;
+  border-radius: 18px;
+  background: #fff3db;
+  color: #986311;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.nkj-customer-invoice-status.paid { background: #eaf6ed; color: #26713e; }
+.nkj-customer-invoice-status.partially-paid { background: #fff3db; color: #986311; }
+.nkj-customer-invoice-status.unpaid { background: #fff0f0; color: #a22727; }
+.nkj-customer-invoice-empty {
+  padding: 30px 14px!important;
+  color: #827982!important;
+  text-align: center;
+  white-space: normal!important;
+}
+.nkj-customer-invoice-error {
+  margin: 16px 22px 0;
+  padding: 11px 13px;
+  border: 1px solid #edc6c6;
+  border-radius: 9px;
+  background: #fff3f3;
+  color: #9d2929;
+  font-size: 12px;
+}
+.nkj-customer-invoice-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: 14px 22px 18px;
+}
+.nkj-customer-invoice-footer button { min-width: 100px; padding: 9px 15px; }
+.nkj-customer-invoices-action {
+  border-color: #ead5a7!important;
+  background: #fff7e8!important;
+  color: #7a1934!important;
+}
+.nkj-customer-invoices-action:hover {
+  border-color: #c9a15b!important;
+  background: #f9edcf!important;
+}
+@media (max-width: 700px) {
+  .nkj-customer-invoice-backdrop { align-items: flex-end; padding: 0; }
+  .nkj-customer-invoice-dialog {
+    width: 100%;
+    max-height: 92vh;
+    border-radius: 16px 16px 0 0;
+  }
+  .nkj-customer-invoice-header { padding: 18px 16px 14px; }
+  .nkj-customer-invoice-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 12px 16px 2px;
+  }
+  .nkj-customer-invoice-summary strong { font-size: 15px; }
+  .nkj-customer-invoice-list-heading { padding: 14px 16px 9px; }
+  .nkj-customer-invoice-table-wrap { margin: 0 16px; }
+  .nkj-customer-invoice-footer { padding: 12px 16px 16px; }
+}

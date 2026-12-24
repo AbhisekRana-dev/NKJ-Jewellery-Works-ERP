@@ -142,6 +142,11 @@ public class ErpModuleController {
         return cashFlow.createRefund(body, idempotencyKey, request.getRemoteAddr());
     }
 
+    @GetMapping("/modules/customers/{id}/invoices")
+    public Map<String,Object> customerInvoices(@PathVariable long id) {
+        return modules.customerInvoices(id);
+    }
+
     @PostMapping("/modules/customers/{id}/restore")
     public Map<String,Object> restoreCustomer(
             @PathVariable long id,

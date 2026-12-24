@@ -90,6 +90,11 @@ export default function ErpModulePage({ module }) {
   const [showForm, setShowForm] = useState(false);
   const [search, setSearch] = useState("");
   const [showArchivedCustomers, setShowArchivedCustomers] = useState(false);
+  const [invoiceHistoryOpen, setInvoiceHistoryOpen] = useState(false);
+  const [invoiceHistoryCustomer, setInvoiceHistoryCustomer] = useState(null);
+  const [customerInvoiceData, setCustomerInvoiceData] = useState(null);
+  const [customerInvoiceLoading, setCustomerInvoiceLoading] = useState(false);
+  const [customerInvoiceError, setCustomerInvoiceError] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -142,6 +147,11 @@ export default function ErpModulePage({ module }) {
     setShowForm(false);
     setSearch("");
     setShowArchivedCustomers(false);
+    setInvoiceHistoryOpen(false);
+    setInvoiceHistoryCustomer(null);
+    setCustomerInvoiceData(null);
+    setCustomerInvoiceLoading(false);
+    setCustomerInvoiceError("");
     setAuditPage(1);
     setSelectedAuditIds([]);
     setDeletingAuditSelection(false);
@@ -359,6 +369,39 @@ export default function ErpModulePage({ module }) {
     } catch (e) {
       setError(e.message || "Could not restore customer.");
     }
+  };
+
+  const closeCustomerInvoiceHistory = () => {
+    if (customerInvoiceLoading) return;
+    setInvoiceHistoryOpen(false);
+    setInvoiceHistoryCustomer(null);
+    setCustomerInvoiceData(null);
+    setCustomerInvoiceError("");
+  };
+
+  const openCustomerInvoiceHistory = async (customer) => {
+    setInvoiceHistoryCustomer(customer);
+    setCustomerInvoiceData(null);
+    setCustomerInvoiceError("");
+    setInvoiceHistoryOpen(true);
+    setCustomerInvoiceLoading(true);
+    try {
+      const data = await request(`/admin/modules/customers/${customer.id}/invoices`);
+      setCustomerInvoiceData(data || null);
+    } catch (historyError) {
+      setCustomerInvoiceError(historyError.message || "Could not load this customer's invoices.");
+    } finally {
+      setCustomerInvoiceLoading(false);
+    }
+  };
+
+  const formatCustomerInvoiceDate = (value) => {
+    if (!value) return "—";
+    const raw = String(value).slice(0, 10);
+    const parsed = new Date(`${raw}T00:00:00`);
+    return Number.isNaN(parsed.getTime())
+      ? String(value)
+      : parsed.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
   };
 
   const deleteSelectedAuditLogs = () => {
@@ -911,6 +954,7 @@ export default function ErpModulePage({ module }) {
                             : businessCodeFields.has(key) && row[key] ? <span className="nkj-business-code">{row[key]}</span> : display(key, row[key])}
                     </td>)}
                     {showActions && <td><div className="nkj-row-actions">
+                      {module === "customers" && <button type="button" className="small-action nkj-customer-invoices-action" onClick={() => openCustomerInvoiceHistory(row)}><ClipboardList size={14} /> Invoices</button>}
                       {!auditDeleteOnly && !config.readOnly && !config.appendOnly && !(module === "customers" && row.archivedAt) && <button className="small-action" onClick={() => startEdit(row)}><Pencil size={14} /> Edit</button>}
                       {module === "leaves" && String(row.status).toUpperCase() === "PENDING" && <>
                         <button className="small-action nkj-leave-approve-action" onClick={() => updateLeaveStatus(row, "APPROVED")}>Approve</button>
@@ -954,6 +998,93 @@ export default function ErpModulePage({ module }) {
             </div>
           </div>
         )}
+        {module === "customers" && invoiceHistoryOpen && invoiceHistoryCustomer && (
+          <div
+            className="nkj-customer-invoice-backdrop"
+            role="presentation"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) closeCustomerInvoiceHistory();
+            }}
+          >
+            <section
+              className="nkj-customer-invoice-dialog"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="nkj-customer-invoice-title"
+            >
+              <header className="nkj-customer-invoice-header">
+                <div>
+                  <span className="nkj-customer-invoice-kicker">CUSTOMER BILLING HISTORY</span>
+                  <h3 id="nkj-customer-invoice-title">Invoices</h3>
+                  <p>{customerInvoiceData?.customer?.name || invoiceHistoryCustomer.name || "Customer"}
+                    {(customerInvoiceData?.customer?.phone || invoiceHistoryCustomer.phone)
+                      ? ` · ${customerInvoiceData?.customer?.phone || invoiceHistoryCustomer.phone}`
+                      : ""}
+                  </p>
+                  <span className="nkj-customer-invoice-code">{customerInvoiceData?.customer?.customerCode || invoiceHistoryCustomer.customerCode || "Customer ID unavailable"}</span>
+                </div>
+                <button type="button" className="nkj-customer-invoice-close" onClick={closeCustomerInvoiceHistory} aria-label="Close invoice history" disabled={customerInvoiceLoading}>
+                  <X size={19} />
+                </button>
+              </header>
+
+              {customerInvoiceError && <p className="nkj-customer-invoice-error" role="alert">{customerInvoiceError}</p>}
+
+              {customerInvoiceLoading ? (
+                <div className="nkj-customer-invoice-empty">Loading customer invoices…</div>
+              ) : customerInvoiceData && (
+                <>
+                  <div className="nkj-customer-invoice-summary">
+                    <div><span>Total Invoices</span><strong>{customerInvoiceData.summary?.invoiceCount ?? customerInvoiceData.invoices?.length ?? 0}</strong></div>
+                    <div><span>Total Billed</span><strong>₹ {money(Number(customerInvoiceData.summary?.totalBilled || 0))}</strong></div>
+                    <div><span>Total Paid</span><strong>₹ {money(Number(customerInvoiceData.summary?.totalPaid || 0))}</strong></div>
+                    <div><span>Outstanding</span><strong>₹ {money(Number(customerInvoiceData.summary?.totalDue || 0))}</strong></div>
+                  </div>
+
+                  <div className="nkj-customer-invoice-list-heading">
+                    <div><h4>All Invoices</h4><p>Invoices linked to this customer ID or matching contact number.</p></div>
+                    <span>{customerInvoiceData.invoices?.length || 0} records</span>
+                  </div>
+
+                  <div className="nkj-customer-invoice-table-wrap">
+                    <table className="nkj-customer-invoice-table">
+                      <thead>
+                        <tr>
+                          <th>Invoice No.</th>
+                          <th>Invoice Date</th>
+                          <th>Total Amount</th>
+                          <th>Paid</th>
+                          <th>Balance</th>
+                          <th>Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {(customerInvoiceData.invoices || []).map((invoice) => (
+                          <tr key={invoice.id}>
+                            <td><strong className="nkj-customer-invoice-number">{invoice.invoiceNo || "—"}</strong></td>
+                            <td>{formatCustomerInvoiceDate(invoice.invoiceDate)}</td>
+                            <td>₹ {money(Number(invoice.grandTotal || 0))}</td>
+                            <td>₹ {money(Number(invoice.paidAmount || 0))}</td>
+                            <td>₹ {money(Number(invoice.balanceAmount || 0))}</td>
+                            <td><span className={`nkj-customer-invoice-status ${String(invoice.paymentStatus || "UNPAID").toLowerCase().replaceAll(" ", "-")}`}>{invoice.paymentStatus || "UNPAID"}</span></td>
+                          </tr>
+                        ))}
+                        {!customerInvoiceData.invoices?.length && (
+                          <tr><td colSpan={6} className="nkj-customer-invoice-empty">No invoices found for this customer or contact number.</td></tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              )}
+
+              <footer className="nkj-customer-invoice-footer">
+                <button type="button" className="secondary" onClick={closeCustomerInvoiceHistory} disabled={customerInvoiceLoading}>Close</button>
+              </footer>
+            </section>
+          </div>
+        )}
+
         {!auditDeleteOnly && (
           <p className="nkj-module-footnote">{config.readOnly ? "This register is read-only." : config.appendOnly ? "Posted transactions are append-only so linked balances and stock quantities cannot drift. Record a correcting transaction rather than editing or deleting a posted entry." : "Changes are saved to PostgreSQL and recorded in the owner audit log. Use the dedicated payment and stock workflows for reconciled financial and inventory transactions."}</p>
         )}
